@@ -57,7 +57,14 @@ func resolveDivisionID(t *Event, divisions []*division.Division, divisionID stri
 	if divisionID != "" || sample == nil {
 		return divisionID
 	}
-	elo := sample.SinglesElo
+	// Match players don't carry the entry's division hold; participants do.
+	for _, p := range t.Participants {
+		if p.ID == sample.ID {
+			sample = p
+			break
+		}
+	}
+	elo := sample.DivisionElo()
 	if t.Type == "doubles" || t.Type == "mixed_doubles" || t.Type == "teams" {
 		elo = sample.DoublesElo
 	}

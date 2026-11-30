@@ -136,7 +136,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 		event.NewGetEditFormViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC),
 	)
 	inactivitySettingsRepo := bun.NewInactivitySettingsRepository(bun.DB)
-	tournamentHandler = tournamentHandler.WithInactivityDecay(tournament.NewApplyInactivityDecayUseCase(tournamentRepo, playerRepo, inactivitySettingsRepo))
+	tournamentHandler = tournamentHandler.WithInactivityDecay(tournament.NewApplyInactivityDecayUseCase(tournamentRepo, playerRepo, inactivitySettingsRepo).WithDivisionHolds(divisionRepo, playerRepo, divisionRepo))
 	exportEventPdfUC := event.NewExportEventPdfUseCase(tournamentRepo, eventRepo, divisionRepo, pdfGenerator)
 	createEventUC := tournament.NewCreateEventUseCase(tournamentRepo, eventRepo, playerRepo, divisionRepo)
 	getEventByIDUC := tournament.NewGetEventByIDUseCase(tournamentRepo)
@@ -163,7 +163,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(chartGenerator)
 	leaderboardHandler := handler.NewLeaderboardHandler(leaderboardUC, divisionUC, distUC, rankMovementUC)
-	divisionHandler := handler.NewDivisionHandler(divisionUC)
+	divisionHandler := handler.NewDivisionHandler(divisionUC).WithHoldSettings(divisionRepo)
 	selfRegisterUC := event.NewSelfRegisterUseCase(eventRepo, playerRepo)
 	publicHandler := handler.NewPublicHandler(playerUC, selfRegisterUC)
 

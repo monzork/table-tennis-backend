@@ -1,0 +1,19 @@
+<form id="division-protection" hx-post="/divisions/protection" hx-target="this" hx-swap="outerHTML"
+    class="glass rounded-2xl border border-white/10 p-6 flex flex-col sm:flex-row sm:items-end gap-4">
+    <div class="flex-1">
+        <h2 class="text-sm font-black uppercase tracking-widest text-white">{{t .T "admin.protection.title"}}</h2>
+        <p class="text-gray-500 text-xs mt-2">{{t .T "admin.protection.hint"}}</p>
+        {{if .Saved}}<p role="status" class="text-green-400 text-xs font-bold mt-2">{{t .T "admin.protection.saved"}}</p>{{end}}
+    </div>
+    <div>
+        <label for="protection_tournaments" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.protection.tournaments"}}</label>
+        <input type="number" id="protection_tournaments" name="protection_tournaments" min="0" max="100" step="1" required value="{{.Settings.ProtectionTournaments}}"
+            class="w-full sm:w-40 bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-white transition-all">
+    </div>
+    <div>
+        <label for="relegation_buffer" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.protection.buffer"}}</label>
+        <input type="number" id="relegation_buffer" name="relegation_buffer" min="0" max="1000" step="1" required value="{{.Settings.RelegationBuffer}}"
+            class="w-full sm:w-40 bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-white transition-all">
+    </div>
+    <button type="submit" class="bg-white hover:bg-gray-200 text-black font-bold py-3 px-8 rounded-lg uppercase tracking-widest text-sm transition-all">{{t .T "admin.division_form.save"}}</button>
+</form>

@@ -104,11 +104,7 @@ func (h *LeaderboardHandler) getGroupedPlayers(c *fiber.Ctx, rankType string) ([
 	for _, div := range divisions {
 		var divPlayers []*player.Player
 		for _, p := range players {
-			elo := p.SinglesElo
-			if rankType == "doubles" {
-				elo = p.DoublesElo
-			}
-			if div.ContainsElo(elo) {
+			if div.ContainsElo(p.DivisionEloFor("", rankType)) {
 				divPlayers = append(divPlayers, p)
 			}
 		}
@@ -160,11 +156,7 @@ func (h *LeaderboardHandler) getGroupedPlayersByGender(c *fiber.Ctx, rankType st
 	for _, div := range divisions {
 		var divPlayers []*player.Player
 		for _, p := range players {
-			elo := p.SinglesElo
-			if rankType == "doubles" {
-				elo = p.DoublesElo
-			}
-			if div.ContainsElo(elo) {
+			if div.ContainsElo(p.DivisionEloFor("", rankType)) {
 				divPlayers = append(divPlayers, p)
 			}
 		}

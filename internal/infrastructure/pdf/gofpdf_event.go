@@ -1038,7 +1038,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 				if p.Gender != "" && !d.MatchesGender(p.Gender) {
 					continue
 				}
-				elo := p.SinglesElo
+				elo := p.DivisionElo()
 				if t.Type == "doubles" || t.Type == "mixed_doubles" {
 					elo = p.DoublesElo
 				}

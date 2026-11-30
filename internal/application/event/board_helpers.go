@@ -64,7 +64,7 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 		if targetPlayer == nil {
 			return ""
 		}
-		elo := targetPlayer.SinglesElo
+		elo := targetPlayer.DivisionElo()
 		if t.Type == "doubles" || t.Type == "mixed_doubles" {
 			elo = targetPlayer.DoublesElo
 		}

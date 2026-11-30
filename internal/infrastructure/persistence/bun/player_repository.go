@@ -127,6 +127,9 @@ func (r *PlayerRepository) Save(ctx context.Context, p *player.Player) error {
 		Birthdate:                  p.Birthdate,
 		Gender:                     p.Gender,
 		SinglesElo:                 p.SinglesElo,
+		DivisionFloor:              p.DivisionFloor,
+		DivisionProtection:         p.DivisionProtection,
+		DivisionBuffer:             p.DivisionBuffer,
 		DoublesElo:                 p.DoublesElo,
 		SinglesEloU11:              p.SinglesEloU11,
 		DoublesEloU11:              p.DoublesEloU11,
@@ -236,6 +239,9 @@ func modelToPlayer(m *PlayerModel) *player.Player {
 		Birthdate:                  m.Birthdate,
 		Gender:                     m.Gender,
 		SinglesElo:                 m.SinglesElo,
+		DivisionFloor:              m.DivisionFloor,
+		DivisionProtection:         m.DivisionProtection,
+		DivisionBuffer:             m.DivisionBuffer,
 		DoublesElo:                 m.DoublesElo,
 		SinglesEloU11:              m.SinglesEloU11,
 		DoublesEloU11:              m.DoublesEloU11,
@@ -372,6 +378,9 @@ func (r *PlayerRepository) SaveMultiple(ctx context.Context, players []*player.P
 			Birthdate:                  p.Birthdate,
 			Gender:                     p.Gender,
 			SinglesElo:                 p.SinglesElo,
+			DivisionFloor:              p.DivisionFloor,
+			DivisionProtection:         p.DivisionProtection,
+			DivisionBuffer:             p.DivisionBuffer,
 			DoublesElo:                 p.DoublesElo,
 			SinglesEloU11:              p.SinglesEloU11,
 			DoublesEloU11:              p.DoublesEloU11,
@@ -538,4 +547,25 @@ func (r *PlayerRepository) GetByGuardianAccountID(ctx context.Context, accountID
 		return nil, err
 	}
 	return r.mapModelsToDomain(models), nil
+}
+
+// UpdateDivisionHolds writes only the division hold columns.
+func (r *PlayerRepository) UpdateDivisionHolds(ctx context.Context, players []*player.Player) error {
+	if len(players) == 0 {
+		return nil
+	}
+	models := make([]*PlayerModel, len(players))
+	for i, p := range players {
+		id, err := uuid.Parse(p.ID)
+		if err != nil {
+			return err
+		}
+		models[i] = &PlayerModel{ID: id, DivisionFloor: p.DivisionFloor, DivisionProtection: p.DivisionProtection, DivisionBuffer: p.DivisionBuffer}
+	}
+	_, err := ExtractDB(ctx, r.db).NewUpdate().
+		Model(&models).
+		Column("division_floor", "division_protection", "division_buffer").
+		Bulk().
+		Exec(ctx)
+	return err
 }

@@ -6,6 +6,9 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS unaccent;
 -- 1. Table: players
 CREATE TABLE IF NOT EXISTS players (
+    division_floor SMALLINT NOT NULL DEFAULT 0,
+    division_protection SMALLINT NOT NULL DEFAULT 0,
+    division_buffer SMALLINT NOT NULL DEFAULT 0,
     id UUID PRIMARY KEY,
     first_name TEXT NOT NULL,
     second_name TEXT,
@@ -99,6 +102,7 @@ CREATE TABLE IF NOT EXISTS match_sets (
 );
 -- 8. Table: event_participants (Registration record)
 CREATE TABLE IF NOT EXISTS event_participants (
+    division_floor SMALLINT NOT NULL DEFAULT 0,
     event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
     player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
     elo_before_singles INTEGER,
@@ -257,3 +261,11 @@ ALTER TABLE players ADD COLUMN IF NOT EXISTS lost_to_inactivity_doubles SMALLINT
 -- Best next-placed knockout qualifiers (migration 078)
 ALTER TABLE events ADD COLUMN IF NOT EXISTS best_extra_qualifiers INT NOT NULL DEFAULT 0;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS knockout_fill_size INT NOT NULL DEFAULT 0;
+
+-- Division relegation protection (single global row, see migration 079)
+CREATE TABLE IF NOT EXISTS division_hold_settings (
+    id TEXT PRIMARY KEY,
+    protection_tournaments SMALLINT NOT NULL DEFAULT 2,
+    relegation_buffer SMALLINT NOT NULL DEFAULT 40
+);
+INSERT INTO division_hold_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING;

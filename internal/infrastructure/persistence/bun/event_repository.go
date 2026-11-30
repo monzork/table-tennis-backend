@@ -123,6 +123,7 @@ func (r *EventRepository) saveTx(ctx context.Context, tx bun.IDB, t *event.Event
 				Pin:              generateUniqueTournamentPIN(usedPINs),
 				EloBeforeSingles: &eloBeforeSingles,
 				EloBeforeDoubles: &eloBeforeDoubles,
+				DivisionFloor:    entryDivisionFloor(p, t.AgeCategory),
 			}
 		}
 		if _, err := tx.NewInsert().Model(&partModels).Exec(ctx); err != nil {
@@ -330,6 +331,7 @@ func (r *EventRepository) GetByIDLite(ctx context.Context, idStr string) (*event
 	for _, pt := range model.Participants {
 		if pt.Player != nil {
 			p := toPlayer(pt.Player)
+			applyEntryHold(p, pt.DivisionFloor)
 			if pt.EloBeforeSingles != nil {
 				p.SinglesElo = *pt.EloBeforeSingles
 			}
@@ -504,6 +506,7 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 	for _, pt := range model.Participants {
 		if pt.Player != nil {
 			p := toPlayer(pt.Player)
+			applyEntryHold(p, pt.DivisionFloor)
 			if pt.EloBeforeSingles != nil {
 				p.SinglesElo = *pt.EloBeforeSingles
 				snapshotSinglesElo[pt.PlayerID] = *pt.EloBeforeSingles
@@ -845,9 +848,10 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 		existingEloAfterDoubles := make(map[string]*int16)
 		existingPlacement := make(map[string]*string)
 		existingPlacementBonusElo := make(map[string]*float64)
+		existingDivisionFloor := make(map[string]int16)
 		{
 			var existingParts []EventParticipantModel
-			_ = tx.NewSelect().Model(&existingParts).Column("player_id", "pin", "elo_before_singles", "elo_before_doubles", "elo_after_singles", "elo_after_doubles", "placement", "placement_bonus_elo").Where("event_id = ?", tID).Scan(ctx)
+			_ = tx.NewSelect().Model(&existingParts).Column("player_id", "pin", "elo_before_singles", "elo_before_doubles", "elo_after_singles", "elo_after_doubles", "placement", "placement_bonus_elo", "division_floor").Where("event_id = ?", tID).Scan(ctx)
 			for _, ep := range existingParts {
 				pIDStr := ep.PlayerID.String()
 				existingPINs[pIDStr] = ep.Pin
@@ -857,6 +861,7 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 				existingEloAfterDoubles[pIDStr] = ep.EloAfterDoubles
 				existingPlacement[pIDStr] = ep.Placement
 				existingPlacementBonusElo[pIDStr] = ep.PlacementBonusElo
+				existingDivisionFloor[pIDStr] = ep.DivisionFloor
 			}
 		}
 
@@ -903,7 +908,13 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 					eloBeforeD = existingD
 				}
 
+				divisionFloor, entered := existingDivisionFloor[p.ID]
+				if !entered {
+					divisionFloor = entryDivisionFloor(p, t.AgeCategory)
+				}
+
 				partModels[i] = EventParticipantModel{
+					DivisionFloor:     divisionFloor,
 					EventID:           tID,
 					PlayerID:          pID,
 					Pin:               pin,
@@ -1432,6 +1443,7 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 		for _, pt := range partsByTournament[m.ID] {
 			if pm, ok := playerCache[pt.PlayerID]; ok {
 				p := toPlayer(pm)
+				applyEntryHold(p, pt.DivisionFloor)
 				if snapMap, ok := snapshotSinglesElo[m.ID]; ok {
 					if snap, ok := snapMap[pt.PlayerID]; ok {
 						p.SinglesElo = snap
@@ -1799,6 +1811,12 @@ func (r *EventRepository) AddParticipant(ctx context.Context, tournamentID strin
 		Pin:              r.generateUniqueParticipantPIN(ctx, tID),
 		EloBeforeSingles: &singlesElo,
 		EloBeforeDoubles: &doublesElo,
+	}
+	var pm PlayerModel
+	var ageCategory string
+	if ExtractDB(ctx, r.db).NewSelect().Model(&pm).Where("id = ?", pID).Scan(ctx) == nil &&
+		ExtractDB(ctx, r.db).NewSelect().TableExpr("events").Column("age_category").Where("id = ?", tID).Scan(ctx, &ageCategory) == nil {
+		model.DivisionFloor = entryDivisionFloor(modelToPlayer(&pm), ageCategory)
 	}
 	_, err = ExtractDB(ctx, r.db).NewInsert().Model(model).Ignore().Exec(ctx)
 	return err
@@ -2223,4 +2241,21 @@ func partnerFromModel(pm *PlayerModel) *player.Player {
 		return nil
 	}
 	return &player.Player{ID: pm.ID.String(), FirstName: pm.FirstName, LastName: pm.LastName, SinglesElo: pm.SinglesElo, DoublesElo: pm.DoublesElo}
+}
+
+// entryDivisionFloor is the hold an entry is made with; youth events have none.
+func entryDivisionFloor(p *player.Player, ageCategory string) int16 {
+	if ageCategory != "" && ageCategory != "open" {
+		return 0
+	}
+	return p.HeldDivisionFloor()
+}
+
+// applyEntryHold replaces the player's current hold with the one this entry was
+// made with, so an event's divisions never move after the fact.
+func applyEntryHold(p *player.Player, floor int16) {
+	p.DivisionFloor, p.DivisionProtection = floor, 0
+	if floor > 0 {
+		p.DivisionProtection = 1
+	}
 }

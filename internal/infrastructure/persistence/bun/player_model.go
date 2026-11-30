@@ -19,6 +19,9 @@ type PlayerModel struct {
 	Gender             string     `bun:"gender,notnull,default:'M'"`
 	SinglesElo         int16      `bun:"singles_elo,notnull,default:1000"`
 	DoublesElo         int16      `bun:"doubles_elo,notnull,default:1000"`
+	DivisionFloor      int16      `bun:"division_floor,notnull,default:0"`
+	DivisionProtection int16      `bun:"division_protection,notnull,default:0"`
+	DivisionBuffer     int16      `bun:"division_buffer,notnull,default:0"`
 	Country            string     `bun:"country,notnull"`
 	Department         string     `bun:"department,nullzero"`
 	WhatsAppNumber     string     `bun:"whatsapp_number,nullzero"`

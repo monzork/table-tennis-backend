@@ -370,7 +370,7 @@ func BuildBracket(t *event.Event, divs []*division.Division, tmap map[string]str
 				if assignedMap[p.ID] {
 					continue
 				}
-				elo := p.SinglesElo
+				elo := p.DivisionElo()
 				if t.Type == "doubles" || t.Type == "mixed_doubles" {
 					elo = p.DoublesElo
 				}

@@ -65,6 +65,7 @@ func SetupTestDB() (*bun.DB, error) {
 		(*bunRepo.AdminModel)(nil),
 		(*bunRepo.AccountModel)(nil),
 		(*bunRepo.DivisionModel)(nil),
+		(*bunRepo.DivisionHoldSettingsModel)(nil),
 		(*bunRepo.EventModel)(nil),
 		(*bunRepo.MatchModel)(nil),
 		(*bunRepo.MatchSetModel)(nil),
@@ -190,7 +191,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(svgchartinfra.NewSVGGenerator())
 	rankMovementUC := leaderboard.NewGetRankMovementUseCase(tournamentRepo)
 	leaderboardHandler := handler.NewLeaderboardHandler(leaderboardUC, divisionUC, distUC, rankMovementUC)
-	divisionHandler := handler.NewDivisionHandler(divisionUC)
+	divisionHandler := handler.NewDivisionHandler(divisionUC).WithHoldSettings(divisionRepo)
 	dashboardRepo := bunRepo.NewDashboardRepository(db)
 	getDashboardViewUC := dashboardApp.NewGetPublicDashboardViewUseCase(dashboardRepo, svgchartinfra.NewSVGGenerator())
 	dashboardHandler := handler.NewDashboardHandler(getDashboardViewUC)
@@ -516,6 +517,8 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	api.Put("/matches/:id/score", matchHandler.UpdateScore)
 	api.Get("/matches/:id/score", matchHandler.ShowScoreForm)
 	api.Post("/matches/:id/reset", matchHandler.Reset)
+	api.Get("/divisions/protection", divisionHandler.ShowProtection)
+	api.Post("/divisions/protection", divisionHandler.SaveProtection)
 	api.Post("/divisions", divisionHandler.CreateOrUpdate)
 	api.Delete("/divisions/:id", divisionHandler.Delete)
 	api.Get("/divisions/edit", divisionHandler.ShowEditForm)

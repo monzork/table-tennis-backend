@@ -128,7 +128,7 @@ func (uc *CreateMatchUseCase) determinePlayerDivision(ctx context.Context, t *ev
 	}
 
 	// Use first player's Elo for division lookup
-	playerElo := teamA[0].SinglesElo
+	playerElo := teamA[0].DivisionElo()
 	if matchType == "doubles" {
 		playerElo = teamA[0].DoublesElo
 	}

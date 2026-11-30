@@ -61,6 +61,8 @@ type EventParticipantModel struct {
 	EloBeforeDoubles *int16 `bun:"elo_before_doubles"`
 	EloAfterSingles  *int16 `bun:"elo_after_singles"`
 	EloAfterDoubles  *int16 `bun:"elo_after_doubles"`
+	// DivisionFloor is the division hold the player entered with (0 = none).
+	DivisionFloor int16 `bun:"division_floor,notnull,default:0"`
 
 	// Placement/PlacementBonusElo are set once, when the event finishes, and
 	// never touched again -- a durable record of the podium bonus this

@@ -172,7 +172,7 @@ func BuildParticipantRows(t *tournamentDomain.Event, divisions []*divisionDomain
 
 	playerDivMap := make(map[string]string)
 	for _, p := range t.Participants {
-		elo := p.SinglesElo
+		elo := p.DivisionElo()
 		if t.Type == "doubles" || t.Type == "mixed_doubles" {
 			elo = p.DoublesElo
 		}

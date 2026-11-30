@@ -246,6 +246,8 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 
 	// Divisions API
 	api.Get("/divisions", c.DivisionHandler.ShowEditForm)
+	api.Get("/divisions/protection", c.DivisionHandler.ShowProtection)
+	api.Post("/divisions/protection", c.DivisionHandler.SaveProtection)
 	api.Get("/divisions/:id/edit", c.DivisionHandler.ShowEditForm)
 	api.Post("/divisions", c.DivisionHandler.CreateOrUpdate)
 	api.Delete("/divisions/:id", c.DivisionHandler.Delete)

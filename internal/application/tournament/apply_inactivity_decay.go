@@ -3,6 +3,7 @@ package tournament
 import (
 	"context"
 
+	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/inactivity"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
@@ -24,6 +25,11 @@ type ApplyInactivityDecayUseCase struct {
 	tournamentRepo tournamentDomain.Repository
 	playerRepo     playerDomain.Repository
 	settingsRepo   inactivity.Repository
+
+	// Set by WithDivisionHolds.
+	divisionRepo divisionDomain.Repository
+	holdWriter   DivisionHoldWriter
+	holdSettings divisionDomain.HoldSettingsRepository
 }
 
 func NewApplyInactivityDecayUseCase(
@@ -67,6 +73,10 @@ func (uc *ApplyInactivityDecayUseCase) ExecuteForEvent(ctx context.Context, tour
 		if e.Status != "finished" {
 			return nil
 		}
+	}
+
+	if err := uc.updateDivisionHolds(ctx, t); err != nil {
+		return err
 	}
 
 	enrolled := make(map[string]bool)

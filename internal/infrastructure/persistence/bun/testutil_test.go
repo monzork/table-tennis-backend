@@ -59,6 +59,7 @@ func setupTestDB(t *testing.T) *bun.DB {
 		(*bunRepo.EventOfficialModel)(nil),
 		(*bunRepo.PushSubscriptionModel)(nil),
 		(*bunRepo.InactivitySettingsModel)(nil),
+		(*bunRepo.DivisionHoldSettingsModel)(nil),
 	}
 
 	ctx := context.Background()

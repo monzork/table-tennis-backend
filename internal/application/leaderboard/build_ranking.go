@@ -193,7 +193,7 @@ func rankAndFilter(players []*player.Player, divisions []*division.Division, par
 		if targetDiv != nil {
 			final = nil
 			for _, rp := range filtered {
-				if targetDiv.ContainsElo(eloOf(rp.Player, params.RankType, params.AgeCategory)) {
+				if targetDiv.ContainsElo(rp.DivisionEloFor(params.AgeCategory, params.RankType)) {
 					final = append(final, rp)
 				}
 			}
@@ -269,7 +269,7 @@ func BuildGenderRanking(players []*player.Player, divisions []*division.Division
 	for _, d := range genderDivs {
 		var divPlayers []RankedPlayer
 		for _, rp := range final {
-			if d.ContainsElo(eloOf(rp.Player, params.RankType, params.AgeCategory)) {
+			if d.ContainsElo(rp.DivisionEloFor(params.AgeCategory, params.RankType)) {
 				divPlayers = append(divPlayers, rp)
 			}
 		}

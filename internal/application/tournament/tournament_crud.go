@@ -186,7 +186,7 @@ func (uc *CreateEventUseCase) Execute(
 				continue
 			}
 			if !skipElo && len(divs) > 0 {
-				eloVal := p.SinglesElo
+				eloVal := p.DivisionEloFor(ageCategory, "singles")
 				if isDoubles {
 					eloVal = p.DoublesElo
 				}
@@ -264,7 +264,7 @@ func (uc *CreateEventUseCase) Execute(
 
 					var divPlayers []*playerDomain.Player
 					for _, p := range allCatPlayers {
-						eloVal := p.SinglesElo
+						eloVal := p.DivisionEloFor(ageCategory, "singles")
 						if isDoubles {
 							eloVal = p.DoublesElo
 						}

@@ -30,7 +30,7 @@ func (uc *GetDivisionDistributionUseCase) Execute(players []*player.Player, divi
 	for i, d := range rankable {
 		count := 0
 		for _, p := range players {
-			if d.MatchesGender(p.Gender) && d.ContainsElo(eloOf(p, rankType, ageCategory)) {
+			if d.MatchesGender(p.Gender) && d.ContainsElo(p.DivisionEloFor(ageCategory, rankType)) {
 				count++
 			}
 		}
