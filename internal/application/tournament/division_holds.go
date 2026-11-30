@@ -8,14 +8,9 @@ import (
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
 )
 
-// DivisionHoldWriter persists players' division holds.
-type DivisionHoldWriter interface {
-	UpdateDivisionHolds(ctx context.Context, players []*playerDomain.Player) error
-}
-
 // WithDivisionHolds makes a concluded tournament also update which division
 // each of its open singles players holds.
-func (uc *ApplyInactivityDecayUseCase) WithDivisionHolds(divisions divisionDomain.Repository, writer DivisionHoldWriter, settings divisionDomain.HoldSettingsRepository) *ApplyInactivityDecayUseCase {
+func (uc *ApplyInactivityDecayUseCase) WithDivisionHolds(divisions divisionDomain.Repository, writer playerDomain.HoldWriter, settings divisionDomain.HoldSettingsRepository) *ApplyInactivityDecayUseCase {
 	uc.divisionRepo, uc.holdWriter, uc.holdSettings = divisions, writer, settings
 	return uc
 }
@@ -30,24 +25,13 @@ func (uc *ApplyInactivityDecayUseCase) updateDivisionHolds(ctx context.Context, 
 		return nil
 	}
 
-	// Event participants carry the Elo they started the event with.
-	before := make(map[string]int16)
-	var ids []string
-	for _, e := range t.Events {
-		if e.SkipElo || e.Type != "singles" || (e.AgeCategory != "" && e.AgeCategory != "open") {
-			continue
-		}
-		for _, p := range e.Participants {
-			if elo, ok := before[p.ID]; !ok {
-				before[p.ID] = p.SinglesElo
-				ids = append(ids, p.ID)
-			} else if p.SinglesElo < elo {
-				before[p.ID] = p.SinglesElo
-			}
-		}
-	}
-	if len(ids) == 0 {
+	before := t.OpenSinglesStartingElo()
+	if len(before) == 0 {
 		return nil
+	}
+	ids := make([]string, 0, len(before))
+	for id := range before {
+		ids = append(ids, id)
 	}
 
 	divisions, err := uc.divisionRepo.GetAll(ctx)
@@ -62,15 +46,9 @@ func (uc *ApplyInactivityDecayUseCase) updateDivisionHolds(ctx context.Context, 
 	if err != nil {
 		return err
 	}
-	gendered := divisionDomain.OnlyGendered(divisions)
 	for _, p := range players {
 		p.DivisionFloor, p.DivisionProtection = p.NextDivisionHold(before[p.ID], func(elo int16) int16 {
-			for _, d := range gendered {
-				if d.MatchesGender(p.Gender) && d.ContainsElo(elo) {
-					return d.MinElo
-				}
-			}
-			return 0
+			return divisionDomain.BandMin(divisions, p.Gender, elo)
 		}, settings.ProtectionTournaments, settings.RelegationBuffer)
 		p.DivisionBuffer = settings.RelegationBuffer
 	}

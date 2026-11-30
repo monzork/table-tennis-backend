@@ -83,7 +83,7 @@ func (uc *UpdateMatchScoreUseCase) Execute(
 	if err := uc.matchRepo.UpdateScore(ctx, matchIDStr, sets, stageRule, isForfeit); err != nil {
 		return err
 	}
-	uc.GroupResultChanged(ctx, tournamentIDStr, stage)
+	uc.groupResultChanged(ctx, tournamentIDStr, stage)
 	return nil
 }
 
@@ -134,7 +134,7 @@ func (uc *UpdateMatchScoreUseCase) ExecuteWalkover(
 	if err := uc.matchRepo.UpdateScore(ctx, matchIDStr, sets, stageRule, true); err != nil {
 		return err
 	}
-	uc.GroupResultChanged(ctx, tournamentIDStr, stage)
+	uc.groupResultChanged(ctx, tournamentIDStr, stage)
 	return nil
 }
 
@@ -159,13 +159,22 @@ func (uc *UpdateMatchScoreUseCase) ExecuteDoubleForfeit(
 		return err
 	}
 	// No stage here; the hook is a no-op while there is no knockout to redraw.
-	uc.GroupResultChanged(ctx, tournamentIDStr, "group")
+	uc.groupResultChanged(ctx, tournamentIDStr, "group")
 	return nil
 }
 
-// GroupResultChanged is best effort: the score is already saved, so a failed
+// DeclareWinner finishes a match for winner ("A" or "B") without set scores.
+func (uc *UpdateMatchScoreUseCase) DeclareWinner(ctx context.Context, m *event.Match, winner string) error {
+	if err := uc.matchRepo.FinishMatch(ctx, event.FinishMatchCommand{MatchID: m.ID, WinnerTeam: winner}); err != nil {
+		return err
+	}
+	uc.groupResultChanged(ctx, m.EventID, m.Stage)
+	return nil
+}
+
+// groupResultChanged is best effort: the score is already saved, so a failed
 // redraw is logged rather than reported as a failed score.
-func (uc *UpdateMatchScoreUseCase) GroupResultChanged(ctx context.Context, eventID, stage string) {
+func (uc *UpdateMatchScoreUseCase) groupResultChanged(ctx context.Context, eventID, stage string) {
 	if uc.OnGroupResult == nil || stage != "group" {
 		return
 	}

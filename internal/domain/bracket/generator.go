@@ -374,7 +374,7 @@ func BuildBracket(t *event.Event, divs []*division.Division, tmap map[string]str
 				if t.Type == "doubles" || t.Type == "mixed_doubles" {
 					elo = p.DoublesElo
 				}
-				if elo >= d.MinElo && (d.MaxElo == nil || elo <= *d.MaxElo) {
+				if d.InRangeInclusive(elo) {
 					dPlayers = append(dPlayers, p)
 					assignedMap[p.ID] = true
 				}

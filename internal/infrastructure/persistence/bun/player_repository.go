@@ -569,3 +569,13 @@ func (r *PlayerRepository) UpdateDivisionHolds(ctx context.Context, players []*p
 		Exec(ctx)
 	return err
 }
+
+// ApplyDivisionBuffer sets the margin of every player holding a division.
+func (r *PlayerRepository) ApplyDivisionBuffer(ctx context.Context, buffer int16) error {
+	_, err := ExtractDB(ctx, r.db).NewUpdate().
+		TableExpr("players").
+		Set("division_buffer = ?", buffer).
+		Where("division_floor > 0").
+		Exec(ctx)
+	return err
+}

@@ -474,8 +474,8 @@ func TestCreateEventUseCase_EloEventsTakeTheirPlayersFromThePool(t *testing.T) {
 		}
 		return sizes, nil
 	}
-	top := tournament.CustomEventConfig{Name: "1800+", Format: "elimination", PlayerIDs: pool, MinElo: 1800}
-	rest := tournament.CustomEventConfig{Name: "Under 1800", Format: "elimination", PlayerIDs: pool, MaxElo: 1799}
+	top := tournament.CustomEventConfig{Name: "1800+", Format: "elimination", PlayerIDs: pool, Range: event.EloRange{Min: 1800}}
+	rest := tournament.CustomEventConfig{Name: "Under 1800", Format: "elimination", PlayerIDs: pool, Range: event.EloRange{Max: 1799}}
 
 	sizes, err := create(top, rest)
 	if err != nil {
@@ -488,7 +488,7 @@ func TestCreateEventUseCase_EloEventsTakeTheirPlayersFromThePool(t *testing.T) {
 	if _, err := create(top); err == nil || !strings.Contains(err.Error(), "mid") {
 		t.Errorf("a selected player no event takes must be reported, got %v", err)
 	}
-	top.MaxElo = 1000
+	top.Range.Max = 1000
 	if _, err := create(top); err == nil {
 		t.Error("expected a reversed range to be rejected")
 	}

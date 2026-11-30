@@ -1042,7 +1042,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 				if t.Type == "doubles" || t.Type == "mixed_doubles" {
 					elo = p.DoublesElo
 				}
-				if elo >= d.MinElo && (d.MaxElo == nil || elo <= *d.MaxElo) {
+				if d.InRangeInclusive(elo) {
 					dPlayers = append(dPlayers, p)
 					assigned[p.ID] = true
 				}

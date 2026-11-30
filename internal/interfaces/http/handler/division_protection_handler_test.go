@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	application "table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/interfaces/http/handler"
 
@@ -23,12 +24,20 @@ func (m *memoryHoldSettings) SaveHoldSettings(_ context.Context, s division.Hold
 	return nil
 }
 
+func (m *memoryHoldSettings) ApplyDivisionBuffer(context.Context, int16) error { return nil }
+
+type noTx struct{}
+
+func (noTx) RunInTransaction(ctx context.Context, fn func(context.Context) error) error {
+	return fn(ctx)
+}
+
 func TestDivisionHandler_SaveProtection(t *testing.T) {
 	store := &memoryHoldSettings{s: division.DefaultHoldSettings()}
 	app := fiber.New()
-	app.Post("/divisions/protection", handler.NewDivisionHandler(nil).WithHoldSettings(store).SaveProtection)
+	app.Post("/divisions/protection", handler.NewDivisionHandler(nil).WithHoldSettings(application.NewHoldSettingsUseCase(store, store, noTx{})).SaveProtection)
 
-	for _, bad := range []string{"protection_tournaments=-1&relegation_buffer=40", "protection_tournaments=2&relegation_buffer=abc", ""} {
+	for _, bad := range []string{"protection_tournaments=-1&relegation_buffer=40", "protection_tournaments=2&relegation_buffer=abc", "protection_tournaments=2&relegation_buffer=5000", ""} {
 		req := httptest.NewRequest("POST", "/divisions/protection", strings.NewReader(bad))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		resp, err := app.Test(req)

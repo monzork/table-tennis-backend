@@ -163,7 +163,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(chartGenerator)
 	leaderboardHandler := handler.NewLeaderboardHandler(leaderboardUC, divisionUC, distUC, rankMovementUC)
-	divisionHandler := handler.NewDivisionHandler(divisionUC).WithHoldSettings(divisionRepo)
+	divisionHandler := handler.NewDivisionHandler(divisionUC).WithHoldSettings(division.NewHoldSettingsUseCase(divisionRepo, playerRepo, bun.NewBunTransactionManager(bun.DB)))
 	selfRegisterUC := event.NewSelfRegisterUseCase(eventRepo, playerRepo)
 	publicHandler := handler.NewPublicHandler(playerUC, selfRegisterUC)
 

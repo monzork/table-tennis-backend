@@ -156,9 +156,7 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 			}
 		}
 		customSinglesEvents = append(customSinglesEvents, tournament.CustomEventConfig{
-			MinElo:         minElo,
-			MaxElo:         maxElo,
-			Gender:         c.FormValue("customEventGender_" + suffix),
+			Range:          domainEvent.EloRange{Min: minElo, Max: maxElo, Gender: c.FormValue("customEventGender_" + suffix)},
 			Name:           customName,
 			Format:         format,
 			GroupPassCount: passCount,

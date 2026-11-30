@@ -42,3 +42,18 @@ func TestDivisionHold(t *testing.T) {
 		t.Errorf("open singles: got %d", got)
 	}
 }
+
+func TestEntryHold(t *testing.T) {
+	p := &Player{SinglesElo: 1200, DivisionFloor: 1300, DivisionProtection: 1}
+	if p.EntryDivisionFloor("open") != 1300 || p.EntryDivisionFloor("u13") != 0 {
+		t.Error("only open entries carry the hold")
+	}
+	p.ApplyEntryHold(0)
+	if p.DivisionElo() != 1200 {
+		t.Errorf("an entry made without a hold uses the rating, got %d", p.DivisionElo())
+	}
+	p.ApplyEntryHold(1300)
+	if p.DivisionElo() != 1300 {
+		t.Errorf("an entry keeps its hold, got %d", p.DivisionElo())
+	}
+}

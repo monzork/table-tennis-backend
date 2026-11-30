@@ -251,14 +251,9 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 	}
 
 	// Delegate bracket advancement + team-match aggregation to the repository transaction
-	if err := h.matchRepo.FinishMatch(c.Context(), event.FinishMatchCommand{
-		MatchID:    body.MatchID,
-		WinnerTeam: body.WinnerTeam,
-	}); err != nil {
+	if err := h.updateScoreUC.DeclareWinner(c.Context(), matched, body.WinnerTeam); err != nil {
 		return ErrorHandler(err)
 	}
-
-	h.updateScoreUC.GroupResultChanged(c.Context(), matched.EventID, matched.Stage)
 
 	// Apply Elo via domain service
 	_ = h.finishUC.Execute(matched, body.WinnerTeam)

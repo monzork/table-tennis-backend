@@ -201,29 +201,6 @@ func (r *MatchRepository) GetSets(ctx context.Context, matchID string) ([]MatchS
 	return sets, nil
 }
 
-// computeSetWins parses/validates a proposed set of scores against a stage
-// rule, returning the number of set-wins needed to take the match and each
-// side's current set-win count. Shared by UpdateScore (immediate-finalize
-// path used by admin + QR/PIN, unchanged) and ProposeScore (staging path) so
-// this validation logic exists in exactly one place.
-func computeSetWins(sets []event.MatchSet, stageRule event.StageRule) (needed, winsA, winsB int) {
-	needed = (stageRule.BestOf / 2) + 1
-	for _, s := range sets {
-		diff := s.ScoreA - s.ScoreB
-		if diff < 0 {
-			diff = -diff
-		}
-		if (s.ScoreA >= stageRule.PointsToWin || s.ScoreB >= stageRule.PointsToWin) && diff >= stageRule.PointsMargin {
-			if s.ScoreA > s.ScoreB {
-				winsA++
-			} else if s.ScoreB > s.ScoreA {
-				winsB++
-			}
-		}
-	}
-	return needed, winsA, winsB
-}
-
 // ProposeScore stages a player-submitted score on the match without
 // finalizing it (unlike UpdateScore, which is immediate-finalize for the
 // admin/QR paths). The proposed sets must resolve to a winner under the
@@ -238,7 +215,7 @@ func (r *MatchRepository) ProposeScore(ctx context.Context, matchID string, sets
 		return err
 	}
 
-	needed, winsA, winsB := computeSetWins(sets, stageRule)
+	needed, winsA, winsB := stageRule.SetWins(sets)
 	if winsA < needed && winsB < needed {
 		return fmt.Errorf("proposed sets do not resolve to a winner")
 	}
@@ -288,11 +265,11 @@ func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []
 	m.IsForfeit = isForfeit
 
 	// Resolve winner count
-	needed, winsA, winsB := computeSetWins(sets, stageRule)
+	needed, winsA, winsB := stageRule.SetWins(sets)
 
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
 		// Replace sets. A forfeit's 11-0 sets only exist to pick a winner
-		// through the normal computeSetWins path above (so it advances the
+		// through the normal StageRule.SetWins path above (so it advances the
 		// bracket like any other finish) -- they're fabricated, not real
 		// play, so nothing is persisted for them: no set rows means no fake
 		// score to show, and every set/point stat naturally reads 0 for this
@@ -386,16 +363,10 @@ func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []
 
 			parentMatch := new(MatchModel)
 			if err := tx.NewSelect().Model(parentMatch).Where("id = ?", m.TeamMatchID).Scan(ctx); err == nil {
-				if subWinsA >= 3 {
-					w := "A"
+				parentMatch.Status = "in_progress"
+				if w := event.TeamMatchWinner(subWinsA, subWinsB); w != "" {
 					parentMatch.WinnerTeam = &w
 					parentMatch.Status = "finished"
-				} else if subWinsB >= 3 {
-					w := "B"
-					parentMatch.WinnerTeam = &w
-					parentMatch.Status = "finished"
-				} else {
-					parentMatch.Status = "in_progress"
 				}
 				pNow := time.Now()
 				parentMatch.UpdatedAt = &pNow
@@ -1045,16 +1016,10 @@ func (r *MatchRepository) FinishMatch(ctx context.Context, cmd event.FinishMatch
 		parentMatch := new(MatchModel)
 		if err := tx.NewSelect().Model(parentMatch).Where("id = ?", mModel.TeamMatchID).Scan(ctx); err == nil {
 			pNow := time.Now()
-			if subWinsA >= 3 {
-				w := "A"
+			parentMatch.Status = "in_progress"
+			if w := event.TeamMatchWinner(subWinsA, subWinsB); w != "" {
 				parentMatch.WinnerTeam = &w
 				parentMatch.Status = "finished"
-			} else if subWinsB >= 3 {
-				w := "B"
-				parentMatch.WinnerTeam = &w
-				parentMatch.Status = "finished"
-			} else {
-				parentMatch.Status = "in_progress"
 			}
 			parentMatch.UpdatedAt = &pNow
 			_, _ = tx.NewUpdate().Model(parentMatch).WherePK().Column("status", "winner_team", "updated_at").Exec(ctx)

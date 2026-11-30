@@ -13,6 +13,24 @@ func (p *Player) HeldDivisionFloor() int16 {
 	return 0
 }
 
+// EntryDivisionFloor is the hold an event entry is made with; youth events have
+// none.
+func (p *Player) EntryDivisionFloor(ageCategory string) int16 {
+	if ageCategory != "" && ageCategory != "open" {
+		return 0
+	}
+	return p.HeldDivisionFloor()
+}
+
+// ApplyEntryHold replaces the player's current hold with the one an entry was
+// made with, so an event's divisions never move after the fact.
+func (p *Player) ApplyEntryHold(floor int16) {
+	p.DivisionFloor, p.DivisionProtection = floor, 0
+	if floor > 0 {
+		p.DivisionProtection = 1
+	}
+}
+
 // DivisionElo is the value to place a player in a singles division with.
 func (p *Player) DivisionElo() int16 {
 	return max(p.SinglesElo, p.HeldDivisionFloor())

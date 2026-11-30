@@ -81,6 +81,9 @@ func TestDivisionHoldSettings_GlobalRowAndHeldPlayers(t *testing.T) {
 		if err := repo.SaveHoldSettings(ctx, want); err != nil {
 			t.Fatalf("SaveHoldSettings: %v", err)
 		}
+		if err := f.playerRepo.ApplyDivisionBuffer(ctx, buffer); err != nil {
+			t.Fatalf("ApplyDivisionBuffer: %v", err)
+		}
 		if got, err := repo.GetHoldSettings(ctx); err != nil || got != want {
 			t.Fatalf("got %+v %v, want %+v", got, err, want)
 		}

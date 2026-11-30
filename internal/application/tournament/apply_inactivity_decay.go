@@ -28,7 +28,7 @@ type ApplyInactivityDecayUseCase struct {
 
 	// Set by WithDivisionHolds.
 	divisionRepo divisionDomain.Repository
-	holdWriter   DivisionHoldWriter
+	holdWriter   playerDomain.HoldWriter
 	holdSettings divisionDomain.HoldSettingsRepository
 }
 

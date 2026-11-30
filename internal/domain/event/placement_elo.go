@@ -59,7 +59,7 @@ func resolveDivisionID(t *Event, divisions []*division.Division, divisionID stri
 	}
 	// An unsplit event (e.g. "1800+") mixes divisions, so it pays the one most
 	// of its entrants belong to rather than whoever reached the final.
-	if t.SkipDivisionSplit && t.UseGenderDivisions && t.Type == "singles" {
+	if t.MixesDivisions() && t.Type == "singles" {
 		return mostEnteredDivision(t, divisions)
 	}
 	// Match players don't carry the entry's division hold; participants do.
@@ -111,6 +111,18 @@ func divisionMatchesEventCategoryForBonus(d *division.Division, t *Event) bool {
 		}
 	}
 	return !isGenderSpecific
+}
+
+// MarkMixedDivisions makes this one unsplit event that draws players from
+// several divisions, such as "1800+". It is stored as the two flags below, which
+// no other kind of event sets together.
+func (t *Event) MarkMixedDivisions() {
+	t.SkipDivisionSplit, t.UseGenderDivisions = true, true
+}
+
+// MixesDivisions reports whether MarkMixedDivisions applies to this event.
+func (t *Event) MixesDivisions() bool {
+	return t.SkipDivisionSplit && t.UseGenderDivisions
 }
 
 // mostEnteredDivision is the division, among those that apply to the event,

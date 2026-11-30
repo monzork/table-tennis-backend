@@ -191,7 +191,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(svgchartinfra.NewSVGGenerator())
 	rankMovementUC := leaderboard.NewGetRankMovementUseCase(tournamentRepo)
 	leaderboardHandler := handler.NewLeaderboardHandler(leaderboardUC, divisionUC, distUC, rankMovementUC)
-	divisionHandler := handler.NewDivisionHandler(divisionUC).WithHoldSettings(divisionRepo)
+	divisionHandler := handler.NewDivisionHandler(divisionUC).WithHoldSettings(division.NewHoldSettingsUseCase(divisionRepo, playerRepo, bunRepo.NewBunTransactionManager(db)))
 	dashboardRepo := bunRepo.NewDashboardRepository(db)
 	getDashboardViewUC := dashboardApp.NewGetPublicDashboardViewUseCase(dashboardRepo, svgchartinfra.NewSVGGenerator())
 	dashboardHandler := handler.NewDashboardHandler(getDashboardViewUC)

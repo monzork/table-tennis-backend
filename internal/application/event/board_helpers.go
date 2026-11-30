@@ -68,13 +68,8 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 		if t.Type == "doubles" || t.Type == "mixed_doubles" {
 			elo = targetPlayer.DoublesElo
 		}
-		for _, d := range divs {
-			if d.MinElo == 0 && d.MaxElo == nil {
-				continue
-			}
-			if (d.Category == "both" || d.Category == t.Type) && elo >= d.MinElo && (d.MaxElo == nil || elo <= *d.MaxElo) {
-				return d.Name
-			}
+		if d := divisionDomain.FirstForEvent(divs, t.Type, elo); d != nil {
+			return d.Name
 		}
 		return "Open Bracket"
 	}

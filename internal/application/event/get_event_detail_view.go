@@ -176,18 +176,9 @@ func BuildParticipantRows(t *tournamentDomain.Event, divisions []*divisionDomain
 		if t.Type == "doubles" || t.Type == "mixed_doubles" {
 			elo = p.DoublesElo
 		}
-		found := false
-		for _, d := range divisions {
-			if d.MinElo == 0 && d.MaxElo == nil {
-				continue
-			}
-			if (d.Category == "both" || d.Category == t.Type) && elo >= d.MinElo && (d.MaxElo == nil || elo <= *d.MaxElo) {
-				playerDivMap[p.ID] = d.Name
-				found = true
-				break
-			}
-		}
-		if !found && !t.SkipElo {
+		if d := divisionDomain.FirstForEvent(divisions, t.Type, elo); d != nil {
+			playerDivMap[p.ID] = d.Name
+		} else if !t.SkipElo {
 			playerDivMap[p.ID] = "Open Bracket"
 		}
 	}

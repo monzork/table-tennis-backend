@@ -18,7 +18,7 @@ func TestPersistEventElo_SiblingEventsAccumulate(t *testing.T) {
 		before := int16(1000)
 		snap := []tournamentDomain.ParticipantSnapshot{{PlayerID: "p1", EloBeforeSingles: &before}}
 		run := func(snap []tournamentDomain.ParticipantSnapshot, change int16) {
-			if err := persistEventElo(context.Background(), repo, playerRepo, ev, snap, map[string]eloChange{"p1": {Singles: change}}); err != nil {
+			if err := persistEventElo(context.Background(), repo, playerRepo, ev, snap, map[string]tournamentDomain.EloChange{"p1": {Singles: change}}); err != nil {
 				t.Fatal(err)
 			}
 		}

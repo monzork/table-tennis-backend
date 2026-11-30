@@ -34,23 +34,14 @@ func (r *DivisionRepository) GetHoldSettings(ctx context.Context) (division.Hold
 }
 
 func (r *DivisionRepository) SaveHoldSettings(ctx context.Context, s division.HoldSettings) error {
-	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
-		model := &DivisionHoldSettingsModel{
-			ID:                    divisionHoldSettingsRowID,
-			ProtectionTournaments: s.ProtectionTournaments,
-			RelegationBuffer:      s.RelegationBuffer,
-		}
-		if _, err := tx.NewInsert().Model(model).
-			On("CONFLICT (id) DO UPDATE").
-			Set("protection_tournaments = EXCLUDED.protection_tournaments, relegation_buffer = EXCLUDED.relegation_buffer").
-			Exec(ctx); err != nil {
-			return err
-		}
-		_, err := tx.NewUpdate().
-			TableExpr("players").
-			Set("division_buffer = ?", s.RelegationBuffer).
-			Where("division_floor > 0").
-			Exec(ctx)
-		return err
-	})
+	model := &DivisionHoldSettingsModel{
+		ID:                    divisionHoldSettingsRowID,
+		ProtectionTournaments: s.ProtectionTournaments,
+		RelegationBuffer:      s.RelegationBuffer,
+	}
+	_, err := ExtractDB(ctx, r.db).NewInsert().Model(model).
+		On("CONFLICT (id) DO UPDATE").
+		Set("protection_tournaments = EXCLUDED.protection_tournaments, relegation_buffer = EXCLUDED.relegation_buffer").
+		Exec(ctx)
+	return err
 }

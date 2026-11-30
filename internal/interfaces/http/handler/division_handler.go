@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"table-tennis-backend/internal/application/division"
-	divisionDomain "table-tennis-backend/internal/domain/division"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -13,7 +12,7 @@ import (
 type DivisionHandler struct {
 	uc *division.DivisionUseCase
 	// Set by WithHoldSettings.
-	holdSettings divisionDomain.HoldSettingsRepository
+	holdSettings *division.HoldSettingsUseCase
 }
 
 func NewDivisionHandler(uc *division.DivisionUseCase) *DivisionHandler {
