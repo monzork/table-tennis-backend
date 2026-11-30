@@ -2,7 +2,9 @@ package event
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"sort"
+	"strings"
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/player"
 )
@@ -98,18 +100,121 @@ func (s *OpenBracketSnakeSeeder) AssignGroups(t *Event) error {
 		}
 	}
 
-	// Snake seeding
-	for i, p := range units {
-		groupIndex := i % numGroups
-		// In snake seeding:
-		// Row 0: 0, 1, 2, 3
-		// Row 1: 7, 6, 5, 4
-		row := i / numGroups
-		if row%2 != 0 {
-			groupIndex = numGroups - 1 - groupIndex
+	departments := make(map[string][]string, n)
+	for _, p := range units {
+		departments[p.ID] = []string{p.Department}
+	}
+	for _, team := range t.Teams {
+		departments[team.ID] = nil
+		for _, p := range team.Players {
+			departments[team.ID] = append(departments[team.ID], p.Department)
 		}
-		t.Groups[groupIndex].Players = append(t.Groups[groupIndex].Players, p)
+	}
+
+	for i, players := range drawGroups(units, departments, numGroups) {
+		t.Groups[i].Players = players
 	}
 
 	return nil
+}
+
+// drawAttempts bounds the search for a draw with no department clash.
+const drawAttempts = 1000
+
+// drawGroups makes an ITTF-style pot draw over units sorted strongest first:
+// the top numGroups seeds head the groups in order, and every following pot of
+// numGroups units is drawn at random, one per group. Units from the same
+// department are kept apart, which outranks the pots: if no pot draw is
+// clash-free, non-heads are swapped across pots wherever that removes a clash.
+// When a clash is unavoidable (a department with more entries than there are
+// groups) the draw with the fewest clashes wins.
+//
+// ponytail: random retries plus pairwise swaps, not a solver; swap in
+// backtracking if an avoidable clash ever shows up.
+func drawGroups(units []*player.Player, departments map[string][]string, numGroups int) [][]*player.Player {
+	var best [][]*player.Player
+	bestClashes := -1
+
+	for attempt := 0; attempt < drawAttempts && bestClashes != 0; attempt++ {
+		groups := make([][]*player.Player, numGroups)
+		for i, head := range units[:numGroups] {
+			groups[i] = []*player.Player{head}
+		}
+
+		total := 0
+		for start := numGroups; start < len(units); start += numGroups {
+			pot := append([]*player.Player{}, units[start:min(start+numGroups, len(units))]...)
+			rand.Shuffle(len(pot), func(i, j int) { pot[i], pot[j] = pot[j], pot[i] })
+
+			free := rand.Perm(numGroups)
+			for _, p := range pot {
+				pick, fewest := 0, -1
+				for i, g := range free {
+					if c := departmentClashes(departments, p, groups[g]); fewest < 0 || c < fewest {
+						pick, fewest = i, c
+					}
+				}
+				g := free[pick]
+				groups[g] = append(groups[g], p)
+				free = append(free[:pick], free[pick+1:]...)
+				total += fewest
+			}
+		}
+
+		// Pot draws alone get the first half of the attempts.
+		if attempt >= drawAttempts/2 {
+			total -= swapAwayClashes(departments, groups)
+		}
+
+		if bestClashes < 0 || total < bestClashes {
+			best, bestClashes = groups, total
+		}
+	}
+	return best
+}
+
+// swapAwayClashes keeps exchanging two non-head units between groups while
+// that lowers the number of clashes, and returns how many it removed.
+func swapAwayClashes(departments map[string][]string, groups [][]*player.Player) int {
+	removed := 0
+	for improved := true; improved; {
+		improved = false
+		for a := range groups {
+			for b := a + 1; b < len(groups); b++ {
+				for i := 1; i < len(groups[a]); i++ {
+					for j := 1; j < len(groups[b]); j++ {
+						x, y := groups[a][i], groups[b][j]
+						before := departmentClashes(departments, x, groups[a]) - departmentClashes(departments, x, []*player.Player{x}) +
+							departmentClashes(departments, y, groups[b]) - departmentClashes(departments, y, []*player.Player{y})
+						groups[a][i], groups[b][j] = y, x
+						after := departmentClashes(departments, y, groups[a]) - departmentClashes(departments, y, []*player.Player{y}) +
+							departmentClashes(departments, x, groups[b]) - departmentClashes(departments, x, []*player.Player{x})
+						if after < before {
+							removed += before - after
+							improved = true
+						} else {
+							groups[a][i], groups[b][j] = x, y
+						}
+					}
+				}
+			}
+		}
+	}
+	return removed
+}
+
+// departmentClashes counts the department pairs p would share with a group.
+// A blank department never clashes.
+func departmentClashes(departments map[string][]string, p *player.Player, group []*player.Player) int {
+	clashes := 0
+	for _, other := range group {
+		for _, a := range departments[p.ID] {
+			for _, b := range departments[other.ID] {
+				if a = strings.TrimSpace(a); a != "" && strings.EqualFold(a, strings.TrimSpace(b)) {
+					clashes++
+				}
+			}
+		}
+	}
+	return clashes
 }

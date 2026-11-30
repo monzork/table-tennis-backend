@@ -145,3 +145,70 @@ func TestOpenBracketSnakeSeeder_AssignGroups_SnakeRows(t *testing.T) {
 		t.Errorf("Expected all 8 players distributed, got %d", total)
 	}
 }
+
+func TestOpenBracketSnakeSeeder_AssignGroups_DrawKeepsDepartmentsApart(t *testing.T) {
+	idgen.Register(dummyGen{})
+	// 16 players, 4 departments of 4 each, listed strongest first.
+	departments := []string{"Managua", "León", "Masaya", "Granada"}
+	var players []*player.Player
+	for i := 0; i < 16; i++ {
+		players = append(players, &player.Player{ID: string(rune('a' + i)), SinglesElo: int16(1500 - i*10), Department: departments[(i/2)%4]})
+	}
+
+	draws := map[string]bool{}
+	for run := 0; run < 50; run++ {
+		ev := &Event{Format: "groups_elimination", Participants: players}
+		if err := (&OpenBracketSnakeSeeder{}).AssignGroups(ev); err != nil {
+			t.Fatal(err)
+		}
+		layout := ""
+		for i, g := range ev.Groups {
+			if g.Players[0].ID != players[i].ID {
+				t.Fatalf("group %d must be headed by seed %d, got %s", i, i+1, g.Players[0].ID)
+			}
+			seen := map[string]bool{}
+			for pot, p := range g.Players {
+				if seen[p.Department] {
+					t.Fatalf("two players from %s in one group", p.Department)
+				}
+				seen[p.Department] = true
+				if seed := int(p.ID[0] - 'a'); seed/4 != pot {
+					t.Fatalf("seed %d drawn from the wrong pot %d", seed+1, pot)
+				}
+				layout += p.ID
+			}
+		}
+		draws[layout] = true
+	}
+	if len(draws) < 2 {
+		t.Error("expected the draw to vary between runs")
+	}
+}
+
+func TestDrawGroups_UnavoidableClashIsSpread(t *testing.T) {
+	var units []*player.Player
+	departments := map[string][]string{}
+	for i := 0; i < 6; i++ {
+		id := string(rune('a' + i))
+		units = append(units, &player.Player{ID: id})
+		departments[id] = []string{" managua "}
+	}
+	for _, g := range drawGroups(units, departments, 2) {
+		if len(g) != 3 {
+			t.Fatalf("expected groups of 3, got %d", len(g))
+		}
+	}
+}
+
+func TestSwapAwayClashes_MovesAcrossPotsButNotHeads(t *testing.T) {
+	unit := func(id string) *player.Player { return &player.Player{ID: id} }
+	departments := map[string][]string{"h1": {"Carazo"}, "h2": {"León"}, "p1": {"Carazo"}, "p2": {"Masaya"}}
+	groups := [][]*player.Player{{unit("h1"), unit("p1")}, {unit("h2"), unit("p2")}}
+
+	if removed := swapAwayClashes(departments, groups); removed != 1 {
+		t.Fatalf("expected 1 clash removed, got %d", removed)
+	}
+	if groups[0][0].ID != "h1" || groups[1][0].ID != "h2" || groups[0][1].ID != "p2" || groups[1][1].ID != "p1" {
+		t.Fatalf("expected p1/p2 swapped with heads untouched, got %s%s %s%s", groups[0][0].ID, groups[0][1].ID, groups[1][0].ID, groups[1][1].ID)
+	}
+}
