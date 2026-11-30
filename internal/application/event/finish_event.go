@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"sort"
 	"time"
 
@@ -68,6 +67,8 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 	if participantCount > 1 && finishedCount < participantCount-1 {
 		return errors.New("cannot finish event: not all rounds have been played")
 	}
+
+	changes := make(map[string]eloChange)
 
 	// Apply Elo changes match by match in order of UpdatedAt if NOT skip_elo
 	if !t.SkipElo {
@@ -305,41 +306,21 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 			slog.Warn("failed to persist placement results", "eventID", t.ID, "error", err)
 		}
 
-		// 3. Save final updated Elos to database
-		var pids []string
-		for id := range playerElos {
-			pids = append(pids, id)
-		}
-
-		dbPlayers, err := uc.playerRepo.GetByIDs(ctx, pids)
-		if err != nil {
-			return fmt.Errorf("loading players to persist final Elo: %w", err)
-		}
-		for _, dbP := range dbPlayers {
-			if state, ok := playerElos[dbP.ID]; ok {
-				dbP.UpdateEloFor(t.AgeCategory, "singles", int16(math.Round(float64(state.StartSingles)+state.DeltaSingles)))
-				dbP.UpdateEloFor(t.AgeCategory, "doubles", int16(math.Round(float64(state.StartDoubles)+state.DeltaDoubles)))
-			}
-		}
-		if err := uc.playerRepo.UpdateEloForCategory(ctx, t.AgeCategory, dbPlayers); err != nil {
-			return fmt.Errorf("persisting final Elo: %w", err)
+		// 3. Collect what this event changed; persisted below.
+		for id, state := range playerElos {
+			changes[id] = newEloChange(state.StartSingles, state.StartDoubles, state.DeltaSingles, state.DeltaDoubles)
 		}
 	}
 
-	// Finalize EloAfter snapshots using domain repository method
-	var pids []string
-	for _, p := range t.Participants {
-		pids = append(pids, p.ID)
-	}
-	updatedPlayers, err := uc.playerRepo.GetByIDs(ctx, pids)
+	snapshots, err := uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
 	if err != nil {
-		return fmt.Errorf("loading players to finalize Elo snapshots: %w", err)
+		return err
 	}
-	if err := uc.tournamentRepo.UpdateParticipantsElo(ctx, tournamentID, t.AgeCategory, updatedPlayers); err != nil {
-		return fmt.Errorf("persisting Elo snapshots: %w", err)
+	if err := persistEventElo(ctx, uc.tournamentRepo, uc.playerRepo, t, snapshots, changes); err != nil {
+		return err
 	}
 
-	snapshots, _ := uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
+	snapshots, _ = uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
 
 	calculator := tournamentDomain.NewMetricsCalculator()
 	t.Metrics = calculator.Calculate(t, snapshots)

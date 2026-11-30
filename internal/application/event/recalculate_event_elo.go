@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"math"
 	"sort"
 	"time"
 
@@ -260,37 +259,13 @@ func (uc *RecalculateTournamentEloUseCase) Execute(ctx context.Context, tourname
 		slog.Warn("failed to persist placement results", "eventID", t.ID, "error", err)
 	}
 
-	// 3. Save final updated Elos to database
-	var pids []string
-	for id := range playerElos {
-		pids = append(pids, id)
+	// 3. Replace this event's previously applied change with the new one
+	changes := make(map[string]eloChange, len(playerElos))
+	for id, state := range playerElos {
+		changes[id] = newEloChange(state.StartSingles, state.StartDoubles, state.DeltaSingles, state.DeltaDoubles)
 	}
-
-	dbPlayers, err := uc.playerRepo.GetByIDs(ctx, pids)
-	if err != nil {
-		return fmt.Errorf("loading players to persist final Elo: %w", err)
-	}
-	for _, dbP := range dbPlayers {
-		if state, ok := playerElos[dbP.ID]; ok {
-			dbP.UpdateEloFor(t.AgeCategory, "singles", int16(math.Round(float64(state.StartSingles)+state.DeltaSingles)))
-			dbP.UpdateEloFor(t.AgeCategory, "doubles", int16(math.Round(float64(state.StartDoubles)+state.DeltaDoubles)))
-		}
-	}
-	if err := uc.playerRepo.UpdateEloForCategory(ctx, t.AgeCategory, dbPlayers); err != nil {
-		return fmt.Errorf("persisting final Elo: %w", err)
-	}
-
-	// 4. Update event_participants final Elo snapshots
-	pids = nil
-	for _, p := range t.Participants {
-		pids = append(pids, p.ID)
-	}
-	updatedPlayers, err := uc.playerRepo.GetByIDs(ctx, pids)
-	if err != nil {
-		return fmt.Errorf("loading players to finalize Elo snapshots: %w", err)
-	}
-	if err := uc.tournamentRepo.UpdateParticipantsElo(ctx, tournamentID, t.AgeCategory, updatedPlayers); err != nil {
-		return fmt.Errorf("persisting Elo snapshots: %w", err)
+	if err := persistEventElo(ctx, uc.tournamentRepo, uc.playerRepo, t, snapshots, changes); err != nil {
+		return err
 	}
 
 	// 5. Recalculate metrics

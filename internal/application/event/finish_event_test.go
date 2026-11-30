@@ -84,8 +84,10 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		uc, repo, matchRepo, playerRepo := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1000}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1000}
-		playerRepo.players["p1"] = p1
-		playerRepo.players["p2"] = p2
+		storedP1 := *p1
+		playerRepo.players["p1"] = &storedP1
+		storedP2 := *p2
+		playerRepo.players["p2"] = &storedP2
 
 		now := time.Now()
 		finalMatch := tournamentDomain.Match{
@@ -124,11 +126,11 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		// win at K=32) plus the flat 1st-place bonus (+64); runner-up (p2)
 		// gets the normal match delta (-16) plus the flat 2nd-place bonus
 		// (+32). See tournamentDomain.PlacementEloBonus.
-		if p1.SinglesElo != 1080 {
-			t.Errorf("expected champion elo 1000+16+64=1080, got %d", p1.SinglesElo)
+		if storedP1.SinglesElo != 1080 {
+			t.Errorf("expected champion elo 1000+16+64=1080, got %d", storedP1.SinglesElo)
 		}
-		if p2.SinglesElo != 1016 {
-			t.Errorf("expected runner-up elo 1000-16+32=1016, got %d", p2.SinglesElo)
+		if storedP2.SinglesElo != 1016 {
+			t.Errorf("expected runner-up elo 1000-16+32=1016, got %d", storedP2.SinglesElo)
 		}
 	})
 
@@ -196,8 +198,10 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		uc, repo, matchRepo, playerRepo := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1000}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1000}
-		playerRepo.players["p1"] = p1
-		playerRepo.players["p2"] = p2
+		storedP1 := *p1
+		playerRepo.players["p1"] = &storedP1
+		storedP2 := *p2
+		playerRepo.players["p2"] = &storedP2
 
 		now := time.Now()
 		// p1 (Team A) wins by walkover; p2 (Team B) forfeited.
@@ -226,11 +230,11 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		}
 		// p1 also earns the flat 1st-place bonus (+64) and p2 the runner-up
 		// bonus (+32) on top of the match result -- see PlacementEloBonus.
-		if p1.SinglesElo != 1064 {
-			t.Errorf("expected winner-by-walkover elo 1000+0+64=1064, got %d", p1.SinglesElo)
+		if storedP1.SinglesElo != 1064 {
+			t.Errorf("expected winner-by-walkover elo 1000+0+64=1064, got %d", storedP1.SinglesElo)
 		}
-		if p2.SinglesElo != 1016 {
-			t.Errorf("expected forfeiting player elo 1000-16+32=1016, got %d", p2.SinglesElo)
+		if storedP2.SinglesElo != 1016 {
+			t.Errorf("expected forfeiting player elo 1000-16+32=1016, got %d", storedP2.SinglesElo)
 		}
 	})
 
@@ -335,9 +339,12 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1234}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1234}
 		p3 := &playerDomain.Player{ID: "p3", FirstName: "Carl", LastName: "C", SinglesElo: 1234}
-		playerRepo.players["p1"] = p1
-		playerRepo.players["p2"] = p2
-		playerRepo.players["p3"] = p3
+		storedP1 := *p1
+		playerRepo.players["p1"] = &storedP1
+		storedP2 := *p2
+		playerRepo.players["p2"] = &storedP2
+		storedP3 := *p3
+		playerRepo.players["p3"] = &storedP3
 
 		startElo := int16(1000)
 		repo.snapshots = []tournamentDomain.ParticipantSnapshot{
@@ -382,9 +389,9 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 			t.Errorf("expected identical deltas for two matches played from the same starting rating against equally-rated opponents, got m1=%v m2=%v", *d1[0], *d2[0])
 		}
 
-		wantFinal := startElo + int16(*d1[0]) + int16(*d2[0])
-		if p1.SinglesElo != wantFinal {
-			t.Errorf("expected p1's final Elo to be start (%d) + both match deltas = %d, got %d", startElo, wantFinal, p1.SinglesElo)
+		wantFinal := int16(1234) + int16(*d1[0]) + int16(*d2[0]) // current rating + this event's deltas
+		if storedP1.SinglesElo != wantFinal {
+			t.Errorf("expected p1's final Elo to be current rating + both match deltas = %d, got %d", wantFinal, storedP1.SinglesElo)
 		}
 	})
 
