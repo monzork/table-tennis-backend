@@ -453,3 +453,43 @@ func TestGetEventByIDUseCase_Execute(t *testing.T) {
 		t.Errorf("expected e1")
 	}
 }
+
+func TestCreateEventUseCase_EloEventsTakeTheirPlayersFromThePool(t *testing.T) {
+	players := newMockPlayerRepo()
+	for id, elo := range map[string]int16{"hi": 2100, "edge": 1800, "mid": 1500} {
+		players.players[id] = &playerDomain.Player{ID: id, FirstName: id, Gender: "M", SinglesElo: elo}
+	}
+	uc := tournament.NewCreateEventUseCase(newMockEventRepo(), newMockSubTourneyRepo(), players, newMockDivisionRepo())
+	pool := []string{"hi", "edge", "mid"}
+	create := func(events ...tournament.CustomEventConfig) (map[string]int, error) {
+		var none tournament.CategoryConfig
+		res, err := uc.Execute(context.Background(), "GP", []string{"none"}, false, "2026-12-05", "2026-12-05",
+			none, none, none, none, none, none, none, none, none, events, nil)
+		if err != nil {
+			return nil, err
+		}
+		sizes := map[string]int{}
+		for _, e := range res.Events {
+			sizes[e.Name] = len(e.Participants)
+		}
+		return sizes, nil
+	}
+	top := tournament.CustomEventConfig{Name: "1800+", Format: "elimination", PlayerIDs: pool, MinElo: 1800}
+	rest := tournament.CustomEventConfig{Name: "Under 1800", Format: "elimination", PlayerIDs: pool, MaxElo: 1799}
+
+	sizes, err := create(top, rest)
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if sizes["GP - 1800+"] != 2 || sizes["GP - Under 1800"] != 1 {
+		t.Errorf("unexpected assignment: %v", sizes)
+	}
+
+	if _, err := create(top); err == nil || !strings.Contains(err.Error(), "mid") {
+		t.Errorf("a selected player no event takes must be reported, got %v", err)
+	}
+	top.MaxElo = 1000
+	if _, err := create(top); err == nil {
+		t.Error("expected a reversed range to be rejected")
+	}
+}

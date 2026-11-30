@@ -3,6 +3,7 @@ package tournament
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	eventDomain "table-tennis-backend/internal/domain/event"
@@ -63,6 +64,21 @@ type CustomEventConfig struct {
 	Format         string
 	GroupPassCount int
 	PlayerIDs      []string
+	// MinElo/MaxElo (inclusive, 0 = no limit) turn PlayerIDs into a pool: the
+	// event takes only those rated inside the range. Gender ("M"/"F", ""
+	// = both) narrows it further.
+	MinElo, MaxElo int16
+	Gender         string
+}
+
+func (c CustomEventConfig) byElo() bool { return c.MinElo > 0 || c.MaxElo > 0 }
+
+func (c CustomEventConfig) accepts(p *playerDomain.Player) bool {
+	if !c.byElo() {
+		return true
+	}
+	return (c.Gender == "" || p.Gender == c.Gender) &&
+		p.SinglesElo >= c.MinElo && (c.MaxElo == 0 || p.SinglesElo <= c.MaxElo)
 }
 
 type CreateEventUseCase struct {
@@ -293,10 +309,40 @@ func (uc *CreateEventUseCase) Execute(
 	processCategory(teamsMixed, "Mixed Teams", "teams", "", false)
 	processCategory(singlesOpen, "Open Singles", "singles", "", false)
 
+	// A selected player no Elo range takes would silently miss the tournament,
+	// so that is an error rather than a skip.
+	pooled, placed := make(map[string]bool), make(map[string]bool)
+	for _, cfg := range customSinglesEvents {
+		if cfg.Name == "" || !cfg.byElo() {
+			continue
+		}
+		if cfg.MaxElo > 0 && cfg.MinElo > cfg.MaxElo {
+			return nil, fmt.Errorf("%s: minimum Elo %d is above maximum %d", cfg.Name, cfg.MinElo, cfg.MaxElo)
+		}
+		for _, idStr := range cfg.PlayerIDs {
+			if p, ok := playerCache[idStr]; ok {
+				pooled[idStr] = true
+				if cfg.accepts(p) {
+					placed[idStr] = true
+				}
+			}
+		}
+	}
+	var unplaced []string
+	for idStr := range pooled {
+		if p := playerCache[idStr]; !placed[idStr] {
+			unplaced = append(unplaced, fmt.Sprintf("%s %s (%d)", p.FirstName, p.LastName, p.SinglesElo))
+		}
+	}
+	if len(unplaced) > 0 {
+		sort.Strings(unplaced)
+		return nil, fmt.Errorf("these players fit no Elo event: %s", strings.Join(unplaced, ", "))
+	}
+
 	for _, cfg := range customSinglesEvents {
 		var players []*playerDomain.Player
 		for _, idStr := range cfg.PlayerIDs {
-			if p, ok := playerCache[idStr]; ok {
+			if p, ok := playerCache[idStr]; ok && cfg.accepts(p) {
 				players = append(players, p)
 			}
 		}
@@ -304,7 +350,9 @@ func (uc *CreateEventUseCase) Execute(
 			continue
 		}
 		tName := fmt.Sprintf("%s - %s", e.Name, cfg.Name)
-		_ = createSubTourney(tName, "singles", cfg.Format, "open", "open", cfg.GroupPassCount, players, true, false)
+		// Gender divisions on an unsplit event make the podium bonus follow the
+		// division most entrants belong to.
+		_ = createSubTourney(tName, "singles", cfg.Format, "open", "open", cfg.GroupPassCount, players, true, true)
 	}
 
 	if err := uc.tournamentRepo.Save(ctx, e); err != nil {

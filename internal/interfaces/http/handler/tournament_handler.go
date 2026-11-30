@@ -140,7 +140,25 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 		}
 		passCount := 2
 		fmt.Sscanf(c.FormValue("customEventPassCount_"+suffix), "%d", &passCount)
+		parseElo := func(field string) int16 {
+			v, err := strconv.ParseInt(strings.TrimSpace(c.FormValue(field+suffix)), 10, 16)
+			if err != nil || v < 0 {
+				return 0
+			}
+			return int16(v)
+		}
+		minElo, maxElo := parseElo("customEventMinElo_"), parseElo("customEventMaxElo_")
+		// With a range, the event draws from the tournament's shared pool.
+		if minElo > 0 || maxElo > 0 {
+			ids = nil
+			for _, rawId := range c.Request().PostArgs().PeekMulti("customEventPool[]") {
+				ids = append(ids, string(rawId))
+			}
+		}
 		customSinglesEvents = append(customSinglesEvents, tournament.CustomEventConfig{
+			MinElo:         minElo,
+			MaxElo:         maxElo,
+			Gender:         c.FormValue("customEventGender_" + suffix),
 			Name:           customName,
 			Format:         format,
 			GroupPassCount: passCount,

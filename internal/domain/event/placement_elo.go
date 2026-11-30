@@ -57,6 +57,11 @@ func resolveDivisionID(t *Event, divisions []*division.Division, divisionID stri
 	if divisionID != "" || sample == nil {
 		return divisionID
 	}
+	// An unsplit event (e.g. "1800+") mixes divisions, so it pays the one most
+	// of its entrants belong to rather than whoever reached the final.
+	if t.SkipDivisionSplit && t.UseGenderDivisions && t.Type == "singles" {
+		return mostEnteredDivision(t, divisions)
+	}
 	// Match players don't carry the entry's division hold; participants do.
 	for _, p := range t.Participants {
 		if p.ID == sample.ID {
@@ -106,6 +111,27 @@ func divisionMatchesEventCategoryForBonus(d *division.Division, t *Event) bool {
 		}
 	}
 	return !isGenderSpecific
+}
+
+// mostEnteredDivision is the division, among those that apply to the event,
+// holding the most participants; ties go to the first in display order.
+func mostEnteredDivision(t *Event, divisions []*division.Division) string {
+	best, most := "", 0
+	for _, d := range divisions {
+		if (d.Category != "both" && d.Category != t.Type) || !divisionMatchesEventCategoryForBonus(d, t) {
+			continue
+		}
+		count := 0
+		for _, p := range t.Participants {
+			if d.MatchesGender(p.Gender) && d.ContainsElo(p.DivisionElo()) {
+				count++
+			}
+		}
+		if count > most {
+			best, most = d.ID, count
+		}
+	}
+	return best
 }
 
 // majorityGender is "M" or "F" when most players are of that gender, else "".
