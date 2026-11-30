@@ -100,10 +100,32 @@ func divisionMatchesEventCategoryForBonus(d *division.Division, t *Event) bool {
 		case "women":
 			return strings.EqualFold(d.Gender, "F")
 		default:
-			return false
+			// A men's or women's division event saved as "open" so the other
+			// gender can enter still pays its own division's bonus.
+			return strings.EqualFold(d.Gender, majorityGender(t.Participants))
 		}
 	}
 	return !isGenderSpecific
+}
+
+// majorityGender is "M" or "F" when most players are of that gender, else "".
+func majorityGender(players []*player.Player) string {
+	balance := 0
+	for _, p := range players {
+		switch strings.ToUpper(p.Gender) {
+		case "M":
+			balance++
+		case "F":
+			balance--
+		}
+	}
+	switch {
+	case balance > 0:
+		return "M"
+	case balance < 0:
+		return "F"
+	}
+	return ""
 }
 
 // firstPlayer returns the first player in a team slot, or nil for an empty
