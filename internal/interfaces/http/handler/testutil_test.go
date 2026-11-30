@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"table-tennis-backend/internal/infrastructure/excel"
 
 	"html/template"
 
@@ -121,6 +122,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	getPlayerStatsUC := player.NewGetPlayerTournamentStatsUseCase(playerRepo, tournamentRepoForEnroll, parentTournamentRepoForStats)
 	getEloTrendUC := player.NewGetPlayerEloTrendUseCase(svgchartinfra.NewSVGGenerator())
 	playerHandler := handler.NewPlayerHandler(playerUC, updatePlayerUC, deletePlayerUC, getPlayerByIDUC, searchPlayerUC, searchPlayerSelectionUC, importPlayerUC, enrollPlayerUC, getTournamentsUC, getPlayerStatsUC, getEloTrendUC)
+	playerHandler.WithExportPlayersUseCase(player.NewExportPlayersUseCase(playerRepo, excel.RosterExporter{}))
 
 	leaderboardUC := leaderboard.NewGetLeaderboardUseCase(playerRepo)
 
@@ -409,6 +411,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	admin.Use(authMiddleware)
 	admin.Get("/", adminHandler.Dashboard)
 	admin.Get("/players", adminHandler.Players)
+	admin.Get("/players/export", playerHandler.ExportExcel)
 
 	admin.Get("/tournaments", adminHandler.Tournaments)
 	admin.Get("/tournaments/division-select", adminHandler.DivisionSelect)

@@ -54,6 +54,8 @@ type PlayerHandler struct {
 	// setPlayerInactiveUC is optional: nil in older callers/tests just
 	// leaves the admin activate/deactivate button unavailable.
 	setPlayerInactiveUC *player.SetPlayerInactiveUseCase
+	// Set by WithExportPlayersUseCase.
+	exportPlayersUC *player.ExportPlayersUseCase
 	// uploader is optional: nil in older callers/tests just leaves the
 	// id_front/id_back file inputs silently ignored.
 	uploader Uploader

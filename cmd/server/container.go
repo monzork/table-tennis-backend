@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"table-tennis-backend/internal/infrastructure/excel"
 
 	accountApp "table-tennis-backend/internal/application/account"
 	"table-tennis-backend/internal/application/dashboard"
@@ -97,6 +98,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	getPlayerStatsUC := player.NewGetPlayerTournamentStatsUseCase(playerRepo, eventRepo, tournamentRepo)
 	getEloTrendUC := player.NewGetPlayerEloTrendUseCase(chartGenerator)
 	playerHandler := handler.NewPlayerHandler(playerUC, updatePlayerUC, deletePlayerUC, getPlayerByIDUC, searchPlayerUC, searchPlayerSelectionUC, importPlayerUC, enrollPlayerUC, getTournamentsUC, getPlayerStatsUC, getEloTrendUC)
+	playerHandler.WithExportPlayersUseCase(player.NewExportPlayersUseCase(playerRepo, excel.RosterExporter{}))
 	if cfg.SupabaseURL != "" && cfg.SupabaseKey != "" {
 		supabaseStorage := storageinfra.NewSupabaseStorage(cfg.SupabaseURL, cfg.SupabaseKey, cfg.SupabaseBucket)
 		playerHandler = playerHandler.WithUploader(supabaseStorage)

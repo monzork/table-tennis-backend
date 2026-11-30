@@ -167,6 +167,7 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 
 	admin.Get("/", c.AdminHandler.Dashboard)
 	admin.Get("/players", c.AdminHandler.Players)
+	admin.Get("/players/export", c.PlayerHandler.ExportExcel)
 
 	admin.Get("/tournaments", c.AdminHandler.Tournaments)
 	admin.Get("/divisions", c.AdminHandler.Divisions)

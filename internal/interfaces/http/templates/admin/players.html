@@ -13,6 +13,7 @@
                     class="bg-white/5 border border-white/10 rounded-full py-2 px-10 text-sm text-white focus:outline-none focus:border-white/40 transition-all w-64">
                 <svg class="w-4 h-4 absolute left-4 top-2.5 text-gray-500 group-focus-within:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
+            <a href="/admin/players/export" hx-boost="false" download class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold py-2 px-5 rounded-full transition-all uppercase tracking-wider text-sm">{{t .T "admin.players.export_btn"}}</a>
             <button hx-on:click="document.getElementById('import-player-modal').classList.remove('hidden')" class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold py-2 px-5 rounded-full transition-all uppercase tracking-wider text-sm flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                 {{t .T "admin.players.import_btn"}}
