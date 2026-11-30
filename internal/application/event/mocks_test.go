@@ -221,6 +221,7 @@ func (m *mockRepo) GetByParticipantID(ctx context.Context, playerID string) ([]*
 // ─── event.MatchRepository mock ────────────────────────────────────────────
 
 type mockMatchRepo struct {
+	deletedIDs         []string
 	unfinishedCount    int
 	unfinishedErr      error
 	finishedCount      int
@@ -295,6 +296,11 @@ func (m *mockMatchRepo) GetInProgressMatchOnTable(ctx context.Context, tableNumb
 func (m *mockMatchRepo) HasStartedOrFinishedMatches(ctx context.Context, tournamentID string) (bool, error) {
 	return m.hasActivity, m.hasActivityErr
 }
+func (m *mockMatchRepo) DeleteMatches(ctx context.Context, ids []string) error {
+	m.deletedIDs = append(m.deletedIDs, ids...)
+	return nil
+}
+
 func (m *mockMatchRepo) DeleteByEvent(ctx context.Context, tournamentID string) error {
 	return m.deleteByTournErr
 }

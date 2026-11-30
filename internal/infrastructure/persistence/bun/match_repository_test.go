@@ -1091,3 +1091,22 @@ func TestMatchRepository_FindOrCreateMatch_TeamsFallsBackToGivenIDs(t *testing.T
 		t.Fatalf("FindOrCreateMatch teams: id=%q err=%v", id, err)
 	}
 }
+
+func TestMatchRepository_DeleteMatches(t *testing.T) {
+	f := newMatchTestFixture(t)
+	ctx := context.Background()
+
+	m := f.newMatch(t, "final")
+	if err := f.matchRepo.Save(ctx, m); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if err := f.matchRepo.DeleteMatches(ctx, nil); err != nil {
+		t.Fatalf("DeleteMatches(nil): %v", err)
+	}
+	if err := f.matchRepo.DeleteMatches(ctx, []string{m.ID}); err != nil {
+		t.Fatalf("DeleteMatches: %v", err)
+	}
+	if _, err := f.matchRepo.GetByID(ctx, m.ID); err == nil {
+		t.Fatal("expected match to be deleted")
+	}
+}

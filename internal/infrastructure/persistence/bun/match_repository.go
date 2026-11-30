@@ -524,6 +524,20 @@ func (r *MatchRepository) HasStartedOrFinishedMatches(ctx context.Context, event
 
 // DeleteByEvent removes all matches (and their sets) for an event.
 // Callers must ensure no match has been started/finished first.
+// DeleteMatches removes the given matches and their sets.
+func (r *MatchRepository) DeleteMatches(ctx context.Context, matchIDs []string) error {
+	if len(matchIDs) == 0 {
+		return nil
+	}
+	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewDelete().TableExpr("match_sets").Where("match_id IN (?)", bun.List(matchIDs)).Exec(ctx); err != nil {
+			return err
+		}
+		_, err := tx.NewDelete().TableExpr("matches").Where("id IN (?)", bun.List(matchIDs)).Exec(ctx)
+		return err
+	})
+}
+
 func (r *MatchRepository) DeleteByEvent(ctx context.Context, eventID string) error {
 	tID, err := uuid.Parse(eventID)
 	if err != nil {

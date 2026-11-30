@@ -258,6 +258,8 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
+	h.updateScoreUC.GroupResultChanged(c.Context(), matched.EventID, matched.Stage)
+
 	// Apply Elo via domain service
 	_ = h.finishUC.Execute(matched, body.WinnerTeam)
 

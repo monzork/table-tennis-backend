@@ -151,6 +151,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	createMatchUC := match.NewCreateMatchUseCase(matchRepo, playerRepo, eventRepo, divisionRepo)
 	finishMatchUC := match.NewFinishMatchUseCase()
 	updateScoreUC := match.NewUpdateMatchScoreUseCase(matchRepo, eventRepo)
+	updateScoreUC.OnGroupResult = event.NewStartKnockoutStageUseCase(eventRepo, matchRepo, divisionRepo).Resync
 	teamMatchUC := match.NewTeamMatchOrchestratorUseCase(matchRepo)
 	startMatchUC := match.NewStartMatchUseCase(matchRepo, eventRepo, tournamentRepo, createMatchUC)
 

@@ -3,6 +3,7 @@ package match
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"table-tennis-backend/internal/domain/event"
@@ -11,6 +12,9 @@ import (
 type UpdateMatchScoreUseCase struct {
 	matchRepo      event.MatchRepository
 	tournamentRepo event.Repository
+	// OnGroupResult, when set, runs after a group result changes so an
+	// already-generated knockout can follow the new standings.
+	OnGroupResult func(ctx context.Context, eventID string) error
 }
 
 func NewUpdateMatchScoreUseCase(matchRepo event.MatchRepository, tournamentRepo event.Repository) *UpdateMatchScoreUseCase {
@@ -76,7 +80,11 @@ func (uc *UpdateMatchScoreUseCase) Execute(
 
 	stageRule := t.GetEffectiveStageRule(stage)
 
-	return uc.matchRepo.UpdateScore(ctx, matchIDStr, sets, stageRule, isForfeit)
+	if err := uc.matchRepo.UpdateScore(ctx, matchIDStr, sets, stageRule, isForfeit); err != nil {
+		return err
+	}
+	uc.GroupResultChanged(ctx, tournamentIDStr, stage)
+	return nil
 }
 
 // ExecuteWalkover records a match as won by walkover: forfeitingSide ("A"
@@ -123,7 +131,11 @@ func (uc *UpdateMatchScoreUseCase) ExecuteWalkover(
 		}
 	}
 
-	return uc.matchRepo.UpdateScore(ctx, matchIDStr, sets, stageRule, true)
+	if err := uc.matchRepo.UpdateScore(ctx, matchIDStr, sets, stageRule, true); err != nil {
+		return err
+	}
+	uc.GroupResultChanged(ctx, tournamentIDStr, stage)
+	return nil
 }
 
 // ExecuteDoubleForfeit records a match as a no-contest: both sides
@@ -143,5 +155,21 @@ func (uc *UpdateMatchScoreUseCase) ExecuteDoubleForfeit(
 		return fmt.Errorf("cannot update score of a finished event")
 	}
 
-	return uc.matchRepo.DoubleForfeit(ctx, matchIDStr)
+	if err := uc.matchRepo.DoubleForfeit(ctx, matchIDStr); err != nil {
+		return err
+	}
+	// No stage here; the hook is a no-op while there is no knockout to redraw.
+	uc.GroupResultChanged(ctx, tournamentIDStr, "group")
+	return nil
+}
+
+// GroupResultChanged is best effort: the score is already saved, so a failed
+// redraw is logged rather than reported as a failed score.
+func (uc *UpdateMatchScoreUseCase) GroupResultChanged(ctx context.Context, eventID, stage string) {
+	if uc.OnGroupResult == nil || stage != "group" {
+		return
+	}
+	if err := uc.OnGroupResult(ctx, eventID); err != nil {
+		slog.Warn("failed to resync knockout after a group result", "eventID", eventID, "error", err)
+	}
 }

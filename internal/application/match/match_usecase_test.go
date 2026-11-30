@@ -140,6 +140,8 @@ func (m *mockMatchRepo) GetInProgressMatchOnTable(ctx context.Context, tableNumb
 func (m *mockMatchRepo) HasStartedOrFinishedMatches(ctx context.Context, tournamentID string) (bool, error) {
 	return false, nil
 }
+func (m *mockMatchRepo) DeleteMatches(ctx context.Context, ids []string) error { return nil }
+
 func (m *mockMatchRepo) DeleteByEvent(ctx context.Context, tournamentID string) error {
 	return nil
 }

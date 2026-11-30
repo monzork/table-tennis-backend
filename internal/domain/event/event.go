@@ -616,6 +616,7 @@ type MatchRepository interface {
 	ResetMatch(ctx context.Context, matchID string) error
 	HasStartedOrFinishedMatches(ctx context.Context, eventID string) (bool, error)
 	DeleteByEvent(ctx context.Context, eventID string) error
+	DeleteMatches(ctx context.Context, matchIDs []string) error
 	FinishMatch(ctx context.Context, cmd FinishMatchCommand) error
 	FindOrCreateMatch(ctx context.Context, eventID, p1ID, p2ID, stage, matchType string) (string, error)
 	// Team match orchestration
