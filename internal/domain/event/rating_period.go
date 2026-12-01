@@ -211,7 +211,18 @@ func RatePeriod(t *Event, snapshots []ParticipantSnapshot, divisions []*division
 
 	// Podium finishers earn a flat bonus besides their match results, see
 	// PlacementResults.
-	placements := PlacementResults(t, divisions)
+	// The division is judged on the ratings players entered with, not the
+	// ones they hold now (which already include this event on a recalculation).
+	entered := *t
+	entered.Participants = make([]*player.Player, len(t.Participants))
+	for i, p := range t.Participants {
+		start := *p
+		if state, ok := playerElos[p.ID]; ok {
+			start.SinglesElo, start.DoublesElo = state.StartSingles, state.StartDoubles
+		}
+		entered.Participants[i] = &start
+	}
+	placements := PlacementResults(&entered, divisions)
 	for playerID, detail := range placements {
 		state, ok := playerElos[playerID]
 		if !ok {

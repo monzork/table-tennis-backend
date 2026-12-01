@@ -57,10 +57,13 @@ func resolveDivisionID(t *Event, divisions []*division.Division, divisionID stri
 	if divisionID != "" || sample == nil {
 		return divisionID
 	}
-	// An unsplit event (e.g. "1800+") mixes divisions, so it pays the one most
-	// of its entrants belong to rather than whoever reached the final.
-	if t.MixesDivisions() && t.Type == "singles" {
-		return mostEnteredDivision(t, divisions)
+	// A gender-division event (including an unsplit one such as "1800+") pays
+	// the division most of its entrants belong to, never a finalist's own: one
+	// promoted or guest player would otherwise change the whole podium.
+	if t.UseGenderDivisions && t.Type == "singles" {
+		if id := mostEnteredDivision(t, divisions); id != "" || t.MixesDivisions() {
+			return id
+		}
 	}
 	// Match players don't carry the entry's division hold; participants do.
 	for _, p := range t.Participants {
