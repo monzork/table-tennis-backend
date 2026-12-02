@@ -236,8 +236,8 @@ func TestGeneratorCoverage_DoubleEliminationFull(t *testing.T) {
 		t.Fatalf("expected 1 division, got %d", len(br.Divisions))
 	}
 	kb := br.Divisions[0].KnockoutBrackets
-	if len(kb) != 2 {
-		t.Fatalf("expected winners + losers brackets (2), got %d", len(kb))
+	if len(kb) != 3 {
+		t.Fatalf("expected winners, losers and grand final brackets (3), got %d", len(kb))
 	}
 	if kb[0].Name != "Winners Bracket" || len(kb[0].Rounds) == 0 {
 		t.Errorf("expected a non-empty winners bracket, got %+v", kb[0])

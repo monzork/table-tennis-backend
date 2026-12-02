@@ -87,6 +87,13 @@
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.loser_pass_label"}}</label>
             <input type="number" id="edit-losers-group-pass-count-input" name="losersGroupPassCount" value="{{.Event.LosersGroupPassCount}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
         </div>
+                <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="knockoutBracketsCount" value="2"{{if gt .Event.KnockoutBracketsCount 1}} checked{{end}} class="w-5 h-5 rounded border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
+                    <span>
+                        <span class="block text-sm font-bold uppercase tracking-wider text-white/90">{{t .T "admin.event_form.loser_bracket_label"}}</span>
+                        <span class="block text-[10px] text-gray-500">{{t .T "admin.event_form.loser_bracket_desc"}}</span>
+                    </span>
+                </label>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.best_extra_label"}}</label>
             <input type="number" id="edit-best-extra-input" name="bestExtraQualifiers" value="{{.Event.BestExtraQualifiers}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">

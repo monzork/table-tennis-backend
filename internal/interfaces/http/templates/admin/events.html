@@ -211,6 +211,13 @@
                     <input type="number" name="losersGroupPassCount" value="0" min="0" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all">
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.loser_pass_desc"}}</p>
                 </div>
+                <label class="flex items-start gap-3 cursor-pointer">
+                    <input type="checkbox" name="knockoutBracketsCount" value="2" class="w-5 h-5 rounded border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
+                    <span>
+                        <span class="block text-sm font-bold uppercase tracking-wider text-white/90">{{t .T "admin.event_form.loser_bracket_label"}}</span>
+                        <span class="block text-[10px] text-gray-500">{{t .T "admin.event_form.loser_bracket_desc"}}</span>
+                    </span>
+                </label>
             </div>
             <style>
                 #group-pass-count-container { display: none; }

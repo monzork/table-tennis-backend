@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"math/bits"
 	"slices"
 	"sort"
 	"strconv"
@@ -637,7 +638,12 @@ func buildDivisionView(t *event.Event, divID, name, color string, minElo int16, 
 			}
 		}
 	} else if t.Format == "double_elimination" {
-		winnersRounds := buildBracketRounds(t, divID, players, 0)
+		// No third place match: the losers bracket decides third. The winners
+		// bracket champion isn't the event's, so that row is dropped too.
+		noThird := *t
+		noThird.HasThirdPlaceMatch = false
+		winnersRounds := slices.DeleteFunc(buildBracketRounds(&noThird, divID, players, 0),
+			func(r Round) bool { return r.Name == "Champion" })
 		leftW, rightW, centerW := splitKnockoutRounds(winnersRounds)
 		dv.KnockoutBrackets = append(dv.KnockoutBrackets, KnockoutBracket{
 			Tier:         0,
@@ -666,6 +672,18 @@ func buildDivisionView(t *event.Event, divID, name, color string, minElo int16, 
 			RoundsCenter: centerL,
 			Placements:   PlayerPlacements(losersRounds),
 			Started:      true, // double_elimination has no separate "Start Bracket" step
+		})
+
+		grandFinal := buildGrandFinalRounds(t, len(players), winnersRounds, losersRounds)
+		dv.KnockoutBrackets = append(dv.KnockoutBrackets, KnockoutBracket{
+			Tier:         2,
+			Name:         "Grand Final",
+			Advancing:    players,
+			GroupID:      dv.GroupID + "-grand-final",
+			Rounds:       grandFinal,
+			RoundsCenter: grandFinal,
+			Placements:   PlayerPlacements(grandFinal),
+			Started:      true,
 		})
 	} else {
 		tierRounds := buildBracketRounds(t, divID, players, 0)
@@ -1393,16 +1411,28 @@ func PlayerPlacements(rounds []Round) map[string]string {
 	return placements
 }
 
+// buildLosersBracketRounds builds the double elimination losers bracket from
+// the winners rounds. While building, a nil slot means nobody will ever fill it
+// (a bye) and a slot without a player means the feeding match is still pending.
 func buildLosersBracketRounds(t *event.Event, divID string, numPlayers int, wRounds []Round) []Round {
 	size := nextPow2(numPlayers)
-	if size < 4 {
+	if size < 4 || len(wRounds) == 0 {
 		return nil
 	}
+	// By draw size, not len(wRounds): the winners list grows a Champion row.
+	losersRoundsCount := 2*bits.TrailingZeros(uint(size)) - 2
 
-	winnersRoundsCount := len(wRounds)
-	losersRoundsCount := 2*winnersRoundsCount - 2
-	if losersRoundsCount <= 0 {
-		return nil
+	// dropped is the player a winners match sends down; byes only happen in the
+	// first winners round.
+	dropped := func(round, match int) *MatchSlot {
+		if round >= len(wRounds) || match >= len(wRounds[round].Matches) {
+			return &MatchSlot{}
+		}
+		m := wRounds[round].Matches[match]
+		if round == 0 && (m.Player1 == nil || m.Player2 == nil) {
+			return nil
+		}
+		return getMatchLoser(m)
 	}
 
 	var rounds []Round
@@ -1419,73 +1449,95 @@ func buildLosersBracketRounds(t *event.Event, divID string, numPlayers int, wRou
 		var matches []BracketMatch
 		for j := 0; j < matchesInRound; j++ {
 			var p1, p2 *MatchSlot
-
-			if i == 0 {
-				if len(wRounds) > 0 && 2*j+1 < len(wRounds[0].Matches) {
-					p1 = getMatchLoser(wRounds[0].Matches[2*j])
-					p2 = getMatchLoser(wRounds[0].Matches[2*j+1])
-				}
-			} else if i%2 == 1 {
-				wDropRound := (i + 1) / 2
-				if i > 0 && len(rounds) >= i && j < len(rounds[i-1].Matches) {
-					p1 = getMatchWinner(rounds[i-1].Matches[j])
-				}
-				crossJ := matchesInRound - 1 - j
-				if wDropRound < len(wRounds) && crossJ < len(wRounds[wDropRound].Matches) {
-					p2 = getMatchLoser(wRounds[wDropRound].Matches[crossJ])
-				}
-			} else {
-				if i > 0 && len(rounds) >= i && 2*j+1 < len(rounds[i-1].Matches) {
-					p1 = getMatchWinner(rounds[i-1].Matches[2*j])
-					p2 = getMatchWinner(rounds[i-1].Matches[2*j+1])
-				}
+			switch {
+			case i == 0:
+				p1, p2 = dropped(0, 2*j), dropped(0, 2*j+1)
+			case i%2 == 1:
+				p1 = advancing(rounds[i-1].Matches[j])
+				p2 = dropped((i+1)/2, matchesInRound-1-j)
+			default:
+				p1, p2 = advancing(rounds[i-1].Matches[2*j]), advancing(rounds[i-1].Matches[2*j+1])
 			}
 
-			if p1 == nil {
-				p1 = &MatchSlot{Seed: 0, Player: nil}
-			}
-			if p2 == nil {
-				p2 = &MatchSlot{Seed: 0, Player: nil}
-			}
-
+			// Attach the played match now: the next round needs its winner.
 			matches = append(matches, BracketMatch{
 				Player1: p1,
 				Player2: p2,
+				Match:   matchBetween(t, "loser_bracket", p1, p2),
 				Stage:   "loser_bracket",
 				BestOf:  5,
 			})
 		}
-		rounds = append(rounds, Round{
-			Name:    roundName,
-			Matches: matches,
-		})
+		rounds = append(rounds, Round{Name: roundName, Matches: matches})
 
 		if i%2 != 0 && matchesInRound > 1 {
 			matchesInRound /= 2
 		}
 	}
 
-	// Try to attach DB matches if they exist
-	for rIdx, r := range rounds {
-		for mIdx, m := range r.Matches {
-			if m.Player1.Player != nil && m.Player2.Player != nil {
-				for k := range t.Matches {
-					tm := t.Matches[k]
-					if tm.TeamMatchID != nil || tm.Stage != "loser_bracket" {
-						continue
-					}
-					if len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
-						if (tm.TeamA[0].ID == m.Player1.Player.ID && tm.TeamB[0].ID == m.Player2.Player.ID) ||
-							(tm.TeamA[0].ID == m.Player2.Player.ID && tm.TeamB[0].ID == m.Player1.Player.ID) {
-							rounds[rIdx].Matches[mIdx].Match = &t.Matches[k]
-							break
-						}
-					}
-				}
+	for _, r := range rounds {
+		for i := range r.Matches {
+			if r.Matches[i].Player1 == nil {
+				r.Matches[i].Player1 = &MatchSlot{}
+			}
+			if r.Matches[i].Player2 == nil {
+				r.Matches[i].Player2 = &MatchSlot{}
 			}
 		}
 	}
 
+	return rounds
+}
+
+// advancing is the slot that goes on from a losers match, letting a player with
+// no opponent through.
+func advancing(m BracketMatch) *MatchSlot {
+	if m.Player1 == nil {
+		return m.Player2
+	}
+	if m.Player2 == nil {
+		return m.Player1
+	}
+	return getMatchWinner(m)
+}
+
+// matchBetween is the recorded match of this stage between the two slots.
+func matchBetween(t *event.Event, stage string, p1, p2 *MatchSlot) *event.Match {
+	if p1 == nil || p2 == nil || p1.Player == nil || p2.Player == nil {
+		return nil
+	}
+	for k := range t.Matches {
+		tm := &t.Matches[k]
+		if tm.TeamMatchID != nil || tm.Stage != stage || len(tm.TeamA) == 0 || len(tm.TeamB) == 0 {
+			continue
+		}
+		a, b := tm.TeamA[0].ID, tm.TeamB[0].ID
+		if (a == p1.Player.ID && b == p2.Player.ID) || (a == p2.Player.ID && b == p1.Player.ID) {
+			return tm
+		}
+	}
+	return nil
+}
+
+// buildGrandFinalRounds pairs the two bracket winners. It is a single match,
+// with no second one if the winners bracket player loses it.
+func buildGrandFinalRounds(t *event.Event, numPlayers int, wRounds, lRounds []Round) []Round {
+	winnersFinal := bits.TrailingZeros(uint(nextPow2(numPlayers))) - 1
+	if len(lRounds) == 0 || winnersFinal >= len(wRounds) {
+		return nil
+	}
+	final := BracketMatch{
+		Player1: getMatchWinner(wRounds[winnersFinal].Matches[0]),
+		Player2: getMatchWinner(lRounds[len(lRounds)-1].Matches[0]),
+		Stage:   "grand_final",
+		BestOf:  5,
+	}
+	final.Match = matchBetween(t, final.Stage, final.Player1, final.Player2)
+
+	rounds := []Round{{Name: "🏆 Final", Matches: []BracketMatch{final}}}
+	if champion := getMatchWinner(final); champion.Player != nil {
+		rounds = append(rounds, Round{Name: "Champion", Matches: []BracketMatch{{Player1: champion}}})
+	}
 	return rounds
 }
 
@@ -1814,6 +1866,27 @@ func firstRoundPairsFromRealMatches(t *event.Event, divID string, tier int, play
 	// they vanish as soon as round 1 is created and the whole bracket shrinks.
 	// Only when the matches found really are round 1 of a bracket this size.
 	if stages[firstIdx] == stageNameForCount(arrangementSize/2, tier) {
+		// Knockout-only draws record matches one at a time, so a seeded pairing
+		// that hasn't been played yet is still a pairing, not two byes.
+		if t.Format != "groups_elimination" {
+			arrangement := getSeedingArrangement(arrangementSize)
+			for i := 0; i+1 < len(arrangement); i += 2 {
+				a, b := arrangement[i]-1, arrangement[i+1]-1
+				if a >= len(players) || b >= len(players) || players[a] == nil || players[b] == nil {
+					continue
+				}
+				_, hasA := idxByPlayer[players[a].ID]
+				_, hasB := idxByPlayer[players[b].ID]
+				if hasA || hasB {
+					continue
+				}
+				idxByPlayer[players[a].ID], idxByPlayer[players[b].ID] = len(providers), len(providers)
+				providers = append(providers, bracketPair{
+					P1: &MatchSlot{Seed: a + 1, Player: players[a], BracketPos: i},
+					P2: &MatchSlot{Seed: b + 1, Player: players[b], BracketPos: i + 1},
+				})
+			}
+		}
 		for _, p := range players {
 			if len(providers) >= arrangementSize/2 {
 				break

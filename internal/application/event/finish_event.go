@@ -95,12 +95,16 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 }
 
 func (uc *FinishTournamentUseCase) determineWinner(t *tournamentDomain.Event) string {
-	if t.Format == "elimination" || t.Format == "groups_elimination" {
+	if t.Format == "elimination" || t.Format == "groups_elimination" || t.Format == "double_elimination" {
 		// Find the finished final match
+		finalStage := "final"
+		if t.Format == "double_elimination" {
+			finalStage = "grand_final"
+		}
 		var finalMatch *tournamentDomain.Match
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == "final" && m.Status == "finished" && m.TeamMatchID == nil {
+			if m.Stage == finalStage && m.Status == "finished" && m.TeamMatchID == nil {
 				finalMatch = m
 				break
 			}
