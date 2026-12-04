@@ -51,19 +51,31 @@
     </header>
 
     <!-- Youth auto-enrollment: the event is picked from the player's sex and age -->
+    {{if .YouthCategories}}
     <div class="glass p-6 rounded-2xl border border-white/10 space-y-3">
         <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.auto_enroll.title"}}</p>
-        <form hx-post="/admin/tournaments/{{.Tournament.ID}}/auto-enroll" hx-target="#auto-enroll-result" class="flex flex-col sm:flex-row gap-3">
-            <select name="playerId" required class="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
-                <option value="">{{t .T "admin.auto_enroll.pick"}}</option>
-                {{range .Players}}
-                <option value="{{.ID}}">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, {{.Birthdate.Format "2006"}})</option>
+        <form hx-post="/admin/tournaments/{{.Tournament.ID}}/auto-enroll" hx-target="#auto-enroll-result" class="space-y-3">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="search" id="youth-search" oninput="filterYouth()" onkeydown="if (event.key === 'Enter') event.preventDefault()" placeholder="{{t .T "admin.auto_enroll.search"}}" aria-label="{{t .T "admin.auto_enroll.search"}}" autocomplete="off" class="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
+                <select id="youth-age" onchange="filterYouth()" aria-label="{{t .T "admin.auto_enroll.all_ages"}}" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
+                    <option value="">{{t .T "admin.auto_enroll.all_ages"}}</option>
+                    {{range .YouthCategories}}<option value="{{.}}" class="uppercase">{{if eq . "u11"}}U-11{{else if eq . "u13"}}U-13{{else if eq . "u15"}}U-15{{else}}U-17{{end}}</option>{{end}}
+                </select>
+            </div>
+            <div id="youth-list" class="max-h-64 overflow-y-auto rounded-xl border border-white/10 divide-y divide-white/5">
+                {{range .Youth}}
+                <label data-age="{{.Category}}" data-search="{{.FirstNameWithSecond}} {{.LastNameWithSecond}}" class="flex items-center gap-3 px-3 py-2 text-sm text-white cursor-pointer hover:bg-white/10">
+                    <input type="radio" name="playerId" value="{{.ID}}" required class="accent-white">
+                    <span class="flex-1">{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</span>
+                    <span class="text-xs uppercase text-gray-400">{{.Category}} · {{.Gender}} · {{.Birthdate.Format "2006"}}</span>
+                </label>
                 {{end}}
-            </select>
+            </div>
             <button type="submit" class="px-6 py-2.5 bg-white hover:bg-gray-200 text-black text-xs font-bold uppercase tracking-widest rounded-xl">{{t .T "admin.auto_enroll.btn"}}</button>
         </form>
         <p id="auto-enroll-result" role="status" class="text-sm text-white"></p>
     </div>
+    {{end}}
 
     <!-- Meta Grid -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -233,6 +245,20 @@ function openEditEventModal(eventId) {
   const modal = document.getElementById('edit-tournament-modal');
   modal.classList.remove('hidden');
   htmx.trigger('#edit-tournament-modal-body', 'openEditModal');
+}
+
+// Accent-insensitive: "jose" finds "José". A filtered-out pick is cleared so
+// nobody invisible gets added.
+function filterYouth() {
+  const plain = s => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const terms = plain(document.getElementById('youth-search').value).split(/\s+/).filter(Boolean);
+  const age = document.getElementById('youth-age').value;
+  for (const row of document.getElementById('youth-list').children) {
+    const name = plain(row.dataset.search);
+    const show = (!age || row.dataset.age === age) && terms.every(t => name.includes(t));
+    row.style.display = show ? '' : 'none';
+    if (!show) row.querySelector('input').checked = false;
+  }
 }
 
 function filterAddEventPlayers(input) {

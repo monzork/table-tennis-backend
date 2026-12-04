@@ -78,6 +78,16 @@
 
             <div class="space-y-2">
                 <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.auto_provision_label"}}</label>
+                <fieldset class="p-4 rounded-xl border border-white/10 bg-black/20 space-y-2">
+                    <legend class="px-1 text-xs font-bold text-white">{{t .T "admin.tournaments.youth_label"}}</legend>
+                    <div class="flex flex-wrap gap-4">
+                        <label class="flex items-center gap-2 text-sm text-white cursor-pointer"><input type="checkbox" name="youthCategories[]" value="u11" onchange="onYouthBox(this)" class="accent-white h-4 w-4">U-11</label>
+                        <label class="flex items-center gap-2 text-sm text-white cursor-pointer"><input type="checkbox" name="youthCategories[]" value="u13" onchange="onYouthBox(this)" class="accent-white h-4 w-4">U-13</label>
+                        <label class="flex items-center gap-2 text-sm text-white cursor-pointer"><input type="checkbox" name="youthCategories[]" value="u15" onchange="onYouthBox(this)" class="accent-white h-4 w-4">U-15</label>
+                        <label class="flex items-center gap-2 text-sm text-white cursor-pointer"><input type="checkbox" name="youthCategories[]" value="u17" onchange="onYouthBox(this)" class="accent-white h-4 w-4">U-17</label>
+                    </div>
+                    <p class="text-[10px] text-gray-500">{{t .T "admin.tournaments.youth_desc"}}</p>
+                </fieldset>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Men's Singles -->
                     <div class="p-4 rounded-xl border border-white/5 bg-black/20 space-y-3 transition-all hover:border-white/10 flex flex-col justify-between" id="cardSinglesMen">
@@ -586,6 +596,17 @@ function toggleCategory(checkbox, catName) {
         card.classList.remove('opacity-40', 'grayscale');
     } else {
         card.classList.add('opacity-40', 'grayscale');
+    }
+}
+
+// Ticking the first youth box unticks the pre-ticked Open men's singles; it
+// can be ticked again to run both.
+function onYouthBox(box) {
+    const ticked = box.form.querySelectorAll('input[name="youthCategories[]"]:checked').length;
+    const open = box.form.querySelector('input[name="autoSinglesMen"]');
+    if (box.checked && ticked === 1 && open.checked) {
+        open.checked = false;
+        toggleCategory(open, 'SinglesMen');
     }
 }
 

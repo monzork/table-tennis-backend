@@ -27,6 +27,9 @@ type CategoryConfig struct {
 	// dropping the adult event entirely is never implied by picking one or
 	// more youth brackets.
 	AgeCategories []string
+	// YouthOnly drops the implicit "open" tier: only the listed youth
+	// brackets are generated.
+	YouthOnly bool
 }
 
 // normalizedAgeCategories returns cfg.AgeCategories with "open" guaranteed
@@ -35,7 +38,7 @@ type CategoryConfig struct {
 // always created youngest-to-oldest.
 func normalizedAgeCategories(cfg CategoryConfig) []string {
 	requested := make(map[string]bool, len(cfg.AgeCategories)+1)
-	requested["open"] = true
+	requested["open"] = !cfg.YouthOnly
 	for _, ac := range cfg.AgeCategories {
 		if ac != "" {
 			requested[ac] = true

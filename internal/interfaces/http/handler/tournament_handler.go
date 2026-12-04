@@ -10,18 +10,17 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/interfaces/http/i18n"
 
+	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/leaderboard"
 	"table-tennis-backend/internal/application/tournament"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	domainEvent "table-tennis-backend/internal/domain/event"
+	playerDomain "table-tennis-backend/internal/domain/player"
 	eventDomain "table-tennis-backend/internal/domain/tournament"
-
-	"github.com/gofiber/fiber/v2"
+	"table-tennis-backend/internal/interfaces/http/i18n"
 )
 
 type TournamentHandler struct {
@@ -169,6 +168,22 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 	teamsMixed := parseCategoryConfig("TeamsMixed", "round_robin")
 	singlesOpen := parseCategoryConfig("SinglesOpen", "groups_elimination")
 
+	// The youth boxes make boys' and girls' singles for each ticked bracket,
+	// empty (players are added from the tournament page) and without an Open
+	// event unless that singles card is also ticked.
+	var youth []string
+	for _, raw := range c.Request().PostArgs().PeekMulti("youthCategories[]") {
+		youth = append(youth, string(raw))
+	}
+	if len(youth) > 0 {
+		for _, cfg := range []*tournament.CategoryConfig{&singlesMen, &singlesWomen} {
+			if !cfg.Auto {
+				cfg.Auto, cfg.YouthOnly, cfg.PlayerIDs, cfg.AgeCategories = true, true, nil, nil
+			}
+			cfg.AgeCategories = append(cfg.AgeCategories, youth...)
+		}
+	}
+
 	var customSinglesEvents []tournament.CustomEventConfig
 	for i := 0; i < 20; i++ {
 		suffix := strconv.Itoa(i)
@@ -285,10 +300,20 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 		return ErrorHandler(res.err)
 	}
 
+	var youth []event.YouthCandidate
+	var youthCategories []string
+	t, okT := res.tournament.(*eventDomain.Tournament)
+	players, okP := res.players.([]*playerDomain.Player)
+	if okT && okP {
+		youthCategories, youth = event.YouthCandidates(t, players)
+	}
+
 	return c.Render("admin/tournament-detail", merge(tMap(lang), fiber.Map{
-		"Tournament": res.tournament,
-		"Divisions":  res.divisions,
-		"Players":    res.players,
+		"Youth":           youth,
+		"YouthCategories": youthCategories,
+		"Tournament":      res.tournament,
+		"Divisions":       res.divisions,
+		"Players":         res.players,
 	}), "layouts/admin")
 }
 

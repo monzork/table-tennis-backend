@@ -7,15 +7,14 @@ import "table-tennis-backend/internal/domain/player"
 // UI and the public ranking page's age filter to enumerate valid options.
 var OrderedAgeCategories = []string{"open", "u11", "u13", "u15", "u17"}
 
-// ageCategoryMaxAge is the ITTF-style birth-year-cutoff ceiling for each
-// youth bracket -- a player qualifies for a bracket if their age (in the
-// event's season) is at or under this ceiling. "open" has no entry and is
-// handled separately (unrestricted).
+// ageCategoryMaxAge is the oldest age (season year - birth year) each youth
+// bracket accepts. U-N means *under* N: U11 is 10 or younger, U13 is 11-12,
+// U15 13-14, U17 15-16. "open" has no entry (unrestricted).
 var ageCategoryMaxAge = map[string]int{
-	"u11": 11,
-	"u13": 13,
-	"u15": 15,
-	"u17": 17,
+	"u11": 10,
+	"u13": 12,
+	"u15": 14,
+	"u17": 16,
 }
 
 // IsAgeEligible reports whether a player born on p.Birthdate may enter an

@@ -26,16 +26,16 @@ func TestIsAgeEligible(t *testing.T) {
 	})
 
 	t.Run("exact boundary age is eligible", func(t *testing.T) {
-		// Born 2015 -> age 11 in season 2026 -- exactly at the U11 ceiling.
-		p := &player.Player{Birthdate: birthdateFor(2015)}
+		// Born 2016 -> age 10 in season 2026 -- exactly at the U11 ceiling.
+		p := &player.Player{Birthdate: birthdateFor(2016)}
 		if !event.IsAgeEligible(p, "u11", seasonYear) {
 			t.Error("expected a player at the exact age ceiling to be eligible")
 		}
 	})
 
 	t.Run("one year over the ceiling is ineligible", func(t *testing.T) {
-		// Born 2014 -> age 12 in season 2026 -- one year too old for U11.
-		p := &player.Player{Birthdate: birthdateFor(2014)}
+		// Born 2015 -> age 11 in season 2026 -- "under 11" excludes it.
+		p := &player.Player{Birthdate: birthdateFor(2015)}
 		if event.IsAgeEligible(p, "u11", seasonYear) {
 			t.Error("expected a player one year over the ceiling to be ineligible")
 		}
@@ -72,10 +72,10 @@ func TestIsAgeEligible(t *testing.T) {
 	})
 
 	t.Run("season year is pinned to the event, not real time", func(t *testing.T) {
-		// Born 2013 -> age 13 in season 2026 (U13-eligible), but age 14 in
+		// Born 2014 -> age 12 in season 2026 (U13-eligible), but age 13 in
 		// season 2027 (no longer U13-eligible) -- proving the season year
 		// parameter, not time.Now(), drives the computation.
-		p := &player.Player{Birthdate: birthdateFor(2013)}
+		p := &player.Player{Birthdate: birthdateFor(2014)}
 		if !event.IsAgeEligible(p, "u13", 2026) {
 			t.Error("expected U13-eligible in season 2026")
 		}
