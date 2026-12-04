@@ -269,3 +269,14 @@ CREATE TABLE IF NOT EXISTS division_hold_settings (
     relegation_buffer SMALLINT NOT NULL DEFAULT 40
 );
 INSERT INTO division_hold_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING;
+
+-- ID photo access log (migration 081)
+CREATE TABLE IF NOT EXISTS id_access_log (
+    id             TEXT PRIMARY KEY,
+    admin_username TEXT NOT NULL,
+    player_id      TEXT NOT NULL,
+    action         TEXT NOT NULL,
+    tournament_id  TEXT,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS id_access_log_player_idx ON id_access_log (player_id, created_at);

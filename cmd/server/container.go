@@ -99,9 +99,12 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	getEloTrendUC := player.NewGetPlayerEloTrendUseCase(chartGenerator)
 	playerHandler := handler.NewPlayerHandler(playerUC, updatePlayerUC, deletePlayerUC, getPlayerByIDUC, searchPlayerUC, searchPlayerSelectionUC, importPlayerUC, enrollPlayerUC, getTournamentsUC, getPlayerStatsUC, getEloTrendUC)
 	playerHandler.WithExportPlayersUseCase(player.NewExportPlayersUseCase(playerRepo, excel.RosterExporter{}))
+	idAccessLog := bun.NewIDAccessLogRepository(bun.DB)
 	if cfg.SupabaseURL != "" && cfg.SupabaseKey != "" {
 		supabaseStorage := storageinfra.NewSupabaseStorage(cfg.SupabaseURL, cfg.SupabaseKey, cfg.SupabaseBucket)
-		playerHandler = playerHandler.WithUploader(supabaseStorage)
+		playerHandler = playerHandler.WithUploader(supabaseStorage).WithIDAccessLog(idAccessLog)
+		updatePlayerUC.WithPhotoRemover(supabaseStorage)
+		deletePlayerUC.WithPhotoRemover(supabaseStorage)
 		storageKeepAlive = storageinfra.NewKeepAlive(supabaseStorage.Ping)
 		pdfGenerator.WithPhotoDownloader(supabaseStorage)
 	}
@@ -139,7 +142,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	)
 	inactivitySettingsRepo := bun.NewInactivitySettingsRepository(bun.DB)
 	tournamentHandler = tournamentHandler.WithInactivityDecay(tournament.NewApplyInactivityDecayUseCase(tournamentRepo, playerRepo, inactivitySettingsRepo).WithDivisionHolds(divisionRepo, playerRepo, divisionRepo))
-	exportEventPdfUC := event.NewExportEventPdfUseCase(tournamentRepo, eventRepo, divisionRepo, pdfGenerator)
+	exportEventPdfUC := event.NewExportEventPdfUseCase(tournamentRepo, eventRepo, divisionRepo, pdfGenerator).WithIDAccessLog(idAccessLog)
 	createEventUC := tournament.NewCreateEventUseCase(tournamentRepo, eventRepo, playerRepo, divisionRepo)
 	getEventByIDUC := tournament.NewGetEventByIDUseCase(tournamentRepo)
 	getAllEventsUC := tournament.NewGetAllEventsUseCase(tournamentRepo)

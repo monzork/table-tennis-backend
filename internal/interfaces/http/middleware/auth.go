@@ -27,6 +27,9 @@ func Protected(store *session.Store) fiber.Handler {
 		}
 
 		// User is authenticated, proceed
+		if name, ok := sess.Get("admin_username").(string); ok {
+			c.Locals("AdminUsername", name)
+		}
 		return c.Next()
 	}
 }

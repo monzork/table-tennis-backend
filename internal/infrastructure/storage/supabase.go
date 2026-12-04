@@ -5,7 +5,6 @@ package storage
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,7 +25,7 @@ func NewSupabaseStorage(baseURL, apiKey, bucket string) *SupabaseStorage {
 
 // Upload PUTs data at path into the bucket (upserting on conflict) and
 // returns the object's path within the bucket — not a URL. The bucket is
-// expected to be private, so callers must go through SignedURL to view it.
+// expected to be private: only this server, holding the service key, reads it.
 func (s *SupabaseStorage) Upload(ctx context.Context, path string, data io.Reader, contentType string) (string, error) {
 	url := fmt.Sprintf("%s/storage/v1/object/%s/%s", s.baseURL, s.bucket, path)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, url, data)
@@ -50,9 +49,37 @@ func (s *SupabaseStorage) Upload(ctx context.Context, path string, data io.Reade
 	return path, nil
 }
 
+// Delete removes the object at path. A missing object counts as deleted.
+func (s *SupabaseStorage) Delete(ctx context.Context, path string) error {
+	if path == "" {
+		return nil
+	}
+	url := fmt.Sprintf("%s/storage/v1/object/%s/%s", s.baseURL, s.bucket, path)
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, url, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+s.apiKey)
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 300 {
+		return nil
+	}
+	body, _ := io.ReadAll(resp.Body)
+	// Supabase reports a missing object as 400 with a "not_found" body.
+	if resp.StatusCode == http.StatusNotFound || strings.Contains(string(body), "not_found") {
+		return nil
+	}
+	return fmt.Errorf("supabase storage delete failed: %s: %s", resp.Status, body)
+}
+
 // Download fetches an object's raw bytes directly from the bucket using the
-// service API key (bypasses the need for a signed URL) — for server-side
-// uses like embedding an ID photo into a generated PDF report.
+// service API key. It is the only way objects are read: no shareable links are
+// ever minted.
 func (s *SupabaseStorage) Download(ctx context.Context, path string) ([]byte, error) {
 	if path == "" {
 		return nil, fmt.Errorf("empty object path")
@@ -74,42 +101,6 @@ func (s *SupabaseStorage) Download(ctx context.Context, path string) ([]byte, er
 		return nil, fmt.Errorf("supabase storage download failed: %s: %s", resp.Status, body)
 	}
 	return io.ReadAll(resp.Body)
-}
-
-// SignedURL returns a temporary URL (valid for expiresInSeconds) that can
-// view the private object at path without a service key. Callers must gate
-// who gets to call this — anyone holding the URL can view the file until it
-// expires.
-func (s *SupabaseStorage) SignedURL(ctx context.Context, path string, expiresInSeconds int) (string, error) {
-	if path == "" {
-		return "", nil
-	}
-	url := fmt.Sprintf("%s/storage/v1/object/sign/%s/%s", s.baseURL, s.bucket, path)
-	body := fmt.Sprintf(`{"expiresIn":%d}`, expiresInSeconds)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Authorization", "Bearer "+s.apiKey)
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := s.client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= 300 {
-		b, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("supabase storage sign failed: %s: %s", resp.Status, b)
-	}
-
-	var out struct {
-		SignedURL string `json:"signedURL"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		return "", err
-	}
-	return s.baseURL + "/storage/v1" + out.SignedURL, nil
 }
 
 // Ping lists at most one object in the bucket. It is a cheap authenticated

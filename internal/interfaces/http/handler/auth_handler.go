@@ -65,6 +65,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	}
 
 	sess.Set("authenticated", true)
+	sess.Set("admin_username", admin.Username)
 	if err := sess.Save(); err != nil {
 		lang := getLang(c)
 		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_save_session"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")

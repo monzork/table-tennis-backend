@@ -185,6 +185,7 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	api.Get("/players/search", c.PlayerHandler.Search)
 	api.Post("/players/search/cards", c.PlayerHandler.SearchSelectionCards)
 	api.Get("/players/:id/edit", c.PlayerHandler.ShowEditForm)
+	api.Get("/players/:id/id-photo/:side", c.PlayerHandler.IDPhoto)
 	api.Put("/players/:id", c.PlayerHandler.Update)
 	api.Post("/players/:id/link-account", c.PlayerHandler.LinkAccount)
 	api.Post("/players/:id/unlink-account", c.PlayerHandler.UnlinkAccount)

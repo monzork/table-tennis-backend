@@ -81,13 +81,19 @@
     <div class="grid grid-cols-2 gap-4 pt-2 border-t border-white/5 mt-4">
         <div class="space-y-1">
             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest">{{t .T "admin.player_form.id_front"}}</label>
-            <img src="{{.IDFrontURL}}" class="w-full h-28 object-cover rounded-xl border border-white/5 {{if not .IDFrontURL}}hidden{{end}}">
-            <input type="file" name="id_front" accept="image/*" onchange="this.previousElementSibling.src = URL.createObjectURL(this.files[0]); this.previousElementSibling.classList.remove('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-2 text-xs text-white file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-white/10 file:text-white">
+            {{if .IDFrontURL}}
+            <button type="button" data-src="{{.IDFrontURL}}" onclick="const img = this.nextElementSibling; img.src = this.dataset.src; img.classList.remove('hidden'); this.remove()" class="w-full h-28 rounded-xl border border-dashed border-white/10 text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-white">{{t .T "admin.player_form.id_view"}}</button>
+            {{end}}
+            <img class="w-full h-28 object-cover rounded-xl border border-white/5 hidden">
+            <input type="file" name="id_front" accept="image/*" onchange="this.parentElement.querySelector('button')?.remove(); this.previousElementSibling.src = URL.createObjectURL(this.files[0]); this.previousElementSibling.classList.remove('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-2 text-xs text-white file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-white/10 file:text-white">
         </div>
         <div class="space-y-1">
             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest">{{t .T "admin.player_form.id_back"}}</label>
-            <img src="{{.IDBackURL}}" class="w-full h-28 object-cover rounded-xl border border-white/5 {{if not .IDBackURL}}hidden{{end}}">
-            <input type="file" name="id_back" accept="image/*" onchange="this.previousElementSibling.src = URL.createObjectURL(this.files[0]); this.previousElementSibling.classList.remove('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-2 text-xs text-white file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-white/10 file:text-white">
+            {{if .IDBackURL}}
+            <button type="button" data-src="{{.IDBackURL}}" onclick="const img = this.nextElementSibling; img.src = this.dataset.src; img.classList.remove('hidden'); this.remove()" class="w-full h-28 rounded-xl border border-dashed border-white/10 text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-white">{{t .T "admin.player_form.id_view"}}</button>
+            {{end}}
+            <img class="w-full h-28 object-cover rounded-xl border border-white/5 hidden">
+            <input type="file" name="id_back" accept="image/*" onchange="this.parentElement.querySelector('button')?.remove(); this.previousElementSibling.src = URL.createObjectURL(this.files[0]); this.previousElementSibling.classList.remove('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-2 text-xs text-white file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-white/10 file:text-white">
         </div>
     </div>
 

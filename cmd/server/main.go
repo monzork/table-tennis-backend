@@ -93,9 +93,9 @@ func main() {
 	})
 
 	// Enable Security Headers.
-	// CrossOriginEmbedderPolicy is left at "unsafe-none" (helmet's default of
-	// "require-corp" would block <img> loads of Supabase-signed ID photo URLs,
-	// which don't send a Cross-Origin-Resource-Policy header).
+	// CrossOriginEmbedderPolicy is left at "unsafe-none": helmet's default of
+	// "require-corp" blocks cross-origin assets that don't send a
+	// Cross-Origin-Resource-Policy header.
 	app.Use(helmet.New(helmet.Config{
 		CrossOriginEmbedderPolicy: "unsafe-none",
 	}))

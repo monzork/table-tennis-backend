@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"image"
 	"image/gif"
 	"image/jpeg"
@@ -76,29 +77,54 @@ func prepareIDPhoto(path string, data []byte) ([]byte, error) {
 		return nil, nil
 	}
 
+	return encodeIDPhoto(img, maxIDPhotoDimension, idPhotoJPEGQuality)
+}
+
+// encodeIDPhoto downscales img so neither side exceeds maxDim and encodes it as
+// JPEG. Only pixels are written, so source metadata is dropped.
+func encodeIDPhoto(img image.Image, maxDim, quality int) ([]byte, error) {
 	b := img.Bounds()
-	if w, h := b.Dx(), b.Dy(); w > maxIDPhotoDimension || h > maxIDPhotoDimension {
-		scale := float64(maxIDPhotoDimension) / float64(w)
-		if h > w {
-			scale = float64(maxIDPhotoDimension) / float64(h)
-		}
-		newW, newH := int(float64(w)*scale), int(float64(h)*scale)
-		if newW < 1 {
-			newW = 1
-		}
-		if newH < 1 {
-			newH = 1
-		}
-		dst := image.NewRGBA(image.Rect(0, 0, newW, newH))
+	if w, h := b.Dx(), b.Dy(); w > maxDim || h > maxDim {
+		scale := float64(maxDim) / float64(max(w, h))
+		dst := image.NewRGBA(image.Rect(0, 0, max(int(float64(w)*scale), 1), max(int(float64(h)*scale), 1)))
 		xdraw.ApproxBiLinear.Scale(dst, dst.Bounds(), img, b, xdraw.Over, nil)
 		img = dst
 	}
 
 	var buf bytes.Buffer
-	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: idPhotoJPEGQuality}); err != nil {
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: quality}); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+const (
+	// MaxIDUploadBytes caps an uploaded ID photo's file size.
+	MaxIDUploadBytes = 4 << 20
+	// maxIDUploadPixels rejects small files that decode into huge bitmaps.
+	maxIDUploadPixels   = 40_000_000
+	storedIDDimension   = 2000
+	storedIDJPEGQuality = 85
+)
+
+// ErrInvalidIDPhoto is returned for anything that isn't a reasonable JPEG or PNG.
+var ErrInvalidIDPhoto = errors.New("ID photo must be a JPEG or PNG image of at most 4 MB and 40 megapixels")
+
+// SanitizeIDPhoto validates an uploaded ID photo by its content (not its name or
+// declared type) and re-encodes it as an upright JPEG without any metadata.
+func SanitizeIDPhoto(data []byte) ([]byte, error) {
+	if len(data) > MaxIDUploadBytes {
+		return nil, ErrInvalidIDPhoto
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || (format != "jpeg" && format != "png") || int64(cfg.Width)*int64(cfg.Height) > maxIDUploadPixels {
+		return nil, ErrInvalidIDPhoto
+	}
+	img, err := decodeIDPhoto("."+strings.Replace(format, "jpeg", "jpg", 1), data)
+	if err != nil {
+		return nil, ErrInvalidIDPhoto
+	}
+	return encodeIDPhoto(img, storedIDDimension, storedIDJPEGQuality)
 }
 
 // jpegOrientation returns the EXIF Orientation tag (1-8) from raw JPEG

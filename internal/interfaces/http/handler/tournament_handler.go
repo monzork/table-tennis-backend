@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	playerDomain "table-tennis-backend/internal/domain/player"
 
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
@@ -379,7 +380,7 @@ func (h *TournamentHandler) PublicList(c *fiber.Ctx) error {
 
 func (h *TournamentHandler) ExportEventPDF(c *fiber.Ctx) error {
 	idStr := c.Params("id")
-	pdfBytes, err := h.exportPdfUC.Execute(c.Context(), idStr, getLang(c))
+	pdfBytes, err := h.exportPdfUC.Execute(playerDomain.WithActor(c.Context(), adminUsername(c)), idStr, getLang(c))
 	if err != nil {
 		return ErrorHandler(err)
 	}

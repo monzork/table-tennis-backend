@@ -7,30 +7,27 @@ import (
 	"html/template"
 	"io"
 	"log/slog"
-	"path/filepath"
+	"net/http"
 	"strconv"
 	accountApp "table-tennis-backend/internal/application/account"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/player"
 	"table-tennis-backend/internal/domain/account"
 	"table-tennis-backend/internal/domain/idgen"
+	playerDomain "table-tennis-backend/internal/domain/player"
+	pdfinfra "table-tennis-backend/internal/infrastructure/pdf"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/xuri/excelize/v2"
 )
 
-// Uploader stores a file in a private bucket and returns its object path,
-// and can mint a temporary signed URL to view an object by that path.
+// Uploader stores, reads and deletes files in a private bucket.
 // Satisfied by internal/infrastructure/storage.SupabaseStorage.
 type Uploader interface {
 	Upload(ctx context.Context, path string, data io.Reader, contentType string) (string, error)
-	SignedURL(ctx context.Context, path string, expiresInSeconds int) (string, error)
+	Download(ctx context.Context, path string) ([]byte, error)
+	Delete(ctx context.Context, path string) error
 }
-
-// idPhotoSignedURLTTL is how long an admin's view link for an ID photo
-// stays valid — long enough to view it in the edit modal, short enough that
-// a leaked link doesn't stay live.
-const idPhotoSignedURLTTL = 300
 
 type PlayerHandler struct {
 	registerPlayerUC        *player.RegisterPlayerUseCase
@@ -59,6 +56,33 @@ type PlayerHandler struct {
 	// uploader is optional: nil in older callers/tests just leaves the
 	// id_front/id_back file inputs silently ignored.
 	uploader Uploader
+	// idAccessLog records who views ID photos; set by WithIDAccessLog.
+	idAccessLog playerDomain.IDAccessLog
+}
+
+// adminUsername is the logged-in admin, as set by middleware.Protected.
+func adminUsername(c *fiber.Ctx) string {
+	if name, ok := c.Locals("AdminUsername").(string); ok && name != "" {
+		return name
+	}
+	return "unknown"
+}
+
+func (h *PlayerHandler) WithIDAccessLog(l playerDomain.IDAccessLog) *PlayerHandler {
+	h.idAccessLog = l
+	return h
+}
+
+// discardUploads removes photos stored by a request that then failed.
+func (h *PlayerHandler) discardUploads(ctx context.Context, paths ...string) {
+	for _, p := range paths {
+		if p == "" {
+			continue
+		}
+		if err := h.uploader.Delete(ctx, p); err != nil {
+			slog.Error("orphaned ID photo: delete failed", "path", p, "err", err)
+		}
+	}
 }
 
 func NewPlayerHandler(
@@ -139,8 +163,16 @@ func (h *PlayerHandler) uploadIDPhoto(c *fiber.Ctx, fieldName string) (string, e
 	}
 	defer f.Close()
 
-	path := fieldName + "/" + idgen.Generate() + filepath.Ext(fh.Filename)
-	return h.uploader.Upload(c.Context(), path, f, fh.Header.Get("Content-Type"))
+	data, err := io.ReadAll(io.LimitReader(f, pdfinfra.MaxIDUploadBytes+1))
+	if err != nil {
+		return "", err
+	}
+	clean, err := pdfinfra.SanitizeIDPhoto(data)
+	if err != nil {
+		return "", err
+	}
+	path := fieldName + "/" + idgen.Generate() + ".jpg"
+	return h.uploader.Upload(c.Context(), path, bytes.NewReader(clean), "image/jpeg")
 }
 
 func (h *PlayerHandler) Register(c *fiber.Ctx) error {
@@ -172,12 +204,14 @@ func (h *PlayerHandler) Register(c *fiber.Ctx) error {
 	idBackURL, err := h.uploadIDPhoto(c, "id_back")
 	if err != nil {
 		slog.Error("failed to upload id_back photo", "err", err)
+		h.discardUploads(c.Context(), idFrontURL)
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Failed to upload ID back photo")
 	}
 
 	player, err := h.registerPlayerUC.Execute(c.Context(), body.FirstName, body.SecondName, body.LastName, body.SecondLastName, body.Birthdate, body.Gender, body.Country, body.Department, body.WhatsAppNumber, body.NationalID, idFrontURL, idBackURL, body.SinglesElo, body.DoublesElo)
 
 	if err != nil {
+		h.discardUploads(c.Context(), idFrontURL, idBackURL)
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 
@@ -221,11 +255,13 @@ func (h *PlayerHandler) Update(c *fiber.Ctx) error {
 	idBackURL, err := h.uploadIDPhoto(c, "id_back")
 	if err != nil {
 		slog.Error("failed to upload id_back photo", "err", err)
+		h.discardUploads(c.Context(), idFrontURL)
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Failed to upload ID back photo")
 	}
 
 	player, err := h.updatePlayerUC.Execute(c.Context(), id, body.FirstName, body.SecondName, body.LastName, body.SecondLastName, body.Birthdate, body.Gender, body.Country, body.Department, body.WhatsAppNumber, body.NationalID, idFrontURL, idBackURL, body.SinglesElo, body.DoublesElo)
 	if err != nil {
+		h.discardUploads(c.Context(), idFrontURL, idBackURL)
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 
@@ -333,10 +369,13 @@ func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
 		}
 	}
 
+	// The browser only ever gets our own admin-only URLs, never a storage link.
 	var idFrontURL, idBackURL string
-	if h.uploader != nil {
-		idFrontURL, _ = h.uploader.SignedURL(c.Context(), p.IDFrontPath, idPhotoSignedURLTTL)
-		idBackURL, _ = h.uploader.SignedURL(c.Context(), p.IDBackPath, idPhotoSignedURLTTL)
+	if h.uploader != nil && p.IDFrontPath != "" {
+		idFrontURL = "/players/" + p.ID + "/id-photo/front"
+	}
+	if h.uploader != nil && p.IDBackPath != "" {
+		idBackURL = "/players/" + p.ID + "/id-photo/back"
 	}
 
 	var linkedAccount *account.Account
@@ -352,6 +391,53 @@ func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
 		"IDBackURL":     idBackURL,
 		"LinkedAccount": linkedAccount,
 	}))
+}
+
+// IDPhoto streams one side of a player's ID through the backend, so the file is
+// only reachable with an admin session. Every view is logged first.
+// Route: GET /players/:id/id-photo/:side (admin only)
+func (h *PlayerHandler) IDPhoto(c *fiber.Ctx) error {
+	if h.uploader == nil {
+		return c.SendStatus(fiber.StatusNotFound)
+	}
+	p, err := h.getPlayerByIDUC.Execute(c.Context(), c.Params("id"))
+	if err != nil {
+		return c.SendStatus(fiber.StatusNotFound)
+	}
+	var path string
+	switch c.Params("side") {
+	case "front":
+		path = p.IDFrontPath
+	case "back":
+		path = p.IDBackPath
+	}
+	if path == "" {
+		return c.SendStatus(fiber.StatusNotFound)
+	}
+	if h.idAccessLog != nil {
+		entry := playerDomain.IDAccess{AdminUsername: adminUsername(c), PlayerID: p.ID, Action: playerDomain.IDAccessView}
+		if err := h.idAccessLog.Record(c.Context(), []playerDomain.IDAccess{entry}); err != nil {
+			slog.Error("ID photo withheld: access log failed", "playerID", p.ID, "err", err)
+			return c.SendStatus(fiber.StatusServiceUnavailable)
+		}
+	}
+	data, err := h.uploader.Download(c.Context(), path)
+	if err != nil {
+		slog.Error("failed to read ID photo", "playerID", p.ID, "err", err)
+		return c.SendStatus(fiber.StatusBadGateway)
+	}
+	// Files stored before uploads were validated could be anything: never serve
+	// a non-image from our own origin.
+	contentType := http.DetectContentType(data)
+	switch contentType {
+	case "image/jpeg", "image/png", "image/gif", "image/webp":
+	default:
+		return c.SendStatus(fiber.StatusUnsupportedMediaType)
+	}
+	c.Set(fiber.HeaderContentType, contentType)
+	c.Set(fiber.HeaderCacheControl, "private, no-store")
+	c.Set(fiber.HeaderXContentTypeOptions, "nosniff")
+	return c.Send(data)
 }
 
 // PublicStats renders a player's public tournament history: every tournament

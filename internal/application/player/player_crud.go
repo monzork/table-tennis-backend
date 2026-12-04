@@ -2,6 +2,7 @@ package player
 
 import (
 	"context"
+	"log/slog"
 	"table-tennis-backend/internal/domain/player"
 	"time"
 )
@@ -18,8 +19,25 @@ func (uc *GetPlayerByIDUseCase) Execute(ctx context.Context, idStr string) (*pla
 	return uc.repo.GetById(ctx, idStr)
 }
 
+// removePhoto deletes a no-longer-referenced ID photo. The database change has
+// already happened, so a failure is logged rather than returned.
+func removePhoto(ctx context.Context, photos player.PhotoRemover, path string) {
+	if photos == nil || path == "" {
+		return
+	}
+	if err := photos.Delete(ctx, path); err != nil {
+		slog.Error("orphaned ID photo: delete failed", "path", path, "err", err)
+	}
+}
+
 type UpdatePlayerUseCase struct {
-	repo player.Repository
+	repo   player.Repository
+	photos player.PhotoRemover // nil when storage isn't configured
+}
+
+func (uc *UpdatePlayerUseCase) WithPhotoRemover(r player.PhotoRemover) *UpdatePlayerUseCase {
+	uc.photos = r
+	return uc
 }
 
 func NewUpdatePlayerUseCase(repo player.Repository) *UpdatePlayerUseCase {
@@ -64,6 +82,7 @@ func (uc *UpdatePlayerUseCase) Execute(ctx context.Context, idStr, firstName, se
 	if nationalID != "" {
 		p.NationalID = nationalID
 	}
+	oldFront, oldBack := p.IDFrontPath, p.IDBackPath
 	if idFrontURL != "" {
 		p.IDFrontPath = idFrontURL
 	}
@@ -74,8 +93,16 @@ func (uc *UpdatePlayerUseCase) Execute(ctx context.Context, idStr, firstName, se
 	p.UpdateSinglesElo(singlesElo)
 	p.UpdateDoublesElo(doublesElo)
 
-	err = uc.repo.Save(ctx, p)
-	return p, err
+	if err := uc.repo.Save(ctx, p); err != nil {
+		return p, err
+	}
+	if p.IDFrontPath != oldFront {
+		removePhoto(ctx, uc.photos, oldFront)
+	}
+	if p.IDBackPath != oldBack {
+		removePhoto(ctx, uc.photos, oldBack)
+	}
+	return p, nil
 }
 
 // SetPlayerInactiveUseCase lets an admin manually flip a player's Inactive
@@ -104,7 +131,13 @@ func (uc *SetPlayerInactiveUseCase) Execute(ctx context.Context, idStr string, i
 }
 
 type DeletePlayerUseCase struct {
-	repo player.Repository
+	repo   player.Repository
+	photos player.PhotoRemover // nil when storage isn't configured
+}
+
+func (uc *DeletePlayerUseCase) WithPhotoRemover(r player.PhotoRemover) *DeletePlayerUseCase {
+	uc.photos = r
+	return uc
 }
 
 func NewDeletePlayerUseCase(repo player.Repository) *DeletePlayerUseCase {
@@ -112,7 +145,20 @@ func NewDeletePlayerUseCase(repo player.Repository) *DeletePlayerUseCase {
 }
 
 func (uc *DeletePlayerUseCase) Execute(ctx context.Context, idStr string) error {
-	return uc.repo.Delete(ctx, idStr)
+	var front, back string
+	if uc.photos != nil {
+		p, err := uc.repo.GetById(ctx, idStr)
+		if err != nil {
+			return err
+		}
+		front, back = p.IDFrontPath, p.IDBackPath
+	}
+	if err := uc.repo.Delete(ctx, idStr); err != nil {
+		return err
+	}
+	removePhoto(ctx, uc.photos, front)
+	removePhoto(ctx, uc.photos, back)
+	return nil
 }
 
 type SearchPlayersUseCase struct {
