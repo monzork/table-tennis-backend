@@ -210,7 +210,7 @@ func TestPlayer_EloFor_And_UpdateEloFor(t *testing.T) {
 
 	t.Run("every bracket defaults to 1000 for both rank types", func(t *testing.T) {
 		p := newTestPlayer()
-		for _, ageCategory := range []string{"", "open", "u11", "u13", "u15", "u19", "unknown"} {
+		for _, ageCategory := range []string{"", "open", "u11", "u13", "u15", "u17", "unknown"} {
 			for _, rankType := range []string{"singles", "doubles"} {
 				if got := p.EloFor(ageCategory, rankType); got != 1000 {
 					t.Errorf("EloFor(%q, %q) = %d, want 1000", ageCategory, rankType, got)
@@ -258,17 +258,17 @@ func TestPlayer_EloFor_And_UpdateEloFor(t *testing.T) {
 		p.UpdateEloFor("u11", "singles", 900)
 		p.UpdateEloFor("u13", "singles", 1000)
 		p.UpdateEloFor("u15", "singles", 1100)
-		p.UpdateEloFor("u19", "singles", 1200)
+		p.UpdateEloFor("u17", "singles", 1200)
 
 		if p.EloFor("u11", "singles") != 900 || p.EloFor("u13", "singles") != 1000 ||
-			p.EloFor("u15", "singles") != 1100 || p.EloFor("u19", "singles") != 1200 {
-			t.Errorf("expected each bracket to hold its own value, got u11=%d u13=%d u15=%d u19=%d",
-				p.EloFor("u11", "singles"), p.EloFor("u13", "singles"), p.EloFor("u15", "singles"), p.EloFor("u19", "singles"))
+			p.EloFor("u15", "singles") != 1100 || p.EloFor("u17", "singles") != 1200 {
+			t.Errorf("expected each bracket to hold its own value, got u11=%d u13=%d u15=%d u17=%d",
+				p.EloFor("u11", "singles"), p.EloFor("u13", "singles"), p.EloFor("u15", "singles"), p.EloFor("u17", "singles"))
 		}
 	})
 
 	t.Run("doubles is independently addressable for every bracket", func(t *testing.T) {
-		for _, ac := range []string{"u11", "u13", "u15", "u19"} {
+		for _, ac := range []string{"u11", "u13", "u15", "u17"} {
 			p := newTestPlayer()
 			p.UpdateEloFor(ac, "doubles", 1234)
 			if got := p.EloFor(ac, "doubles"); got != 1234 {

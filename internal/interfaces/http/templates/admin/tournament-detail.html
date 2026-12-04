@@ -50,6 +50,21 @@
         </div>
     </header>
 
+    <!-- Youth auto-enrollment: the event is picked from the player's sex and age -->
+    <div class="glass p-6 rounded-2xl border border-white/10 space-y-3">
+        <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.auto_enroll.title"}}</p>
+        <form hx-post="/admin/tournaments/{{.Tournament.ID}}/auto-enroll" hx-target="#auto-enroll-result" class="flex flex-col sm:flex-row gap-3">
+            <select name="playerId" required class="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
+                <option value="">{{t .T "admin.auto_enroll.pick"}}</option>
+                {{range .Players}}
+                <option value="{{.ID}}">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, {{.Birthdate.Format "2006"}})</option>
+                {{end}}
+            </select>
+            <button type="submit" class="px-6 py-2.5 bg-white hover:bg-gray-200 text-black text-xs font-bold uppercase tracking-widest rounded-xl">{{t .T "admin.auto_enroll.btn"}}</button>
+        </form>
+        <p id="auto-enroll-result" role="status" class="text-sm text-white"></p>
+    </div>
+
     <!-- Meta Grid -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="glass p-6 rounded-2xl border border-white/10 flex flex-col justify-between">

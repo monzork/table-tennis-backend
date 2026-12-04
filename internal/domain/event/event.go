@@ -202,7 +202,7 @@ type Event struct {
 	EventCategory string // "men", "women", "mixed", "open"
 	// AgeCategory is the youth bracket this event belongs to -- "open"
 	// (the default, adult/no age limit) or one of the youth brackets in
-	// OrderedAgeCategories ("u11", "u13", "u15", "u19"). It selects which
+	// OrderedAgeCategories ("u11", "u13", "u15", "u17"). It selects which
 	// of a participant's Elo pools (Player.EloFor) this event's matches
 	// read and write, and gates who may be enrolled (see IsAgeEligible).
 	AgeCategory  string

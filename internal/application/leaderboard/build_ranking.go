@@ -44,7 +44,7 @@ type RankingParams struct {
 	ShowInactive bool
 	// AgeCategory selects which Elo pool is ranked -- "" or "open" (the
 	// default, adult/no age limit) or one of event.OrderedAgeCategories'
-	// youth brackets ("u11", "u13", "u15", "u19"). For a youth bracket, the
+	// youth brackets ("u11", "u13", "u15", "u17"). For a youth bracket, the
 	// pool is also filtered to players currently eligible for it (see
 	// event.IsAgeEligible), so the board doesn't show adults who simply
 	// never played in that bracket sitting at the untouched default rating.

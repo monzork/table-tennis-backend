@@ -137,8 +137,8 @@ func (r *PlayerRepository) Save(ctx context.Context, p *player.Player) error {
 		DoublesEloU13:              p.DoublesEloU13,
 		SinglesEloU15:              p.SinglesEloU15,
 		DoublesEloU15:              p.DoublesEloU15,
-		SinglesEloU19:              p.SinglesEloU19,
-		DoublesEloU19:              p.DoublesEloU19,
+		SinglesEloU17:              p.SinglesEloU17,
+		DoublesEloU17:              p.DoublesEloU17,
 		Country:                    p.Country,
 		Department:                 p.Department,
 		WhatsAppNumber:             p.WhatsAppNumber,
@@ -157,7 +157,7 @@ func (r *PlayerRepository) Save(ctx context.Context, p *player.Player) error {
 
 	_, err = ExtractDB(ctx, r.db).NewInsert().Model(model).
 		On("CONFLICT (id) DO UPDATE").
-		Set("first_name = EXCLUDED.first_name, second_name = EXCLUDED.second_name, last_name = EXCLUDED.last_name, second_last_name = EXCLUDED.second_last_name, birthdate = EXCLUDED.birthdate, gender = EXCLUDED.gender, singles_elo = EXCLUDED.singles_elo, doubles_elo = EXCLUDED.doubles_elo, singles_elo_u11 = EXCLUDED.singles_elo_u11, doubles_elo_u11 = EXCLUDED.doubles_elo_u11, singles_elo_u13 = EXCLUDED.singles_elo_u13, doubles_elo_u13 = EXCLUDED.doubles_elo_u13, singles_elo_u15 = EXCLUDED.singles_elo_u15, doubles_elo_u15 = EXCLUDED.doubles_elo_u15, singles_elo_u19 = EXCLUDED.singles_elo_u19, doubles_elo_u19 = EXCLUDED.doubles_elo_u19, country = EXCLUDED.country, whatsapp_number = EXCLUDED.whatsapp_number, department = EXCLUDED.department, national_id = EXCLUDED.national_id, id_front_path = EXCLUDED.id_front_path, id_back_path = EXCLUDED.id_back_path, guardian_account_id = EXCLUDED.guardian_account_id, claimed_by_account_id = EXCLUDED.claimed_by_account_id, missed_federated_tournaments = EXCLUDED.missed_federated_tournaments, inactive = EXCLUDED.inactive, inactivity_floor_singles = EXCLUDED.inactivity_floor_singles, inactivity_floor_doubles = EXCLUDED.inactivity_floor_doubles, lost_to_inactivity_singles = EXCLUDED.lost_to_inactivity_singles, lost_to_inactivity_doubles = EXCLUDED.lost_to_inactivity_doubles").
+		Set("first_name = EXCLUDED.first_name, second_name = EXCLUDED.second_name, last_name = EXCLUDED.last_name, second_last_name = EXCLUDED.second_last_name, birthdate = EXCLUDED.birthdate, gender = EXCLUDED.gender, singles_elo = EXCLUDED.singles_elo, doubles_elo = EXCLUDED.doubles_elo, singles_elo_u11 = EXCLUDED.singles_elo_u11, doubles_elo_u11 = EXCLUDED.doubles_elo_u11, singles_elo_u13 = EXCLUDED.singles_elo_u13, doubles_elo_u13 = EXCLUDED.doubles_elo_u13, singles_elo_u15 = EXCLUDED.singles_elo_u15, doubles_elo_u15 = EXCLUDED.doubles_elo_u15, singles_elo_u17 = EXCLUDED.singles_elo_u17, doubles_elo_u17 = EXCLUDED.doubles_elo_u17, country = EXCLUDED.country, whatsapp_number = EXCLUDED.whatsapp_number, department = EXCLUDED.department, national_id = EXCLUDED.national_id, id_front_path = EXCLUDED.id_front_path, id_back_path = EXCLUDED.id_back_path, guardian_account_id = EXCLUDED.guardian_account_id, claimed_by_account_id = EXCLUDED.claimed_by_account_id, missed_federated_tournaments = EXCLUDED.missed_federated_tournaments, inactive = EXCLUDED.inactive, inactivity_floor_singles = EXCLUDED.inactivity_floor_singles, inactivity_floor_doubles = EXCLUDED.inactivity_floor_doubles, lost_to_inactivity_singles = EXCLUDED.lost_to_inactivity_singles, lost_to_inactivity_doubles = EXCLUDED.lost_to_inactivity_doubles").
 		Exec(ctx)
 
 	return err
@@ -249,8 +249,8 @@ func modelToPlayer(m *PlayerModel) *player.Player {
 		DoublesEloU13:              m.DoublesEloU13,
 		SinglesEloU15:              m.SinglesEloU15,
 		DoublesEloU15:              m.DoublesEloU15,
-		SinglesEloU19:              m.SinglesEloU19,
-		DoublesEloU19:              m.DoublesEloU19,
+		SinglesEloU17:              m.SinglesEloU17,
+		DoublesEloU17:              m.DoublesEloU17,
 		Country:                    m.Country,
 		Department:                 m.Department,
 		WhatsAppNumber:             m.WhatsAppNumber,
@@ -388,8 +388,8 @@ func (r *PlayerRepository) SaveMultiple(ctx context.Context, players []*player.P
 			DoublesEloU13:              p.DoublesEloU13,
 			SinglesEloU15:              p.SinglesEloU15,
 			DoublesEloU15:              p.DoublesEloU15,
-			SinglesEloU19:              p.SinglesEloU19,
-			DoublesEloU19:              p.DoublesEloU19,
+			SinglesEloU17:              p.SinglesEloU17,
+			DoublesEloU17:              p.DoublesEloU17,
 			Country:                    p.Country,
 			Department:                 p.Department,
 			WhatsAppNumber:             p.WhatsAppNumber,
@@ -409,7 +409,7 @@ func (r *PlayerRepository) SaveMultiple(ctx context.Context, players []*player.P
 
 	_, err := ExtractDB(ctx, r.db).NewInsert().Model(&models).
 		On("CONFLICT (id) DO UPDATE").
-		Set("first_name = EXCLUDED.first_name, second_name = EXCLUDED.second_name, last_name = EXCLUDED.last_name, second_last_name = EXCLUDED.second_last_name, birthdate = EXCLUDED.birthdate, gender = EXCLUDED.gender, singles_elo = EXCLUDED.singles_elo, doubles_elo = EXCLUDED.doubles_elo, singles_elo_u11 = EXCLUDED.singles_elo_u11, doubles_elo_u11 = EXCLUDED.doubles_elo_u11, singles_elo_u13 = EXCLUDED.singles_elo_u13, doubles_elo_u13 = EXCLUDED.doubles_elo_u13, singles_elo_u15 = EXCLUDED.singles_elo_u15, doubles_elo_u15 = EXCLUDED.doubles_elo_u15, singles_elo_u19 = EXCLUDED.singles_elo_u19, doubles_elo_u19 = EXCLUDED.doubles_elo_u19, country = EXCLUDED.country, whatsapp_number = EXCLUDED.whatsapp_number, department = EXCLUDED.department, national_id = EXCLUDED.national_id, id_front_path = EXCLUDED.id_front_path, id_back_path = EXCLUDED.id_back_path, guardian_account_id = EXCLUDED.guardian_account_id, claimed_by_account_id = EXCLUDED.claimed_by_account_id, missed_federated_tournaments = EXCLUDED.missed_federated_tournaments, inactive = EXCLUDED.inactive, inactivity_floor_singles = EXCLUDED.inactivity_floor_singles, inactivity_floor_doubles = EXCLUDED.inactivity_floor_doubles, lost_to_inactivity_singles = EXCLUDED.lost_to_inactivity_singles, lost_to_inactivity_doubles = EXCLUDED.lost_to_inactivity_doubles").
+		Set("first_name = EXCLUDED.first_name, second_name = EXCLUDED.second_name, last_name = EXCLUDED.last_name, second_last_name = EXCLUDED.second_last_name, birthdate = EXCLUDED.birthdate, gender = EXCLUDED.gender, singles_elo = EXCLUDED.singles_elo, doubles_elo = EXCLUDED.doubles_elo, singles_elo_u11 = EXCLUDED.singles_elo_u11, doubles_elo_u11 = EXCLUDED.doubles_elo_u11, singles_elo_u13 = EXCLUDED.singles_elo_u13, doubles_elo_u13 = EXCLUDED.doubles_elo_u13, singles_elo_u15 = EXCLUDED.singles_elo_u15, doubles_elo_u15 = EXCLUDED.doubles_elo_u15, singles_elo_u17 = EXCLUDED.singles_elo_u17, doubles_elo_u17 = EXCLUDED.doubles_elo_u17, country = EXCLUDED.country, whatsapp_number = EXCLUDED.whatsapp_number, department = EXCLUDED.department, national_id = EXCLUDED.national_id, id_front_path = EXCLUDED.id_front_path, id_back_path = EXCLUDED.id_back_path, guardian_account_id = EXCLUDED.guardian_account_id, claimed_by_account_id = EXCLUDED.claimed_by_account_id, missed_federated_tournaments = EXCLUDED.missed_federated_tournaments, inactive = EXCLUDED.inactive, inactivity_floor_singles = EXCLUDED.inactivity_floor_singles, inactivity_floor_doubles = EXCLUDED.inactivity_floor_doubles, lost_to_inactivity_singles = EXCLUDED.lost_to_inactivity_singles, lost_to_inactivity_doubles = EXCLUDED.lost_to_inactivity_doubles").
 		Exec(ctx)
 	return err
 }
@@ -451,8 +451,8 @@ func eloColumnsForCategory(ageCategory string) (singlesCol, doublesCol string) {
 		return "singles_elo_u13", "doubles_elo_u13"
 	case "u15":
 		return "singles_elo_u15", "doubles_elo_u15"
-	case "u19":
-		return "singles_elo_u19", "doubles_elo_u19"
+	case "u17":
+		return "singles_elo_u17", "doubles_elo_u17"
 	default:
 		return "singles_elo", "doubles_elo"
 	}
@@ -484,8 +484,8 @@ func (r *PlayerRepository) UpdateEloForCategory(ctx context.Context, ageCategory
 			m.SinglesEloU13, m.DoublesEloU13 = singles, doubles
 		case "u15":
 			m.SinglesEloU15, m.DoublesEloU15 = singles, doubles
-		case "u19":
-			m.SinglesEloU19, m.DoublesEloU19 = singles, doubles
+		case "u17":
+			m.SinglesEloU17, m.DoublesEloU17 = singles, doubles
 		default:
 			m.SinglesElo, m.DoublesElo = singles, doubles
 		}

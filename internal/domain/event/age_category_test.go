@@ -44,7 +44,7 @@ func TestIsAgeEligible(t *testing.T) {
 	t.Run("play-up: a younger player is eligible for every older bracket", func(t *testing.T) {
 		// Born 2018 -> age 8 in season 2026 -- U11-eligible.
 		p := &player.Player{Birthdate: birthdateFor(2018)}
-		for _, ac := range []string{"u11", "u13", "u15", "u19", "open"} {
+		for _, ac := range []string{"u11", "u13", "u15", "u17", "open"} {
 			if !event.IsAgeEligible(p, ac, seasonYear) {
 				t.Errorf("expected an 8-year-old to be eligible for %s (play-up), got false", ac)
 			}
@@ -52,15 +52,15 @@ func TestIsAgeEligible(t *testing.T) {
 	})
 
 	t.Run("an older player is ineligible for every younger bracket", func(t *testing.T) {
-		// Born 2010 -> age 16 in season 2026 -- U19-eligible only.
+		// Born 2010 -> age 16 in season 2026 -- U17-eligible only.
 		p := &player.Player{Birthdate: birthdateFor(2010)}
 		for _, ac := range []string{"u11", "u13", "u15"} {
 			if event.IsAgeEligible(p, ac, seasonYear) {
 				t.Errorf("expected a 16-year-old to be ineligible for %s, got true", ac)
 			}
 		}
-		if !event.IsAgeEligible(p, "u19", seasonYear) {
-			t.Error("expected a 16-year-old to be eligible for u19")
+		if !event.IsAgeEligible(p, "u17", seasonYear) {
+			t.Error("expected a 16-year-old to be eligible for u17")
 		}
 	})
 

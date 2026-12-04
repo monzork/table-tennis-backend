@@ -29,7 +29,7 @@ type CreateEventCommand struct {
 	Format   string
 	Category string
 	// AgeCategory is "open" (default) or one of event.OrderedAgeCategories'
-	// youth brackets ("u11", "u13", "u15", "u19"). This secondary
+	// youth brackets ("u11", "u13", "u15", "u17"). This secondary
 	// single-event creation flow has no dedicated UI for it yet -- it's
 	// threaded through purely for consistency with the primary tournament
 	// wizard (internal/application/tournament.CreateEventUseCase).

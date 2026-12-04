@@ -117,7 +117,7 @@ func TestNewTournament_AgeCategoryValidation(t *testing.T) {
 
 	t.Run("play-up: a younger player may enter an older bracket", func(t *testing.T) {
 		child := &player.Player{ID: "p1", Gender: "M", Birthdate: time.Date(2018, 1, 1, 0, 0, 0, 0, time.UTC)} // 8 in 2026, U11-eligible
-		_, err := event.NewEvent("t1", "U19 Event", "singles", "elimination", "open", "u19", start, end, nil, 2, []*player.Player{child}, false)
+		_, err := event.NewEvent("t1", "U17 Event", "singles", "elimination", "open", "u17", start, end, nil, 2, []*player.Player{child}, false)
 		if err != nil {
 			t.Fatalf("expected play-up into an older bracket to succeed, got %v", err)
 		}

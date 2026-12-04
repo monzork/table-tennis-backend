@@ -445,7 +445,7 @@ func TestPlayerRepository_UpdateEloForCategory(t *testing.T) {
 	if got.SinglesElo != 1000 || got.DoublesElo != 1000 {
 		t.Fatalf("expected Open Elo untouched, got singles=%d doubles=%d", got.SinglesElo, got.DoublesElo)
 	}
-	if got.EloFor("u11", "singles") != 1000 || got.EloFor("u15", "singles") != 1000 || got.EloFor("u19", "singles") != 1000 {
+	if got.EloFor("u11", "singles") != 1000 || got.EloFor("u15", "singles") != 1000 || got.EloFor("u17", "singles") != 1000 {
 		t.Fatalf("expected every other bracket untouched, got %+v", got)
 	}
 
@@ -471,7 +471,7 @@ func TestPlayerRepository_UpdateEloForCategory_AllBrackets(t *testing.T) {
 	repo := bunRepo.NewPlayerRepository(db)
 	ctx := context.Background()
 
-	for _, ageCategory := range []string{"u11", "u13", "u15", "u19"} {
+	for _, ageCategory := range []string{"u11", "u13", "u15", "u17"} {
 		t.Run(ageCategory, func(t *testing.T) {
 			p := newTestPlayer(t, "Bracket", ageCategory, "M")
 			if err := repo.Save(ctx, p); err != nil {

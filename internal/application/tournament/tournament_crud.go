@@ -20,7 +20,7 @@ type CategoryConfig struct {
 	PlayerIDs      []string
 	// AgeCategories lists which age tiers this category should generate
 	// child events for -- "open" (the default, adult/no age limit) plus
-	// any of "u11"/"u13"/"u15"/"u19". A nil/empty slice is normalized to
+	// any of "u11"/"u13"/"u15"/"u17". A nil/empty slice is normalized to
 	// ["open"] by processCategory, so every existing caller keeps today's
 	// exact behavior unless it opts into age tiers explicitly. "open" is
 	// always included even if the caller only lists youth tiers, since

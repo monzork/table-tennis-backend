@@ -1,13 +1,17 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
+	"html"
+	"log/slog"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	playerDomain "table-tennis-backend/internal/domain/player"
+	"table-tennis-backend/internal/interfaces/http/i18n"
 
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
@@ -30,6 +34,47 @@ type TournamentHandler struct {
 	leaderboardUC *leaderboard.GetLeaderboardUseCase
 	exportPdfUC   *event.ExportEventPdfUseCase
 	getBoardUC    *tournament.GetBoardDataUseCase
+	autoEnrollUC  *event.AutoEnrollUseCase // set by WithAutoEnroll
+}
+
+func (h *TournamentHandler) WithAutoEnroll(uc *event.AutoEnrollUseCase) *TournamentHandler {
+	h.autoEnrollUC = uc
+	return h
+}
+
+// AutoEnroll adds a player to the youth event matching their sex and age.
+// Route: POST /admin/tournaments/:id/auto-enroll
+func (h *TournamentHandler) AutoEnroll(c *fiber.Ctx) error {
+	if h.autoEnrollUC == nil {
+		return c.SendStatus(fiber.StatusNotFound)
+	}
+	lang := getLang(c)
+	p, e, err := h.autoEnrollUC.Execute(c.Context(), c.Params("id"), c.FormValue("playerId"))
+	var key string
+	switch {
+	case err == nil:
+		key = "admin.auto_enroll.done"
+	case errors.Is(err, event.ErrNoYouthCategory):
+		key = "admin.auto_enroll.too_old"
+	case errors.Is(err, event.ErrSuspectBirthdate):
+		key = "admin.auto_enroll.bad_birthdate"
+	case errors.Is(err, event.ErrNoMatchingEvent):
+		key = "admin.auto_enroll.no_event"
+	case errors.Is(err, event.ErrAlreadyEnrolled):
+		key = "admin.auto_enroll.already"
+	default:
+		slog.Error("auto enroll failed", "tournamentID", c.Params("id"), "err", err)
+		key = "admin.auto_enroll.failed"
+	}
+	msg := i18n.T(lang, key)
+	if p != nil {
+		msg = p.FirstName + " " + p.LastName + ": " + msg
+	}
+	if e != nil {
+		msg += " " + e.Name
+	}
+	// Always 200: htmx doesn't swap in the body of an error response.
+	return c.Type("html").SendString(html.EscapeString(msg))
 }
 
 func NewTournamentHandler(
