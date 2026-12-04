@@ -295,7 +295,10 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 	})
 
 	// Re-fetch event to render updated row
-	t, _ = h.tournamentRepo.GetByID(c.Context(), mModel.EventID.String())
+	t, err = h.tournamentRepo.GetByID(c.Context(), mModel.EventID.String())
+	if err != nil {
+		return ErrorHandler(err)
+	}
 	var updatedMatched *event.Match
 	for i := range t.Matches {
 		if t.Matches[i].ID == body.MatchID {

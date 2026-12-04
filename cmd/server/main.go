@@ -17,6 +17,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/helmet"
+	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/session"
 	"github.com/joho/godotenv"
 )
@@ -91,6 +92,9 @@ func main() {
 			return nil
 		},
 	})
+
+	// A panic fails its own request (logged with its stack) instead of the server.
+	app.Use(recover.New(recover.Config{EnableStackTrace: true}))
 
 	// Enable Security Headers.
 	// CrossOriginEmbedderPolicy is left at "unsafe-none": helmet's default of

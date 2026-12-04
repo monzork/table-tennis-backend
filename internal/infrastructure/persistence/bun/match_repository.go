@@ -107,6 +107,9 @@ func (r *MatchRepository) Save(ctx context.Context, m *event.Match) error {
 	if err != nil {
 		return err
 	}
+	if len(m.TeamA) == 0 || len(m.TeamB) == 0 {
+		return fmt.Errorf("match %s is missing its players", m.ID)
+	}
 	pA1, err := uuid.Parse(m.TeamA[0].ID)
 	if err != nil {
 		return err
@@ -569,10 +572,11 @@ func (r *MatchRepository) GetAll(ctx context.Context) ([]*event.Match, error) {
 	playerCache := make(map[uuid.UUID]*player.Player)
 	if len(playerIDs) > 0 {
 		var playerModels []PlayerModel
-		if err := ExtractDB(ctx, r.db).NewSelect().Model(&playerModels).Where("id IN (?)", bun.List(playerIDs)).Scan(ctx); err == nil {
-			for i := range playerModels {
-				playerCache[playerModels[i].ID] = modelToPlayer(&playerModels[i])
-			}
+		if err := ExtractDB(ctx, r.db).NewSelect().Model(&playerModels).Where("id IN (?)", bun.List(playerIDs)).Scan(ctx); err != nil {
+			return nil, fmt.Errorf("load match players: %w", err)
+		}
+		for i := range playerModels {
+			playerCache[playerModels[i].ID] = modelToPlayer(&playerModels[i])
 		}
 	}
 
@@ -741,7 +745,7 @@ func (r *MatchRepository) mapModelsToEntities(ctx context.Context, models []Matc
 
 	var allSets []MatchSetModel
 	if err := ExtractDB(ctx, r.db).NewSelect().Model(&allSets).Where("match_id IN (?)", bun.List(matchIDs)).Order("set_number ASC").Scan(ctx); err != nil {
-		// Ignore error, just means no sets
+		return nil, fmt.Errorf("load match sets: %w", err)
 	}
 
 	setsByMatch := make(map[string][]event.MatchSet)
