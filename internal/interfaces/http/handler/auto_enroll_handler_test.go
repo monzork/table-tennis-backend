@@ -72,9 +72,13 @@ func TestTournamentAutoEnroll(t *testing.T) {
 	if got := do("POST", url, "playerId="+girl.ID); !strings.Contains(got, "Ana Test") || !strings.Contains(got, "Girls U13") {
 		t.Errorf("enroll: %s", got)
 	}
-	do("POST", url, "playerId="+girl.ID) // already enrolled
-	do("POST", url, "playerId="+uuid.NewString())
-	if page := do("GET", "/admin/tournaments/"+parent.ID, ""); !strings.Contains(page, "auto-enroll-result") || !strings.Contains(page, `name="playerId" value="`+girl.ID) || strings.Contains(page, `name="playerId" value="`+adult.ID) {
+	// Several at once: each gets its own line.
+	if got := do("POST", url, "playerId="+girl.ID+"&playerId="+adult.ID+"&playerId="+uuid.NewString()); strings.Count(got, "<br>") != 2 {
+		t.Errorf("batch: %s", got)
+	}
+	do("POST", url, "")
+	do("POST", "/admin/tournaments/"+uuid.NewString()+"/auto-enroll", "playerId="+girl.ID)
+	if page := do("GET", "/admin/tournaments/"+parent.ID, ""); !strings.Contains(page, "auto-enroll-result") || !strings.Contains(page, `name="playerId" value="`+girl.ID+`" disabled`) || !strings.Contains(page, `id="tournament-events"`) || strings.Contains(page, `name="playerId" value="`+adult.ID) {
 		t.Error("auto-enroll form not rendered")
 	}
 }

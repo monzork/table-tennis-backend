@@ -6,8 +6,8 @@
     <title>Open TDM Nicaragua — Admin Portal</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <script src="https://unpkg.com/htmx.org@1.9.3"></script>
-    <script src="https://unpkg.com/htmx.org@1.9.3/dist/ext/ws.js"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.12/dist/ext/ws.js"></script>
     <link href="/static/dist/tailwind.css?v=4" rel="stylesheet">
     <link href="/static/dist/light-theme.css?v=1" rel="stylesheet">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
@@ -295,11 +295,11 @@
     <div id="global-confirm-modal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md">
         <div class="bg-club-panel p-8 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full mx-4 text-center relative overflow-hidden">
             <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-tournaments-none"></div>
-            <h3 class="text-xl font-black uppercase tracking-widest text-white mb-4">Please Confirm</h3>
+            <h3 class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t .T "admin.confirm.title"}}</h3>
             <p id="global-confirm-msg" class="text-sm text-gray-400 font-mono mb-8 whitespace-pre-wrap leading-relaxed"></p>
             <div class="flex gap-4 relative z-10">
-                <button type="button" id="global-confirm-cancel" class="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">Cancel</button>
-                <button type="button" id="global-confirm-yes" class="flex-1 bg-white hover:bg-gray-200 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors">Confirm</button>
+                <button type="button" id="global-confirm-cancel" class="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">{{t .T "admin.confirm.cancel"}}</button>
+                <button type="button" id="global-confirm-yes" class="flex-1 bg-white hover:bg-gray-200 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors">{{t .T "admin.confirm.ok"}}</button>
             </div>
         </div>
     </div>
@@ -425,7 +425,7 @@
     </script>
 
     <!-- External admin JS (cacheable) -->
-    <script src="/static/js/admin.js?v=11"></script>
+    <script src="/static/js/admin.js?v=12"></script>
     <script src="/static/js/modal-esc.js?v=1"></script>
 </body>
 </html>

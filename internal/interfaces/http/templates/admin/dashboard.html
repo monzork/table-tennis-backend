@@ -21,10 +21,10 @@
                 url: "/events"
             })
         }).then(res => {
-            if (res.ok) alert("{{t .T "admin.dashboard.push_success"}}");
-            else alert("{{t .T "admin.dashboard.push_fail_prefix"}}" + res.status);
+            if (res.ok) showToast("{{t .T "admin.dashboard.push_success"}}", "success");
+            else showToast("{{t .T "admin.dashboard.push_fail_prefix"}}" + res.status, "error");
         }).catch(err => {
-            alert("{{t .T "admin.dashboard.push_error_prefix"}}" + err.message);
+            showToast("{{t .T "admin.dashboard.push_error_prefix"}}" + err.message, "error");
         });
     }
     </script>

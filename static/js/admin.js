@@ -192,7 +192,7 @@ function printQRCode() {
 function printAllTableQRs() {
     const btns = document.querySelectorAll('.qr-table-btn');
     if (btns.length === 0) {
-        alert("No tables found to print.");
+        showToast("No tables found to print.", "error");
         return;
     }
     
@@ -236,7 +236,7 @@ function printAllTableQRs() {
     });
     
     if (validUrls.length === 0) {
-        alert("No valid URLs found to print.");
+        showToast("No valid URLs found to print.", "error");
         printWindow.close();
         return;
     }

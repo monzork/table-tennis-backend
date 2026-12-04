@@ -41,39 +41,59 @@ func (h *TournamentHandler) WithAutoEnroll(uc *event.AutoEnrollUseCase) *Tournam
 	return h
 }
 
-// AutoEnroll adds a player to the youth event matching their sex and age.
+// AutoEnroll adds the picked players to the youth events matching their sex and
+// age, one result line each. The page refreshes itself on "youth-enrolled".
 // Route: POST /admin/tournaments/:id/auto-enroll
 func (h *TournamentHandler) AutoEnroll(c *fiber.Ctx) error {
 	if h.autoEnrollUC == nil {
 		return c.SendStatus(fiber.StatusNotFound)
 	}
 	lang := getLang(c)
-	p, e, err := h.autoEnrollUC.Execute(c.Context(), c.Params("id"), c.FormValue("playerId"))
-	var key string
-	switch {
-	case err == nil:
-		key = "admin.auto_enroll.done"
-	case errors.Is(err, event.ErrNoYouthCategory):
-		key = "admin.auto_enroll.too_old"
-	case errors.Is(err, event.ErrSuspectBirthdate):
-		key = "admin.auto_enroll.bad_birthdate"
-	case errors.Is(err, event.ErrNoMatchingEvent):
-		key = "admin.auto_enroll.no_event"
-	case errors.Is(err, event.ErrAlreadyEnrolled):
-		key = "admin.auto_enroll.already"
-	default:
-		slog.Error("auto enroll failed", "tournamentID", c.Params("id"), "err", err)
-		key = "admin.auto_enroll.failed"
-	}
-	msg := i18n.T(lang, key)
-	if p != nil {
-		msg = p.FirstName + " " + p.LastName + ": " + msg
-	}
-	if e != nil {
-		msg += " " + e.Name
+	var ids []string
+	for _, raw := range c.Request().PostArgs().PeekMulti("playerId") {
+		ids = append(ids, string(raw))
 	}
 	// Always 200: htmx doesn't swap in the body of an error response.
-	return c.Type("html").SendString(html.EscapeString(msg))
+	if len(ids) == 0 {
+		return c.Type("html").SendString(html.EscapeString(i18n.T(lang, "admin.auto_enroll.none")))
+	}
+	results, err := h.autoEnrollUC.Execute(c.Context(), c.Params("id"), ids)
+	if err != nil {
+		slog.Error("auto enroll failed", "tournamentID", c.Params("id"), "err", err)
+		return c.Type("html").SendString(html.EscapeString(i18n.T(lang, "admin.auto_enroll.failed")))
+	}
+	lines := make([]string, 0, len(results))
+	added := 0
+	for _, r := range results {
+		var key string
+		switch {
+		case r.Err == nil:
+			key, added = "admin.auto_enroll.done", added+1
+		case errors.Is(r.Err, event.ErrNoYouthCategory):
+			key = "admin.auto_enroll.too_old"
+		case errors.Is(r.Err, event.ErrSuspectBirthdate):
+			key = "admin.auto_enroll.bad_birthdate"
+		case errors.Is(r.Err, event.ErrNoMatchingEvent):
+			key = "admin.auto_enroll.no_event"
+		case errors.Is(r.Err, event.ErrAlreadyEnrolled):
+			key = "admin.auto_enroll.already"
+		default:
+			slog.Error("auto enroll failed", "tournamentID", c.Params("id"), "err", r.Err)
+			key = "admin.auto_enroll.failed"
+		}
+		msg := i18n.T(lang, key)
+		if r.Player != nil {
+			msg = r.Player.FirstName + " " + r.Player.LastName + ": " + msg
+		}
+		if r.Err == nil || errors.Is(r.Err, event.ErrAlreadyEnrolled) {
+			msg += " " + r.Event.Name
+		}
+		lines = append(lines, html.EscapeString(msg))
+	}
+	if added > 0 {
+		c.Set("HX-Trigger", "youth-enrolled")
+	}
+	return c.Type("html").SendString(strings.Join(lines, "<br>"))
 }
 
 func NewTournamentHandler(

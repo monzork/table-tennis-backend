@@ -42,20 +42,29 @@ func TestAutoEnrollUseCase(t *testing.T) {
 	}}
 	uc := NewAutoEnrollUseCase(parents, players, NewEnrollPlayerUseCase(events, players, nil))
 
-	if _, e, err := uc.Execute(ctx, "t", "girl"); err != nil || e.ID != "g13" {
-		t.Fatalf("girl: %v %v", e, err)
+	one := func(id string) AutoEnrollResult {
+		t.Helper()
+		res, err := uc.Execute(ctx, "t", []string{id})
+		if err != nil || len(res) != 1 {
+			t.Fatal(res, err)
+		}
+		return res[0]
 	}
-	girls.Participants = []*playerDomain.Player{girl}
-	for id, want := range map[string]error{"girl": ErrAlreadyEnrolled, "boy": ErrNoMatchingEvent, "adult": ErrNoYouthCategory, "ph": ErrSuspectBirthdate} {
-		if _, _, err := uc.Execute(ctx, "t", id); !errors.Is(err, want) {
-			t.Errorf("%s: got %v want %v", id, err, want)
+	// A repeated ID is entered once.
+	res, err := uc.Execute(ctx, "t", []string{"girl", "girl", "adult"})
+	if err != nil || len(res) != 3 || res[0].Err != nil || res[0].Event.ID != "g13" || !errors.Is(res[1].Err, ErrAlreadyEnrolled) || !errors.Is(res[2].Err, ErrNoYouthCategory) {
+		t.Fatalf("batch: %+v %v", res, err)
+	}
+	for id, want := range map[string]error{"boy": ErrNoMatchingEvent, "ph": ErrSuspectBirthdate} {
+		if got := one(id).Err; !errors.Is(got, want) {
+			t.Errorf("%s: got %v want %v", id, got, want)
 		}
 	}
-	if _, _, err := uc.Execute(ctx, "t", "nobody"); err == nil {
+	if one("nobody").Err == nil {
 		t.Error("expected unknown player error")
 	}
 	parents.getByIDDeepErr = errors.New("db")
-	if _, _, err := uc.Execute(ctx, "t", "girl"); err == nil {
+	if _, err := uc.Execute(ctx, "t", []string{"girl"}); err == nil {
 		t.Error("expected tournament error")
 	}
 }
@@ -71,13 +80,17 @@ func TestYouthCandidates(t *testing.T) {
 		StartDate: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
 		Events:    []*subEventDomain.Event{ev("men", "u17", ""), ev("men", "u11", ""), ev("women", "u11", ""), ev("men", "u13", "finished"), ev("men", "open", "")},
 	}
+	// Playing up: shown as enrolled in the older event.
+	inEvent := p("InU17", "F", 2016)
+	inEvent.ID = "in"
+	parent.Events[0].Participants = []*playerDomain.Player{inEvent}
 	categories, got := YouthCandidates(parent, []*playerDomain.Player{
-		p("Zoe", "M", 2010), p("Adult", "M", 1990), p("Ana", "F", 2016), p("NoGirlsU17", "F", 2010), p("U13Done", "M", 2014), p("Newborn", "M", 2026),
+		p("Zoe", "M", 2010), p("Adult", "M", 1990), p("Ana", "F", 2016), p("NoGirlsU17", "F", 2010), p("U13Done", "M", 2014), p("Newborn", "M", 2026), inEvent,
 	})
 	if len(categories) != 2 || categories[0] != "u11" || categories[1] != "u17" {
 		t.Errorf("categories: %v", categories)
 	}
-	if len(got) != 2 || got[0].FirstName != "Ana" || got[0].Category != "u11" || got[1].FirstName != "Zoe" {
+	if len(got) != 3 || got[0].FirstName != "Ana" || got[0].Category != "u11" || got[0].EnrolledIn != "" || got[1].EnrolledIn != "u17" || got[2].FirstName != "Zoe" {
 		t.Errorf("unexpected candidates: %+v", got)
 	}
 }

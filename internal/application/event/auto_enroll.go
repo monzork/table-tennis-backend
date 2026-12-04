@@ -37,6 +37,9 @@ func youthCategory(p *playerDomain.Player, season int) (string, error) {
 type YouthCandidate struct {
 	*playerDomain.Player
 	Category string
+	// EnrolledIn is the age category of the youth event they are already in,
+	// "" if none.
+	EnrolledIn string
 }
 
 // youthEvent returns the tournament's unfinished singles event for p's sex in
@@ -54,8 +57,20 @@ func youthEvent(t *tournamentDomain.Tournament, p *playerDomain.Player, category
 	return nil
 }
 
+// youthEnrollment returns the youth event of the tournament the player is
+// already in, or nil.
+func youthEnrollment(t *tournamentDomain.Tournament, playerID string) *subEventDomain.Event {
+	for _, e := range t.Events {
+		if e.AgeCategory != "" && e.AgeCategory != "open" &&
+			slices.ContainsFunc(e.Participants, func(p *playerDomain.Player) bool { return p.ID == playerID }) {
+			return e
+		}
+	}
+	return nil
+}
+
 // YouthCandidates returns the youth brackets the tournament runs, youngest
-// first, and by name the players it has an event for.
+// first, and by name the players who are in one or can be added to one.
 func YouthCandidates(t *tournamentDomain.Tournament, players []*playerDomain.Player) ([]string, []YouthCandidate) {
 	var categories []string
 	for _, c := range subEventDomain.OrderedAgeCategories {
@@ -67,8 +82,16 @@ func YouthCandidates(t *tournamentDomain.Tournament, players []*playerDomain.Pla
 	}
 	var out []YouthCandidate
 	for _, p := range players {
-		if c, err := youthCategory(p, t.StartDate.Year()); err == nil && youthEvent(t, p, c) != nil {
-			out = append(out, YouthCandidate{p, c})
+		c, err := youthCategory(p, t.StartDate.Year())
+		if err != nil {
+			continue
+		}
+		var enrolledIn string
+		if e := youthEnrollment(t, p.ID); e != nil {
+			enrolledIn = e.AgeCategory
+		}
+		if enrolledIn != "" || youthEvent(t, p, c) != nil {
+			out = append(out, YouthCandidate{p, c, enrolledIn})
 		}
 	}
 	slices.SortFunc(out, func(a, b YouthCandidate) int {
@@ -89,28 +112,47 @@ func NewAutoEnrollUseCase(t tournamentDomain.Repository, p playerDomain.Reposito
 	return &AutoEnrollUseCase{tournaments: t, players: p, enroll: e}
 }
 
-// Execute returns the player and the event they were entered into.
-func (uc *AutoEnrollUseCase) Execute(ctx context.Context, tournamentID, playerID string) (*playerDomain.Player, *subEventDomain.Event, error) {
+// AutoEnrollResult is what happened to one requested player. Err is nil when
+// they were entered into Event.
+type AutoEnrollResult struct {
+	Player *playerDomain.Player // nil if unknown
+	Event  *subEventDomain.Event
+	Err    error
+}
+
+// Execute enters each player into their event; one player failing does not stop
+// the rest. The error is only for an unreadable tournament.
+func (uc *AutoEnrollUseCase) Execute(ctx context.Context, tournamentID string, playerIDs []string) ([]AutoEnrollResult, error) {
 	t, err := uc.tournaments.GetByIDDeep(ctx, tournamentID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
+	results := make([]AutoEnrollResult, 0, len(playerIDs))
+	for _, id := range playerIDs {
+		results = append(results, uc.enrollOne(ctx, t, id))
+	}
+	return results, nil
+}
+
+func (uc *AutoEnrollUseCase) enrollOne(ctx context.Context, t *tournamentDomain.Tournament, playerID string) AutoEnrollResult {
 	p, err := uc.players.GetById(ctx, playerID)
 	if err != nil {
-		return nil, nil, err
+		return AutoEnrollResult{Err: err}
+	}
+	r := AutoEnrollResult{Player: p}
+	if r.Event = youthEnrollment(t, p.ID); r.Event != nil {
+		r.Err = ErrAlreadyEnrolled
+		return r
 	}
 	category, err := youthCategory(p, t.StartDate.Year())
 	if err != nil {
-		return p, nil, err
+		r.Err = err
+		return r
 	}
-	e := youthEvent(t, p, category)
-	if e == nil {
-		return p, nil, ErrNoMatchingEvent
+	if r.Event = youthEvent(t, p, category); r.Event == nil {
+		r.Err = ErrNoMatchingEvent
+	} else if r.Err = uc.enroll.Execute(ctx, r.Event.ID, p.ID); r.Err == nil {
+		r.Event.Participants = append(r.Event.Participants, p) // a repeated ID is "already in"
 	}
-	for _, existing := range e.Participants {
-		if existing.ID == p.ID {
-			return p, e, ErrAlreadyEnrolled
-		}
-	}
-	return p, e, uc.enroll.Execute(ctx, e.ID, p.ID)
+	return r
 }
