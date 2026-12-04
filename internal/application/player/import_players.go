@@ -177,16 +177,16 @@ func (uc *ImportPlayersUseCase) insertRow(ctx context.Context, row []string, col
 	}
 
 	var birthdate time.Time
-	if birthStr != "" {
-		for _, layout := range []string{"2006-01-02", "02/01/2006", "01/02/2006", "2006/01/02"} {
-			if t, err := time.Parse(layout, birthStr); err == nil {
-				birthdate = t
-				break
-			}
+	for _, layout := range []string{"2006-01-02", "02/01/2006", "01/02/2006", "2006/01/02"} {
+		if t, err := time.Parse(layout, birthStr); err == nil {
+			birthdate = t
+			break
 		}
 	}
 	if birthdate.IsZero() {
-		birthdate = time.Now()
+		result.Errors = append(result.Errors, fmt.Sprintf("row %d: missing or invalid birthdate %q — skipped", rowNum, birthStr))
+		result.Skipped++
+		return nil
 	}
 
 	p, err := playerDomain.NewPlayer(idgen.Generate(), firstName, lastName, birthdate, gender, country, department, nationalID)

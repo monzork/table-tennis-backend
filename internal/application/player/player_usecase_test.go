@@ -440,6 +440,19 @@ Bob,Johnson,02/05/1990,M,CAN,1400,1350,CED2
 		}
 	})
 
+	t.Run("missing or invalid birthdate is rejected", func(t *testing.T) {
+		csvContent := `first_name,last_name,birthdate
+No,Date,
+Bad,Date,yesterday`
+		res, err := uc.Execute(ctx, "import.csv", bytes.NewBufferString(csvContent))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if res.Imported != 0 || res.Skipped != 2 || len(res.Errors) != 2 {
+			t.Errorf("expected both rows rejected, got %+v", res)
+		}
+	})
+
 	t.Run("csv parse error", func(t *testing.T) {
 		csvContent := `first_name,last_name,birthdate
 Alice,Smith,1995-01-01
