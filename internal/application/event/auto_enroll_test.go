@@ -94,3 +94,32 @@ func TestYouthCandidates(t *testing.T) {
 		t.Errorf("unexpected candidates: %+v", got)
 	}
 }
+
+type countingDraw struct {
+	calls []string
+	err   error
+}
+
+func (c *countingDraw) Execute(_ context.Context, id string) error {
+	c.calls = append(c.calls, id)
+	return c.err
+}
+
+func TestAutoEnrollDrawsOncePerEvent(t *testing.T) {
+	players := newMockPlayerRepo()
+	for _, id := range []string{"a", "b", "c"} {
+		players.players[id] = &playerDomain.Player{ID: id, Gender: "M", Birthdate: time.Date(2014, 1, 1, 0, 0, 0, 0, time.UTC)}
+	}
+	start := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	ev := &subEventDomain.Event{ID: "e", Type: "singles", EventCategory: "men", AgeCategory: "u13", StartDate: start}
+	events := newMockRepo()
+	events.events["e"] = ev
+	parents := newMockSingleTournamentRepo()
+	parents.tournaments["t"] = &singleTournamentDomain.Tournament{ID: "t", StartDate: start, Events: []*subEventDomain.Event{ev}}
+	draw := &countingDraw{err: errors.New("locked")}
+	uc := NewAutoEnrollUseCase(parents, players, NewEnrollPlayerUseCase(events, players, nil)).WithGroupDraw(draw)
+	res, err := uc.Execute(context.Background(), "t", []string{"a", "b", "c", "nobody"})
+	if err != nil || len(draw.calls) != 1 || !res[0].NotDrawn || !res[2].NotDrawn || res[3].NotDrawn {
+		t.Errorf("calls=%v res=%+v err=%v", draw.calls, res, err)
+	}
+}

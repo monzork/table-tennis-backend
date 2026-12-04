@@ -113,12 +113,12 @@ go vet ./...
 
 ### Coverage gate
 
-CI (`.github/workflows/ci.yml`) requires **≥ 90% statement coverage over `./internal/...`** before
+CI (`.github/workflows/ci.yml`) requires **≥ 92% statement coverage over `./internal/...`** before
 anything ships. Reproduce the gate locally:
 
 ```bash
 go test ./internal/... -covermode=atomic -coverprofile=coverage.out
-go tool cover -func=coverage.out | tail -1     # total must be ≥ 90.0%
+go tool cover -func=coverage.out | tail -1     # total must be ≥ 92.0%
 go tool cover -html=coverage.out               # find the gaps
 ```
 
@@ -133,7 +133,7 @@ service. This needs no Render deploy hook or API key — promotion is an ordinar
 workflow using the built-in `GITHUB_TOKEN`.
 
 ```
-push to master ──► test job (build + vet + coverage ≥ 90%)
+push to master ──► test job (build + vet + coverage ≥ 92%)
                         │ pass                    │ fail
                         ▼                         ▼
               fast-forward production      nothing promoted,

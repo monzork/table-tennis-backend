@@ -128,8 +128,10 @@
         </div>
     </div>
 
-    <!-- Generated Brackets: re-fetched, with the player list, after an enrollment -->
-    <div id="tournament-events" class="space-y-4" hx-get="/admin/tournaments/{{.Tournament.ID}}" hx-trigger="youth-enrolled from:body" hx-select="#tournament-events" hx-select-oob="#youth-list" hx-target="this" hx-swap="outerHTML">
+    <!-- Generated Brackets: re-fetched, with the player list, after an enrollment.
+         hx-disinherit keeps the links inside from picking up these settings,
+         which would swap this block instead of opening their page. -->
+    <div id="tournament-events" class="space-y-4" hx-get="/admin/tournaments/{{.Tournament.ID}}" hx-trigger="youth-enrolled from:body" hx-select="#tournament-events" hx-select-oob="#youth-list" hx-target="this" hx-swap="outerHTML" hx-disinherit="hx-select hx-select-oob hx-target hx-swap">
         <h2 class="text-2xl font-extrabold uppercase tracking-tight">{{t .T "admin.tournament_detail.brackets_title"}} <span class="text-gray-500">({{len .Tournament.Events}})</span></h2>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

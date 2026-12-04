@@ -2,9 +2,11 @@ package handler_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -78,8 +80,13 @@ func TestTournamentAutoEnroll(t *testing.T) {
 	}
 	do("POST", url, "")
 	do("POST", "/admin/tournaments/"+uuid.NewString()+"/auto-enroll", "playerId="+girl.ID)
-	if page := do("GET", "/admin/tournaments/"+parent.ID, ""); !strings.Contains(page, "auto-enroll-result") || !strings.Contains(page, `name="playerId" value="`+girl.ID+`" disabled`) || !strings.Contains(page, `id="tournament-events"`) || strings.Contains(page, `name="playerId" value="`+adult.ID) {
+	page := do("GET", "/admin/tournaments/"+parent.ID, "")
+	if !strings.Contains(page, "auto-enroll-result") || !strings.Contains(page, `name="playerId" value="`+girl.ID+`" disabled`) || !strings.Contains(page, `id="tournament-events"`) || strings.Contains(page, `name="playerId" value="`+adult.ID) {
 		t.Error("auto-enroll form not rendered")
+	}
+	// Without this the boosted "manage bracket" links never leave the page.
+	if !strings.Contains(page, `hx-disinherit="hx-select hx-select-oob hx-target hx-swap"`) {
+		t.Error("event links inherit the refresh settings")
 	}
 }
 
@@ -115,5 +122,64 @@ func TestTournamentCreateYouthBoxes(t *testing.T) {
 	}
 	if got := strings.Join(create("YouthAndOpen", "autoSinglesMen=on&youthCategories[]=u13"), " "); got != "men:open men:u13 women:u13" {
 		t.Errorf("with open: %s", got)
+	}
+}
+
+// Adding a batch draws the groups once, keeping department mates apart.
+func TestAutoEnrollDrawsGroupsByDepartment(t *testing.T) {
+	s := newSim(t)
+	ctx := context.Background()
+	start := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	parent, err := tournament.NewTournament(uuid.NewString(), "Draw "+uuid.NewString()[:6], []string{"none"}, true, start, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	child, err := event.NewEvent(uuid.NewString(), parent.Name+" U13", "singles", "groups_elimination", "men", "u13", start, start, nil, 2, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	child.TournamentID, parent.Events = &parent.ID, []*event.Event{child}
+	if err := bunRepo.NewTournamentRepository(s.db, s.events).Save(ctx, parent); err != nil {
+		t.Fatal(err)
+	}
+	players := bunRepo.NewPlayerRepository(s.db)
+	form := url.Values{}
+	// Four departments with two players each: 8 players, 2 groups, no clash needed.
+	for i := 0; i < 8; i++ {
+		p := &playerDomain.Player{ID: uuid.NewString(), FirstName: "Kid", LastName: fmt.Sprint(i), Gender: "M", Country: "NIC",
+			Department: []string{"RACCN", "RACCS", "Managua", "Leon"}[i/2], Birthdate: time.Date(2014, 1, 1, 0, 0, 0, 0, time.UTC), SinglesElo: 1000}
+		if err := players.Save(ctx, p); err != nil {
+			t.Fatal(err)
+		}
+		form.Add("playerId", p.ID)
+	}
+	for round := 0; round < 5; round++ {
+		if code, body := s.do("POST", "/admin/tournaments/"+parent.ID+"/auto-enroll", form); code != 200 {
+			t.Fatal(code, body)
+		}
+		got, err := s.events.GetByID(ctx, child.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen := map[string]bool{}
+		if len(got.Groups) != 2 {
+			t.Fatalf("groups: %d", len(got.Groups))
+		}
+		for _, g := range got.Groups {
+			departments := map[string]bool{}
+			for _, p := range g.Players {
+				if departments[p.Department] || seen[p.ID] {
+					t.Errorf("%s repeats %s or a player", g.Name, p.Department)
+				}
+				departments[p.Department], seen[p.ID] = true, true
+			}
+		}
+		if len(seen) != 8 {
+			t.Fatalf("placed %d of 8", len(seen))
+		}
+		// Redraw again from scratch to check it is not luck.
+		if code, body := s.do("POST", "/admin/events/"+child.ID+"/regenerate-seeds", url.Values{}); code != 200 {
+			t.Fatal(code, body)
+		}
 	}
 }

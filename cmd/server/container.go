@@ -150,7 +150,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	updateEventUC := tournament.NewUpdateEventUseCase(tournamentRepo)
 	getBoardUC := tournament.NewGetBoardDataUseCase(tournamentRepo, divisionRepo)
 	eventHandler := handler.NewTournamentHandler(createEventUC, updateEventUC, getEventByIDUC, getAllEventsUC, deleteEventUC, divisionUC, leaderboardUC, exportEventPdfUC, getBoardUC)
-	eventHandler.WithAutoEnroll(event.NewAutoEnrollUseCase(tournamentRepo, playerRepo, enrollPlayerUC))
+	eventHandler.WithAutoEnroll(event.NewAutoEnrollUseCase(tournamentRepo, playerRepo, event.NewEnrollPlayerUseCase(eventRepo, playerRepo, nil)).WithGroupDraw(regenerateSeedsUC))
 
 	GetMatchesUC := match.NewGetMatchesUseCase(matchRepo)
 

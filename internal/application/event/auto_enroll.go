@@ -106,6 +106,19 @@ type AutoEnrollUseCase struct {
 	tournaments tournamentDomain.Repository
 	players     playerDomain.Repository
 	enroll      *EnrollPlayerUseCase
+	draw        groupDrawer // set by WithGroupDraw
+}
+
+type groupDrawer interface {
+	Execute(ctx context.Context, eventID string) error
+}
+
+// WithGroupDraw redraws the groups of every event that gained players, once
+// per event after the whole batch: a redraw per player would run several over
+// each other. Pass an enroll use case without a dispatcher alongside this.
+func (uc *AutoEnrollUseCase) WithGroupDraw(d groupDrawer) *AutoEnrollUseCase {
+	uc.draw = d
+	return uc
 }
 
 func NewAutoEnrollUseCase(t tournamentDomain.Repository, p playerDomain.Repository, e *EnrollPlayerUseCase) *AutoEnrollUseCase {
@@ -118,6 +131,9 @@ type AutoEnrollResult struct {
 	Player *playerDomain.Player // nil if unknown
 	Event  *subEventDomain.Event
 	Err    error
+	// NotDrawn means they were entered but the groups could not be redrawn
+	// (matches already started, or the seeding is locked).
+	NotDrawn bool
 }
 
 // Execute enters each player into their event; one player failing does not stop
@@ -130,6 +146,19 @@ func (uc *AutoEnrollUseCase) Execute(ctx context.Context, tournamentID string, p
 	results := make([]AutoEnrollResult, 0, len(playerIDs))
 	for _, id := range playerIDs {
 		results = append(results, uc.enrollOne(ctx, t, id))
+	}
+	if uc.draw == nil {
+		return results, nil
+	}
+	drawn := map[string]error{}
+	for i, r := range results {
+		if r.Err != nil {
+			continue
+		}
+		if _, done := drawn[r.Event.ID]; !done {
+			drawn[r.Event.ID] = uc.draw.Execute(ctx, r.Event.ID)
+		}
+		results[i].NotDrawn = drawn[r.Event.ID] != nil
 	}
 	return results, nil
 }

@@ -88,6 +88,9 @@ func (h *TournamentHandler) AutoEnroll(c *fiber.Ctx) error {
 		if r.Err == nil || errors.Is(r.Err, event.ErrAlreadyEnrolled) {
 			msg += " " + r.Event.Name
 		}
+		if r.NotDrawn {
+			msg += " " + i18n.T(lang, "admin.auto_enroll.not_drawn")
+		}
 		lines = append(lines, html.EscapeString(msg))
 	}
 	if added > 0 {

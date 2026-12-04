@@ -15,11 +15,11 @@ go test ./internal/event/... -run TestName -v   # run a single test
 
 ### Coverage gate (CI-enforced)
 
-CI requires **≥ 90% statement coverage over `./internal/...`**. Reproduce locally:
+CI requires **≥ 92% statement coverage over `./internal/...`**. Reproduce locally:
 
 ```bash
 go test ./internal/... -covermode=atomic -coverprofile=coverage.out
-go tool cover -func=coverage.out | tail -1     # total must be ≥ 90.0%
+go tool cover -func=coverage.out | tail -1     # total must be ≥ 92.0%
 go tool cover -html=coverage.out               # find the gaps
 ```
 
