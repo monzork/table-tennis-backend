@@ -68,7 +68,7 @@ func NewMatchHandler(
 		teamMatchUC:         teamMatchUC,
 		startMatchUC:        startMatchUC,
 		scoreFormViewUC:     match.NewGetScoreFormViewUseCase(matchRepo, tournamentRepo, playerRepo, createUC, teamMatchUC),
-		teamMatchFormViewUC: match.NewGetTeamMatchFormViewUseCase(matchRepo, tournamentRepo),
+		teamMatchFormViewUC: match.NewGetTeamMatchFormViewUseCase(matchRepo, tournamentRepo, playerRepo),
 		divisionRepo:        divisionRepo,
 	}
 }

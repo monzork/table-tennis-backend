@@ -94,7 +94,7 @@ func newViewFixture(t *testing.T) *viewFixture {
 		eventRepo:   eventRepo,
 		matchRepo:   matchRepo,
 		scoreFormUC: match.NewGetScoreFormViewUseCase(matchRepo, eventRepo, playerRepo, createMatchUC, teamMatchUC),
-		teamFormUC:  match.NewGetTeamMatchFormViewUseCase(matchRepo, eventRepo),
+		teamFormUC:  match.NewGetTeamMatchFormViewUseCase(matchRepo, eventRepo, playerRepo),
 	}
 }
 

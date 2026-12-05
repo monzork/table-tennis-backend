@@ -308,7 +308,7 @@ func (uc *GetScoreFormViewUseCase) Execute(
 
 	var participants []*player.Player
 	if tourney != nil {
-		participants = tourney.Participants
+		participants = refereeOptions(ctx, uc.tournamentRepo, uc.playerRepo, tourney)
 	}
 
 	tableNumberVal := 0

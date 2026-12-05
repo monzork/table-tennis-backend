@@ -58,12 +58,14 @@ type TeamMatchFormView struct {
 type GetTeamMatchFormViewUseCase struct {
 	matchRepo      event.MatchRepository
 	tournamentRepo event.Repository
+	playerRepo     player.Repository
 }
 
-func NewGetTeamMatchFormViewUseCase(matchRepo event.MatchRepository, tournamentRepo event.Repository) *GetTeamMatchFormViewUseCase {
+func NewGetTeamMatchFormViewUseCase(matchRepo event.MatchRepository, tournamentRepo event.Repository, playerRepo player.Repository) *GetTeamMatchFormViewUseCase {
 	return &GetTeamMatchFormViewUseCase{
 		matchRepo:      matchRepo,
 		tournamentRepo: tournamentRepo,
+		playerRepo:     playerRepo,
 	}
 }
 
@@ -261,7 +263,7 @@ func (uc *GetTeamMatchFormViewUseCase) Execute(ctx context.Context, matchID, eve
 		SquadBP3:     squadBP3,
 		SquadAP4:     squadAP4,
 		SquadBP4:     squadBP4,
-		Participants: t.Participants,
+		Participants: refereeOptions(ctx, uc.tournamentRepo, uc.playerRepo, t),
 		Pin:          parent.Pin,
 		RefereeID:    refereeIDStr,
 		TableNumber:  parent.TableNumber,

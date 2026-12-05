@@ -168,7 +168,9 @@ func (m *mockMatchRepo) UpdateSubMatchSquads(ctx context.Context, cmd eventDomai
 }
 
 type mockEventRepo struct {
-	events map[string]*eventDomain.Event
+	officials    []eventDomain.ParticipantSnapshot
+	officialsErr error
+	events       map[string]*eventDomain.Event
 }
 
 func newMockEventRepo() *mockEventRepo {
@@ -248,7 +250,7 @@ func (m *mockEventRepo) RemoveOfficial(ctx context.Context, tournamentID string,
 	return nil
 }
 func (m *mockEventRepo) GetOfficials(ctx context.Context, tournamentID string) ([]eventDomain.ParticipantSnapshot, error) {
-	return nil, nil
+	return m.officials, m.officialsErr
 }
 func (m *mockEventRepo) GetTournamentNumTables(ctx context.Context, eventID string) (int, error) {
 	return 4, nil
