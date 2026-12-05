@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"log/slog"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/session"
 	"table-tennis-backend/internal/domain/security"
@@ -64,6 +66,22 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
 	}
 
+	// Upgrade hashes stored with a lower cost while the plain password is at hand.
+	// Best effort: a failure here must not block a valid login.
+	if h.hasher.NeedsRehash(admin.PasswordHash) {
+		if hashed, err := h.hasher.Hash(body.Password); err == nil {
+			admin.PasswordHash = hashed
+			if err := h.adminRepo.Save(c.Context(), admin); err != nil {
+				slog.Warn("Could not upgrade admin password hash", "err", err)
+			}
+		}
+	}
+
+	// New session ID on privilege change, so a planted cookie can't be reused (session fixation).
+	if err := sess.Regenerate(); err != nil {
+		lang := getLang(c)
+		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
+	}
 	sess.Set("authenticated", true)
 	sess.Set("admin_username", admin.Username)
 	if err := sess.Save(); err != nil {

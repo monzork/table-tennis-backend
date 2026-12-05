@@ -64,7 +64,9 @@ func main() {
 			if e, ok := err.(*fiber.Error); ok {
 				code = e.Code
 				msg = e.Message
-			} else {
+			} else if isAdmin, _ := ctx.Locals("IsAdminSession").(bool); isAdmin {
+				// Unexpected errors can carry SQL and internal details, so only
+				// admins see them; everyone else gets the generic message.
 				msg = actualErr
 			}
 			slog.Error("HTTP error", "status", code, "path", ctx.Path(), "msg", msg, "actual_error", actualErr, "ip", ctx.IP())

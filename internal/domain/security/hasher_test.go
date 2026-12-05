@@ -23,6 +23,8 @@ func (m *mockHasher) Compare(hash, password string) error {
 	return nil
 }
 
+func (m *mockHasher) NeedsRehash(string) bool { return false }
+
 func TestPasswordHasherInterface(t *testing.T) {
 	var hasher security.PasswordHasher = &mockHasher{}
 

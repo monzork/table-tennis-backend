@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"sync"
+	"time"
 
 	fiberws "github.com/gofiber/websocket/v2"
 )
@@ -11,31 +12,72 @@ import (
 // Clients subscribe to a event and receive "reload" tournaments when scores change.
 type BracketHub struct {
 	mu      sync.RWMutex
-	clients map[string]map[*fiberws.Conn]bool // tournamentID → set of connections
+	clients map[string]map[*fiberws.Conn]*wsClient // tournamentID → set of connections
+}
+
+// wsClient serializes writes to one connection: the socket allows only one
+// writer at a time, and broadcasts arrive from concurrent request handlers.
+type wsClient struct {
+	mu     sync.Mutex
+	closed bool // set once the connection must no longer be written to
+}
+
+// wsWriteTimeout bounds how long a stalled viewer can hold up a broadcast.
+const wsWriteTimeout = 5 * time.Second
+
+func (c *wsClient) write(conn *fiberws.Conn, payload []byte) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return
+	}
+	err := conn.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+	if err == nil {
+		err = conn.WriteMessage(fiberws.TextMessage, payload)
+	}
+	if err != nil {
+		// A failed write leaves the socket unusable; closing it ends the
+		// handler's read loop, which unregisters the viewer.
+		c.closed = true
+		_ = conn.Close()
+	}
 }
 
 var GlobalBracketHub = &BracketHub{
-	clients: make(map[string]map[*fiberws.Conn]bool),
+	clients: make(map[string]map[*fiberws.Conn]*wsClient),
 }
 
 func (h *BracketHub) Register(tournamentID string, conn *fiberws.Conn) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.clients[tournamentID] == nil {
-		h.clients[tournamentID] = make(map[*fiberws.Conn]bool)
+		h.clients[tournamentID] = make(map[*fiberws.Conn]*wsClient)
 	}
-	h.clients[tournamentID][conn] = true
+	h.clients[tournamentID][conn] = &wsClient{}
 }
 
+// Unregister removes a connection. Once it returns no broadcast is writing to
+// conn or will, so the caller may release it.
 func (h *BracketHub) Unregister(tournamentID string, conn *fiberws.Conn) {
+	client := h.remove(tournamentID, conn)
+	if client == nil {
+		return
+	}
+	client.mu.Lock()
+	defer client.mu.Unlock()
+	client.closed = true
+}
+
+func (h *BracketHub) remove(tournamentID string, conn *fiberws.Conn) *wsClient {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if conns, ok := h.clients[tournamentID]; ok {
-		delete(conns, conn)
-		if len(conns) == 0 {
-			delete(h.clients, tournamentID)
-		}
+	conns := h.clients[tournamentID]
+	client := conns[conn]
+	delete(conns, conn)
+	if len(conns) == 0 {
+		delete(h.clients, tournamentID)
 	}
+	return client
 }
 
 // Broadcast sends a JSON message to all clients watching a specific event.
@@ -53,21 +95,16 @@ func (h *BracketHub) BroadcastHTML(tournamentID string, html string) {
 }
 
 func (h *BracketHub) broadcastRaw(tournamentID string, payload []byte) {
+	// Snapshot under the lock so slow writes don't block Register/Unregister.
 	h.mu.RLock()
-	conns := h.clients[tournamentID]
-	if len(conns) == 0 {
-		h.mu.RUnlock()
-		return
-	}
-	// Copy connections to a slice under the lock
-	targets := make([]*fiberws.Conn, 0, len(conns))
-	for conn := range conns {
-		targets = append(targets, conn)
+	targets := make(map[*fiberws.Conn]*wsClient, len(h.clients[tournamentID]))
+	for conn, client := range h.clients[tournamentID] {
+		targets[conn] = client
 	}
 	h.mu.RUnlock()
 
-	for _, conn := range targets {
-		conn.WriteMessage(1, payload) // 1 = TextMessage
+	for conn, client := range targets {
+		client.write(conn, payload)
 	}
 }
 

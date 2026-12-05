@@ -180,6 +180,10 @@ func (h *AccountHandler) GoogleCallback(c *fiber.Ctx) error {
 		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_oauth")}), "layouts/public")
 	}
 
+	// New session ID on privilege change, so a planted cookie can't be reused (session fixation).
+	if err := sess.Regenerate(); err != nil {
+		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_session")}), "layouts/public")
+	}
 	sess.Set("account_authenticated", true)
 	sess.Set("account_id", acc.ID)
 	if err := sess.Save(); err != nil {
