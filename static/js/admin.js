@@ -144,31 +144,94 @@ function closeModal(modalId) {
     }
 }
 
+// Every table offers two codes: the live point-by-point scoreboard and the
+// form for typing finished sets. scoreUrl is always the latter's address.
+function qrPrintStyle() {
+    return `
+        body { font-family: sans-serif; margin: 0; padding: 0; text-align: center; }
+        .page { page-break-after: always; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+        .qr-img { width: 36vh; height: 36vh; max-width: 80vw; max-height: 80vw; }
+        .qr-single { width: 80vmin; height: 80vmin; max-width: 800px; max-height: 800px; }
+        .table-text { font-size: 40vmin; font-weight: bold; margin: 0; line-height: 1; }
+        .label { font-size: 6vmin; margin-bottom: 20px; color: #555; text-transform: uppercase; letter-spacing: 2px; }
+        .qr-label { font-size: 4vmin; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .qr-gap { height: 7vh; }
+        @media print {
+            @page { margin: 0; }
+            body { -webkit-print-color-adjust: exact; }
+        }
+    `;
+}
+
+// type is 'live', 'manual' or 'both'.
+function qrCodesPerPage(type) {
+    return type === 'both' ? 2 : 1;
+}
+
+// onload runs once per image, so the caller knows when it can print.
+function qrPrintPage(scoreUrl, type, onload) {
+    const size = type === 'both' ? '' : ' qr-single';
+    const code = (label, url) => `
+            <div class="qr-label">${label}</div>
+            <img class="qr-img${size}" src="${window.location.origin}/qr?size=1000&data=${encodeURIComponent(url)}" onload="${onload}" />`;
+    const codes = [];
+    if (type !== 'manual') codes.push(code('En vivo · punto por punto', scoreUrl + '/live'));
+    if (type !== 'live') codes.push(code('Escribir sets', scoreUrl));
+    return `<div class="page">${codes.join('<div class="qr-gap"></div>')}</div>`;
+}
+
+// Asks which code to print. onPick runs inside the button's click, so the print
+// window it opens is not treated as an unwanted popup.
+function chooseQRType(onPick) {
+    const es = document.documentElement.lang !== 'en';
+    const options = [
+        ['live', es ? 'En vivo (punto por punto)' : 'Live (point by point)'],
+        ['manual', es ? 'Escribir sets' : 'Type scores'],
+        ['both', es ? 'Los dos' : 'Both'],
+        ['', es ? 'Cancelar' : 'Cancel'],
+    ];
+    const overlay = document.createElement('div');
+    overlay.id = 'qr-type-chooser';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:1.5rem';
+    const box = document.createElement('div');
+    box.setAttribute('role', 'dialog');
+    box.style.cssText = 'width:100%;max-width:340px;background:#111;border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:1.5rem;display:flex;flex-direction:column;gap:.75rem;text-align:center';
+    const title = document.createElement('h3');
+    title.textContent = es ? '¿Qué código QR imprimir?' : 'Which QR code to print?';
+    title.style.cssText = 'color:#fff;font-weight:800';
+    box.appendChild(title);
+    for (const [type, label] of options) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.qrType = type;
+        btn.textContent = label;
+        btn.style.cssText = 'padding:.85rem;border-radius:14px;border:1px solid rgba(255,255,255,.15);font-weight:800;' +
+            (type ? 'background:#fff;color:#000' : 'background:transparent;color:#9ca3af');
+        btn.addEventListener('click', () => {
+            overlay.remove();
+            if (type) onPick(type);
+        });
+        box.appendChild(btn);
+    }
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+}
+
 function printQRCode() {
-    const src = document.getElementById('qr-image').src.replace(/size=\d+/, 'size=1000');
+    chooseQRType(printTableQR);
+}
+
+function printTableQR(type) {
     const printWindow = window.open('', '', 'width=800,height=600');
     
     let html = `
         <html>
             <head>
                 <title>Print QR</title>
-                <style>
-                    body { font-family: sans-serif; margin: 0; padding: 0; text-align: center; }
-                    .page { page-break-after: always; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-                    .qr-img { width: 80vmin; height: 80vmin; max-width: 800px; max-height: 800px; }
-                    .table-text { font-size: 40vmin; font-weight: bold; margin: 0; line-height: 1; }
-                    .label { font-size: 6vmin; margin-bottom: 20px; color: #555; text-transform: uppercase; letter-spacing: 2px; }
-                    @media print {
-                        @page { margin: 0; }
-                        body { -webkit-print-color-adjust: exact; }
-                    }
-                </style>
+                <style>${qrPrintStyle()}</style>
             </head>
             <body>
-                <div class="page">
-                    <div class="label">Escanear para Anotar</div>
-                    <img class="qr-img" src="${src}" onload="window.print();window.close();" />
-                </div>
+                ${qrPrintPage(currentQRScoreUrl, type, `if(++window.loadedCount === ${qrCodesPerPage(type)}) { window.print(); window.close(); }`)}
     `;
     
     if (currentQRTableNumber) {
@@ -182,6 +245,7 @@ function printQRCode() {
     
     html += `
             </body>
+            <script>window.loadedCount = 0;</script>
         </html>
     `;
     
@@ -196,26 +260,6 @@ function printAllTableQRs() {
         return;
     }
     
-    const printWindow = window.open('', '', 'width=800,height=600');
-    let html = `
-        <html>
-            <head>
-                <title>Print All Tables QR</title>
-                <style>
-                    body { font-family: sans-serif; margin: 0; padding: 0; text-align: center; }
-                    .page { page-break-after: always; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-                    .qr-img { width: 80vmin; height: 80vmin; max-width: 800px; max-height: 800px; }
-                    .table-text { font-size: 40vmin; font-weight: bold; margin: 0; line-height: 1; }
-                    .label { font-size: 6vmin; margin-bottom: 20px; color: #555; text-transform: uppercase; letter-spacing: 2px; }
-                    @media print {
-                        @page { margin: 0; }
-                        body { -webkit-print-color-adjust: exact; }
-                    }
-                </style>
-            </head>
-            <body>
-    `;
-    
     let validUrls = [];
     
     btns.forEach(btn => {
@@ -225,9 +269,9 @@ function printAllTableQRs() {
         
         let scoreUrl;
         if (eventId && eventId !== "" && eventId !== "null" && eventId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber + '/live';
+            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber;
         } else if (tournamentId && tournamentId !== "" && tournamentId !== "null" && tournamentId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber + '/live';
+            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber;
         } else {
             return;
         }
@@ -237,18 +281,26 @@ function printAllTableQRs() {
     
     if (validUrls.length === 0) {
         showToast("No valid URLs found to print.", "error");
-        printWindow.close();
         return;
     }
+
+    chooseQRType((type) => printTableQRs(validUrls, type));
+}
+
+function printTableQRs(validUrls, type) {
+    const printWindow = window.open('', '', 'width=800,height=600');
+    let html = `
+        <html>
+            <head>
+                <title>Print All Tables QR</title>
+                <style>${qrPrintStyle()}</style>
+            </head>
+            <body>
+    `;
     
     validUrls.forEach((item, index) => {
-        const src = '/qr?size=1000&data=' + encodeURIComponent(item.scoreUrl);
-        
+        html += qrPrintPage(item.scoreUrl, type, `if(++window.loadedCount === ${validUrls.length * qrCodesPerPage(type)}) { window.print(); window.close(); }`);
         html += `
-                <div class="page">
-                    <div class="label">Escanear para Anotar</div>
-                    <img class="qr-img" src="${src}" onload="if(++window.loadedCount === ${validUrls.length}) { window.print(); window.close(); }" />
-                </div>
                 <div class="page" style="${index === validUrls.length - 1 ? 'page-break-after: auto;' : ''}">
                     <div class="label">Mesa</div>
                     <div class="table-text">${item.tableNumber}</div>
@@ -468,42 +520,54 @@ function onDropKnockoutRow(event, el) {
 }
 
 var currentQRTableNumber = '';
+var currentQRScoreUrl = '';
 
 function showQRCodeModal(matchId, matchup, tableNumber, tournamentId, eventId) {
     const modal = document.getElementById('qr-modal');
     const matchupEl = document.getElementById('qr-matchup');
-    const imageEl = document.getElementById('qr-image');
-    const copyBtn = document.getElementById('qr-copy-btn');
-    const openBtn = document.getElementById('qr-open-btn');
     
     currentQRTableNumber = tableNumber || '';
     
     let scoreUrl;
     if (tableNumber && tableNumber !== "" && tableNumber !== "null" && tableNumber !== "undefined") {
         if (eventId && eventId !== "" && eventId !== "null" && eventId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber + '/live';
+            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber;
         } else if (tournamentId && tournamentId !== "" && tournamentId !== "null" && tournamentId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber + '/live';
+            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber;
         } else {
-            scoreUrl = window.location.origin + '/score/' + matchId + '/live';
+            scoreUrl = window.location.origin + '/score/' + matchId;
         }
     } else {
-        scoreUrl = window.location.origin + '/score/' + matchId + '/live';
+        scoreUrl = window.location.origin + '/score/' + matchId;
     }
     
     matchupEl.textContent = matchup + (tableNumber ? ' (Table ' + tableNumber + ')' : '');
-    imageEl.src = '/qr?size=1000&data=' + encodeURIComponent(scoreUrl);
-    openBtn.href = scoreUrl;
-    
-    copyBtn.onclick = function() {
-        navigator.clipboard.writeText(scoreUrl).then(() => {
+    currentQRScoreUrl = scoreUrl;
+    selectQRMode('live');
+    modal.classList.remove('hidden');
+}
+
+// mode is 'live' (point by point) or 'manual' (type the sets).
+function selectQRMode(mode) {
+    const url = mode === 'live' ? currentQRScoreUrl + '/live' : currentQRScoreUrl;
+    document.getElementById('qr-image').src = '/qr?size=1000&data=' + encodeURIComponent(url);
+    document.getElementById('qr-open-btn').href = url;
+    document.getElementById('qr-copy-btn').onclick = function() {
+        navigator.clipboard.writeText(url).then(() => {
             showToast('📋 Link copied to clipboard!', 'success');
         }).catch(err => {
             console.error('Could not copy text: ', err);
         });
     };
-    
-    modal.classList.remove('hidden');
+    for (const name of ['live', 'manual']) {
+        const btn = document.getElementById('qr-mode-' + name);
+        const active = name === mode;
+        btn.setAttribute('aria-pressed', active);
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-black', active);
+        btn.classList.toggle('bg-white/5', !active);
+        btn.classList.toggle('text-white', !active);
+    }
 }
 
 function openScoreModal(url) {
