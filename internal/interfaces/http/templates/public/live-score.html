@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <title>{{t .T "live.title"}}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #08090c; color: #fff; font-family: system-ui, sans-serif; height: 100dvh; display: flex; flex-direction: column; gap: .6rem; padding: .75rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    [hidden] { display: none !important; }
+    button { font: inherit; color: inherit; cursor: pointer; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); border-radius: 14px; padding: .8rem; font-weight: 700; }
+    button:disabled { opacity: .35; cursor: default; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: #9ca3af; }
+    #sync.ok { color: #34d399; } #sync.busy { color: #fbbf24; } #sync.bad { color: #f87171; }
+    #sets { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    #sets th, #sets td { padding: .3rem .1rem; text-align: center; border-bottom: 1px solid rgba(255,255,255,.08); }
+    #sets th { font-size: .65rem; color: #6b7280; text-transform: uppercase; }
+    #sets .who { width: 38%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .85rem; }
+    #sets .total { width: 12%; background: rgba(255,255,255,.08); }
+    #sets td { font-size: 1rem; color: #9ca3af; }
+    #sets td.won { color: #fff; font-weight: 800; }
+    #sets td.total { color: #fff; font-size: 1.3rem; font-weight: 900; }
+    #sets .now { background: rgba(251,191,36,.14); color: #fbbf24; }
+    #board { flex: 1; display: flex; gap: .6rem; min-height: 0; }
+    #board.swapped { flex-direction: row-reverse; }
+    .side { flex: 1; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+    .point { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; border-radius: 22px; overflow: hidden; }
+    #sideA .point { background: rgba(59,130,246,.18); border-color: rgba(59,130,246,.45); }
+    #sideB .point { background: rgba(244,63,94,.18); border-color: rgba(244,63,94,.45); }
+    .name { font-size: 1rem; text-align: center; overflow-wrap: anywhere; padding: 0 .25rem; }
+    .score { font-size: min(32vw, 34dvh); line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .serve { height: 1.2rem; font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .15em; color: #fbbf24; }
+    .row { display: flex; gap: .6rem; } .row > * { flex: 1; font-size: .75rem; text-transform: uppercase; text-align: center; }
+    a.link { color: #9ca3af; border: 1px solid rgba(255,255,255,.15); border-radius: 14px; padding: .8rem; text-decoration: none; }
+    #message { min-height: 1.1rem; text-align: center; font-size: .85rem; color: #fbbf24; }
+    .screen { position: fixed; inset: 0; background: #08090c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; text-align: center; }
+    .screen > * { width: 100%; max-width: 360px; }
+    .primary { background: #fff; color: #000; }
+  </style>
+</head>
+<body>
+  <header>
+    <span>{{if .Table}}{{t .T "board.table"}} {{.Table}} · {{end}}<span id="format"></span></span>
+    <span id="sync" class="ok"></span>
+  </header>
+
+  <table id="sets" aria-label="{{t .T "live.sets"}}"></table>
+
+  <main id="board">
+    <section class="side" id="sideA">
+      <button type="button" class="point" data-point="a">
+        <span class="serve"></span>
+        <span class="name">{{.PlayerA}}</span>
+        <span class="score">0</span>
+      </button>
+      <button type="button" data-minus="a">−1</button>
+    </section>
+    <section class="side" id="sideB">
+      <button type="button" class="point" data-point="b">
+        <span class="serve"></span>
+        <span class="name">{{.PlayerB}}</span>
+        <span class="score">0</span>
+      </button>
+      <button type="button" data-minus="b">−1</button>
+    </section>
+  </main>
+
+  <div id="message" role="status"></div>
+
+  <div class="row">
+    <button type="button" id="swap">{{t .T "live.swap"}}</button>
+    <button type="button" id="server">{{t .T "live.first_server"}}</button>
+    <a class="link" href="/score/{{.MatchID}}">{{t .T "live.manual"}}</a>
+  </div>
+
+  <div class="screen" id="done" hidden>
+    <h1>{{t .T "live.finished"}}</h1>
+    <p id="result"></p>
+    <button type="button" class="primary" onclick="location.reload()">{{t .T "live.next"}}</button>
+  </div>
+
+  <script>
+  (() => {
+    const config = {{.Config}};
+    const text = {
+      saved: {{t .T "live.saved"}}, saving: {{t .T "live.saving"}}, offline: {{t .T "live.offline"}},
+      conflict: {{t .T "live.conflict"}}, closed: {{t .T "live.closed"}}, invalid: {{t .T "live.invalid"}},
+      matchPoint: {{t .T "live.confirm_finish"}},
+      serving: {{t .T "live.serving"}}, sets: {{t .T "live.sets"}},
+      setWon: {{t .T "live.set_won"}}
+    };
+    const names = { a: {{.PlayerA}}, b: {{.PlayerB}} };
+    const needed = Math.floor(config.bestOf / 2) + 1;
+    const $ = (id) => document.getElementById(id);
+    const copy = (sets) => sets.map((s) => ({ a: s.a, b: s.b }));
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const prefKey = 'umpire:' + config.matchId;
+
+    let prefs = { swapped: false, first: 'a' };
+    try { Object.assign(prefs, JSON.parse(localStorage.getItem(prefKey))); } catch (e) {}
+    const savePrefs = () => { try { localStorage.setItem(prefKey, JSON.stringify(prefs)); } catch (e) {} };
+
+    let status = config.state.status, winner = config.state.winner;
+    let acked = copy(config.state.sets); // score the server has confirmed
+    let sets = copy(acked);              // score on screen
+    let sending = false, retry = null;
+
+    const complete = (s) => Math.max(s.a, s.b) >= config.pointsToWin && Math.abs(s.a - s.b) >= config.pointsMargin;
+    const overshot = (s) => Math.max(s.a, s.b) > config.pointsToWin && Math.abs(s.a - s.b) > config.pointsMargin;
+    const wins = (list, side) => list.filter((s) => complete(s) && s[side] > s[side === 'a' ? 'b' : 'a']).length;
+    const decided = (list) => wins(list, 'a') >= needed || wins(list, 'b') >= needed;
+
+    // The set being played; a fresh 0-0 once the previous one is complete.
+    function current() {
+      const last = sets[sets.length - 1];
+      return last && (!complete(last) || decided(sets)) ? last : { a: 0, b: 0 };
+    }
+
+    const setIndex = () => { const cur = current(); return sets.includes(cur) ? sets.indexOf(cur) : sets.length; };
+
+    // Players change ends after every set, and once more in the deciding set
+    // when one of them reaches 5 (10 in a 21-point game).
+    function swappedNow() {
+      const cur = current(), index = setIndex();
+      const halfway = config.pointsToWin >= 21 ? 10 : 5;
+      const changedMidSet = config.bestOf > 1 && index === config.bestOf - 1 && Math.max(cur.a, cur.b) >= halfway;
+      return prefs.swapped !== ((index % 2 === 1) !== changedMidSet);
+    }
+
+    // One row per player: sets won, then the points of every set.
+    function renderSets(order) {
+      const table = $('sets'), playing = decided(sets) ? -1 : setIndex();
+      const cell = (row, tag, value, cls) => { const c = document.createElement(tag); c.textContent = value; if (cls) c.className = cls; row.appendChild(c); };
+      table.replaceChildren();
+      const head = table.insertRow();
+      cell(head, 'th', '', 'who');
+      cell(head, 'th', text.sets, 'total');
+      for (let i = 0; i < config.bestOf; i++) cell(head, 'th', i + 1, i === playing ? 'now' : '');
+      for (const side of order) {
+        const other = side === 'a' ? 'b' : 'a', row = table.insertRow();
+        cell(row, 'td', names[side], 'who');
+        cell(row, 'td', wins(sets, side), 'total');
+        for (let i = 0; i < config.bestOf; i++) {
+          const s = sets[i];
+          const cls = i === playing ? 'now' : s && complete(s) && s[side] > s[other] ? 'won' : '';
+          cell(row, 'td', s ? s[side] : i === playing ? 0 : '–', cls);
+        }
+      }
+    }
+
+    // Service changes every 2 points, every point from deuce, and the first
+    // server alternates between sets. 21-point games change every 5.
+    function serving() {
+      const cur = current(), index = setIndex();
+      const every = config.pointsToWin >= 21 ? 5 : 2;
+      const deuce = config.pointsToWin - 1;
+      const total = cur.a + cur.b;
+      const turns = cur.a >= deuce && cur.b >= deuce ? (2 * deuce) / every + (total - 2 * deuce) : Math.floor(total / every);
+      const startsA = (prefs.first === 'a') === (index % 2 === 0);
+      return (turns % 2 === 0) === startsA ? 'a' : 'b';
+    }
+
+    function addPoint(side) {
+      keepAwake();
+      if (status === 'finished' || decided(sets)) return;
+      const next = copy(sets);
+      let last = next[next.length - 1];
+      if (!last || complete(last)) next.push(last = { a: 0, b: 0 });
+      last[side]++;
+      // The last point finishes the match and advances the bracket, so ask first.
+      if (decided(next) && !confirm(text.matchPoint.replace('{name}', names[side]))) return;
+      change(next);
+      if (complete(last) && !decided(next)) {
+        $('message').textContent = text.setWon.replace('{n}', next.length).replace('{name}', names[side]).replace('{score}', Math.max(last.a, last.b) + '-' + Math.min(last.a, last.b));
+      }
+    }
+
+    // Takes a point back, reopening the previous set when the current one is empty.
+    function removePoint(side) {
+      const next = copy(sets);
+      const last = next[next.length - 1];
+      if (!last || last[side] === 0) return;
+      last[side]--;
+      if (overshot(last)) { $('message').textContent = text.invalid; return; }
+      if (last.a === 0 && last.b === 0) next.pop();
+      change(next);
+    }
+
+    function change(next) {
+      sets = next;
+      $('message').textContent = '';
+      if (navigator.vibrate) navigator.vibrate(15);
+      render();
+      send();
+    }
+
+    function adopt(state) {
+      acked = copy(state.sets);
+      sets = copy(state.sets);
+      status = state.status;
+      winner = state.winner;
+    }
+
+    async function post(payload) {
+      const res = await fetch('/score/' + config.matchId + '/live', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+      return { code: res.status, body: await res.json().catch(() => ({})) };
+    }
+
+    // One request at a time, always carrying the newest score, so taps made
+    // while offline or mid-request are never lost or applied out of order.
+    async function send() {
+      if (sending || same(sets, acked)) return;
+      clearTimeout(retry);
+      sending = true;
+      setSync('busy', text.saving);
+      const sent = copy(sets);
+      let again = false;
+      try {
+        const { code, body } = await post({ base: acked, sets: sent });
+        if (code === 200) {
+          acked = sent;
+          status = body.status;
+          winner = body.winner;
+          setSync('ok', text.saved);
+          again = true;
+        } else if (code === 409) {
+          adopt(body);
+          $('message').textContent = body.error === 'closed' ? text.closed : text.conflict;
+          setSync('ok', text.saved);
+        } else if (code === 422) {
+          sets = copy(acked);
+          $('message').textContent = text.invalid;
+          setSync('bad', text.invalid);
+        } else {
+          throw new Error('HTTP ' + code);
+        }
+      } catch (e) {
+        setSync('bad', text.offline);
+        retry = setTimeout(send, 3000);
+      } finally {
+        sending = false;
+        render();
+      }
+      if (again) send();
+    }
+
+    async function refresh() {
+      if (sending || !same(sets, acked)) return;
+      try {
+        const { code, body } = await post({});
+        if (code === 200 && !sending && same(sets, acked)) { adopt(body); render(); }
+      } catch (e) {}
+    }
+
+    function setSync(cls, label) { $('sync').className = cls; $('sync').textContent = label; }
+
+    function render() {
+      const cur = current(), server = serving(), over = status === 'finished' || status === 'double_forfeit';
+      for (const side of ['a', 'b']) {
+        const el = $('side' + side.toUpperCase());
+        el.querySelector('.score').textContent = cur[side];
+        el.querySelector('.serve').textContent = server === side ? '● ' + text.serving : '';
+      }
+      const swapped = swappedNow();
+      $('board').classList.toggle('swapped', swapped);
+      renderSets(swapped ? ['b', 'a'] : ['a', 'b']);
+      // Finished only once the server says so, so an unsent last point stays visible.
+      $('done').hidden = !(over && same(sets, acked));
+      if (over) {
+        const name = winner === 'A' ? names.a : winner === 'B' ? names.b : '';
+        $('result').textContent = [name, wins(sets, 'a') + ' - ' + wins(sets, 'b'), sets.map((s) => s.a + '-' + s.b).join(', ')].filter(Boolean).join(' · ');
+      }
+    }
+
+    document.querySelectorAll('[data-point]').forEach((b) => b.addEventListener('click', () => addPoint(b.dataset.point)));
+    document.querySelectorAll('[data-minus]').forEach((b) => b.addEventListener('click', () => removePoint(b.dataset.minus)));
+    $('swap').addEventListener('click', () => { prefs.swapped = !prefs.swapped; savePrefs(); render(); });
+    $('server').addEventListener('click', () => { prefs.first = prefs.first === 'a' ? 'b' : 'a'; savePrefs(); render(); });
+
+    // Keep the phone awake while umpiring.
+    const keepAwake = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {});
+
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(); refresh(); send(); } });
+    window.addEventListener('online', send);
+    window.addEventListener('beforeunload', (e) => { if (!same(sets, acked)) e.preventDefault(); });
+    setInterval(refresh, 15000);
+
+    $('format').textContent = 'Bo' + config.bestOf + ' · ' + config.pointsToWin;
+    setSync('ok', text.saved);
+    render();
+    keepAwake();
+    refresh(); // the page may have been restored from cache with an old score
+  })();
+  </script>
+</body>
+</html>

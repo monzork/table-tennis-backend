@@ -1000,93 +1000,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		}
 	}
 
-	// Broadcast real-time update to all bracket viewers for this event
-	var nameA, nameB string
-	if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
-		for i := range t.Matches {
-			if t.Matches[i].ID == matchID {
-				matched := &t.Matches[i]
-				if len(matched.TeamA) > 0 {
-					p := matched.TeamA[0]
-					if len(matched.TeamA) > 1 {
-						nameA = p.FirstName + " / " + matched.TeamA[1].FirstName
-					} else {
-						nameA = p.FirstName + " " + p.LastName
-					}
-				} else {
-					nameA = "TBD"
-				}
-				if len(matched.TeamB) > 0 {
-					p := matched.TeamB[0]
-					if len(matched.TeamB) > 1 {
-						nameB = p.FirstName + " / " + matched.TeamB[1].FirstName
-					} else {
-						nameB = p.FirstName + " " + p.LastName
-					}
-				} else {
-					nameB = "TBD"
-				}
-				break
-			}
-		}
-	}
-	matchName := nameA + " vs " + nameB
-
-	broadcastData := map[string]string{
-		"tournament":   "score_updated",
-		"tournamentId": body.EventID,
-		"matchId":      matchID,
-	}
-	if updatedMatch != nil && updatedMatch.Status == "finished" {
-		broadcastData["matchStatus"] = "finished"
-		winStr := matchName
-		if updatedMatch.WinnerTeam != nil {
-			if *updatedMatch.WinnerTeam == "A" {
-				winStr = nameA + " defeated " + nameB
-			} else if *updatedMatch.WinnerTeam == "B" {
-				winStr = nameB + " defeated " + nameA
-			}
-		}
-		if m.Status != "finished" {
-			broadcastData["message"] = fmt.Sprintf("Match finished: %s", winStr)
-		}
-	}
-
-	h.broadcastToTournamentOrEvent(c, body.EventID, broadcastData)
-
-	if m.Status != "finished" && updatedMatch != nil && updatedMatch.Status == "finished" {
-		if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
-			if updatedMatch.Stage == "group" {
-				allDone := true
-				hasGroup := false
-				for _, tm := range t.Matches {
-					if tm.Stage == "group" && tm.TeamMatchID == nil {
-						hasGroup = true
-						if tm.Status != "finished" {
-							allDone = false
-							break
-						}
-					}
-				}
-				if hasGroup && allDone {
-					h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{
-						"event": "group_stage_finished",
-					})
-				}
-			}
-		}
-	}
-
-	if m.Status != "finished" && updatedMatch != nil && updatedMatch.Status == "finished" && h.broadcastPushUC != nil {
-		winStr := broadcastData["message"] // "Match finished: nameA defeated nameB"
-		go func() {
-			_ = h.broadcastPushUC.Execute(notification.PushMessage{
-				Title: "Match Finished!",
-				Body:  winStr,
-				URL:   "/events/" + body.EventID + "/tv",
-			})
-		}()
-	}
+	h.publishScoreUpdate(c, body.EventID, matchID, m.Status == "finished", updatedMatch)
 
 	if c.Get("HX-Request") != "" {
 		if updatedMatch != nil && updatedMatch.Status == "finished" {
@@ -1136,6 +1050,98 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		}
 	}
 	return c.SendStatus(fiber.StatusOK)
+}
+
+// publishScoreUpdate tells viewers about a saved score and, when it has just
+// finished the match, announces the result.
+func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string, wasFinished bool, updatedMatch *bun.MatchModel) {
+	// Broadcast real-time update to all bracket viewers for this event
+	var nameA, nameB string
+	if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
+		for i := range t.Matches {
+			if t.Matches[i].ID == matchID {
+				matched := &t.Matches[i]
+				if len(matched.TeamA) > 0 {
+					p := matched.TeamA[0]
+					if len(matched.TeamA) > 1 {
+						nameA = p.FirstName + " / " + matched.TeamA[1].FirstName
+					} else {
+						nameA = p.FirstName + " " + p.LastName
+					}
+				} else {
+					nameA = "TBD"
+				}
+				if len(matched.TeamB) > 0 {
+					p := matched.TeamB[0]
+					if len(matched.TeamB) > 1 {
+						nameB = p.FirstName + " / " + matched.TeamB[1].FirstName
+					} else {
+						nameB = p.FirstName + " " + p.LastName
+					}
+				} else {
+					nameB = "TBD"
+				}
+				break
+			}
+		}
+	}
+	matchName := nameA + " vs " + nameB
+
+	broadcastData := map[string]string{
+		"tournament":   "score_updated",
+		"tournamentId": eventID,
+		"matchId":      matchID,
+	}
+	if updatedMatch != nil && updatedMatch.Status == "finished" {
+		broadcastData["matchStatus"] = "finished"
+		winStr := matchName
+		if updatedMatch.WinnerTeam != nil {
+			if *updatedMatch.WinnerTeam == "A" {
+				winStr = nameA + " defeated " + nameB
+			} else if *updatedMatch.WinnerTeam == "B" {
+				winStr = nameB + " defeated " + nameA
+			}
+		}
+		if !wasFinished {
+			broadcastData["message"] = fmt.Sprintf("Match finished: %s", winStr)
+		}
+	}
+
+	h.broadcastToTournamentOrEvent(c, eventID, broadcastData)
+
+	if !wasFinished && updatedMatch != nil && updatedMatch.Status == "finished" {
+		if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
+			if updatedMatch.Stage == "group" {
+				allDone := true
+				hasGroup := false
+				for _, tm := range t.Matches {
+					if tm.Stage == "group" && tm.TeamMatchID == nil {
+						hasGroup = true
+						if tm.Status != "finished" {
+							allDone = false
+							break
+						}
+					}
+				}
+				if hasGroup && allDone {
+					h.broadcastToTournamentOrEvent(c, eventID, map[string]string{
+						"event": "group_stage_finished",
+					})
+				}
+			}
+		}
+	}
+
+	if !wasFinished && updatedMatch != nil && updatedMatch.Status == "finished" && h.broadcastPushUC != nil {
+		winStr := broadcastData["message"] // "Match finished: nameA defeated nameB"
+		go func() {
+			_ = h.broadcastPushUC.Execute(notification.PushMessage{
+				Title: "Match Finished!",
+				Body:  winStr,
+				URL:   "/events/" + eventID + "/tv",
+			})
+		}()
+	}
 }
 
 // renderTeamMatchForm re-renders the team match score form into the modal without a page reload.

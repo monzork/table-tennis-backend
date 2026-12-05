@@ -161,7 +161,7 @@
       hx-on::ws-before-message="
         try { 
             const data = JSON.parse(event.detail.message); 
-            if(data.event === 'score_updated') { htmx.trigger('body', 'reload-tv'); } 
+            if(data.tournament === 'score_updated') { htmx.trigger('body', 'reload-tv'); } 
             if(data.event === 'start_match' && typeof announceMatch === 'function') { announceMatch(data.p1, data.p2, data.tableNumber, data.stage, data.division); }
             if(data.event === 'group_stage_finished' && typeof announceGroupFinished === 'function') { announceGroupFinished(); }
         } catch(e) {}
@@ -169,7 +169,7 @@
 
     <div class="min-h-screen lg:h-screen flex flex-col gap-6"
          hx-get="/events/{{.Event.ID}}/tv"
-         hx-trigger="reload-tv, every 30s"
+         hx-trigger="reload-tv from:body, every 30s"
          hx-select="#tv-content"
          hx-target="#tv-content"
          hx-swap="outerHTML">
@@ -262,6 +262,7 @@
                                                     {{end}}
                                                 </div>
                                                 <span class="text-blue-400 font-black text-2xl sm:text-3xl sm:mt-1">{{.ScoreA}}</span>
+                                                {{with .LiveSet}}<span class="font-black text-3xl sm:text-5xl tabular-nums ml-3 sm:ml-0">{{.ScoreA}}</span>{{end}}
                                             </div>
                                             
                                             <!-- Desktop VS -->
@@ -279,6 +280,7 @@
                                                     {{end}}
                                                 </div>
                                                 <span class="text-blue-400 font-black text-2xl sm:text-3xl sm:mt-1 sm:order-2">{{.ScoreB}}</span>
+                                                {{with .LiveSet}}<span class="font-black text-3xl sm:text-5xl tabular-nums ml-3 sm:ml-0 sm:order-3">{{.ScoreB}}</span>{{end}}
                                             </div>
                                         </div>
                                     </div>

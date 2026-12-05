@@ -78,6 +78,12 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	app.Get("/score/t/:tournamentId/table/:tableNumber", c.MatchHandler.ShowTableScorePage)
 	app.Get("/score/e/:eventId/table/:tableNumber", c.MatchHandler.ShowTableScorePage)
 
+	// Umpire's point-by-point scoreboard
+	app.Get("/score/:matchId/live", c.MatchHandler.ShowLiveScorePage)
+	app.Get("/score/t/:tournamentId/table/:tableNumber/live", c.MatchHandler.ShowTableLiveScorePage)
+	app.Get("/score/e/:eventId/table/:tableNumber/live", c.MatchHandler.ShowTableLiveScorePage)
+	app.Post("/score/:matchId/live", c.MatchHandler.UpdateLiveScore)
+
 	// QR Code generation endpoint
 	app.Get("/qr", c.QRHandler.Generate)
 

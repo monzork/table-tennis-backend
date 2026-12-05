@@ -116,6 +116,7 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 			TableNumber:       m.TableNumber,
 			ScoreA:            m.ScoreA(),
 			ScoreB:            m.ScoreB(),
+			LiveSet:           m.LiveSet(),
 			Pin:               m.Pin,
 			RoundNumber:       m.RoundNumber,
 			Category:          t.EventCategory,

@@ -1,6 +1,10 @@
 package event
 
-import "time"
+import (
+	"time"
+
+	tournamentDomain "table-tennis-backend/internal/domain/event"
+)
 
 type BoardCard struct {
 	MatchID            string
@@ -53,6 +57,7 @@ type BoardCard struct {
 	// SubMatches lists the individual rubbers (Match 1, Match 2, ...) of a
 	// team match card. Empty for non-team matches.
 	SubMatches []SubMatchCard
+	LiveSet    *tournamentDomain.MatchSet // points of the set being played, nil unless in progress
 }
 
 // SubMatchCard is one rubber inside a team match card.

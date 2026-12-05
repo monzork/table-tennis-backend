@@ -237,7 +237,7 @@
                       {{end}}
                   {{else if eq .Status "in_progress"}}
                       <span class="px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase tracking-wider border border-blue-500/20">{{t $.T "status.in_progress"}}</span>
-                      <span class="text-sm font-black text-white bg-white/5 px-2 py-0.5 rounded border border-white/10 mt-0.5">{{.ScoreA}} - {{.ScoreB}}</span>
+                      <span class="text-sm font-black text-white bg-white/5 px-2 py-0.5 rounded border border-white/10 mt-0.5">{{.ScoreA}} - {{.ScoreB}}{{with .LiveSet}} <span class="text-blue-400">({{.ScoreA}}-{{.ScoreB}})</span>{{end}}</span>
                   {{else}}
                       <span class="px-2.5 py-1 rounded bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-wider border border-white/10">{{t $.T "status.scheduled"}}</span>
                       {{if gt .QueuePosition 0}}
@@ -296,7 +296,7 @@
                   
                   <div class="shrink-0 flex items-center justify-center">
                     {{if or (eq .Status "in_progress") (eq .Status "finished")}}
-                      <span class="text-sm font-black text-white bg-black/40 px-3 py-1 rounded-lg border border-white/10">{{.ScoreA}} - {{.ScoreB}}</span>
+                      <span class="text-sm font-black text-white bg-black/40 px-3 py-1 rounded-lg border border-white/10">{{.ScoreA}} - {{.ScoreB}}{{with .LiveSet}} <span class="text-blue-400">({{.ScoreA}}-{{.ScoreB}})</span>{{end}}</span>
                     {{else}}
                       <span class="text-[9px] font-black italic text-gray-500 bg-black/40 px-2.5 py-1 rounded-full">VS</span>
                     {{end}}

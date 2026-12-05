@@ -225,9 +225,9 @@ function printAllTableQRs() {
         
         let scoreUrl;
         if (eventId && eventId !== "" && eventId !== "null" && eventId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber;
+            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber + '/live';
         } else if (tournamentId && tournamentId !== "" && tournamentId !== "null" && tournamentId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber;
+            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber + '/live';
         } else {
             return;
         }
@@ -481,14 +481,14 @@ function showQRCodeModal(matchId, matchup, tableNumber, tournamentId, eventId) {
     let scoreUrl;
     if (tableNumber && tableNumber !== "" && tableNumber !== "null" && tableNumber !== "undefined") {
         if (eventId && eventId !== "" && eventId !== "null" && eventId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber;
+            scoreUrl = window.location.origin + '/score/e/' + eventId + '/table/' + tableNumber + '/live';
         } else if (tournamentId && tournamentId !== "" && tournamentId !== "null" && tournamentId !== "undefined") {
-            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber;
+            scoreUrl = window.location.origin + '/score/t/' + tournamentId + '/table/' + tableNumber + '/live';
         } else {
-            scoreUrl = window.location.origin + '/score/' + matchId;
+            scoreUrl = window.location.origin + '/score/' + matchId + '/live';
         }
     } else {
-        scoreUrl = window.location.origin + '/score/' + matchId;
+        scoreUrl = window.location.origin + '/score/' + matchId + '/live';
     }
     
     matchupEl.textContent = matchup + (tableNumber ? ' (Table ' + tableNumber + ')' : '');
