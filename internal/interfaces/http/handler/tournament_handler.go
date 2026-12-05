@@ -615,6 +615,7 @@ func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
 
 	tables := buildEventTables(e, inProgress)
 	return c.Render("admin/partials/tournament-board-columns", merge(tMap(lang), fiber.Map{
+		"Tournament": e,
 		"Scheduled":  scheduled,
 		"InProgress": inProgress,
 		"Finished":   finished,
