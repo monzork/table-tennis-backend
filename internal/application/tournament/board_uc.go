@@ -392,5 +392,6 @@ func (uc *GetBoardDataUseCase) Execute(ctx context.Context, idStr string) (*even
 		globalScheduled[i].QueuePosition = i + 1
 	}
 
+	event.SortByTable(inProgress)
 	return e, divs, globalScheduled, inProgress, finished, nil
 }

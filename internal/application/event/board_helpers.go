@@ -421,6 +421,7 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 		}
 	}
 
+	SortByTable(inProgress)
 	return
 }
 

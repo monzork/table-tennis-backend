@@ -220,7 +220,7 @@
                     <div class="flex-1 lg:overflow-hidden relative">
                         <div class="lg:absolute lg:inset-0 lg:overflow-y-auto pr-2 space-y-4 auto-scroll-container">
                             {{$inProgress := 0}}
-                            {{range .Event.Matches}}
+                            {{range .Event.MatchesInProgress}}
                                 {{if eq .Status "in_progress"}}
                                     {{$inProgress = 1}}
                                     <div class="bg-black/50 border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between shadow-lg gap-4 sm:gap-0">
