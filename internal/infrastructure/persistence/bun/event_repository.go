@@ -1805,10 +1805,14 @@ func (r *EventRepository) AddParticipant(ctx context.Context, tournamentID strin
 	if err != nil {
 		return err
 	}
+	pinCode, err := r.generateUniqueParticipantPIN(ctx, tID)
+	if err != nil {
+		return err
+	}
 	model := &EventParticipantModel{
 		EventID:          tID,
 		PlayerID:         pID,
-		Pin:              r.generateUniqueParticipantPIN(ctx, tID),
+		Pin:              pinCode,
 		EloBeforeSingles: &singlesElo,
 		EloBeforeDoubles: &doublesElo,
 	}
@@ -2005,7 +2009,9 @@ func (r *EventRepository) RemoveParticipant(ctx context.Context, tournamentID st
 	})
 }
 
-func (r *EventRepository) generateUniqueParticipantPIN(ctx context.Context, tournamentID uuid.UUID) string {
+// generateUniqueParticipantPIN draws PINs until one is free in the event. A
+// failed lookup is returned: retrying it forever would pin a CPU core.
+func (r *EventRepository) generateUniqueParticipantPIN(ctx context.Context, tournamentID uuid.UUID) (string, error) {
 	for {
 		var b [4]byte
 		_, _ = cryptorand.Read(b[:])
@@ -2015,8 +2021,11 @@ func (r *EventRepository) generateUniqueParticipantPIN(ctx context.Context, tour
 			Model((*EventParticipantModel)(nil)).
 			Where("event_id = ? AND pin = ?", tournamentID, pin).
 			Count(ctx)
-		if err == nil && count == 0 {
-			return pin
+		if err != nil {
+			return "", fmt.Errorf("check participant PIN: %w", err)
+		}
+		if count == 0 {
+			return pin, nil
 		}
 	}
 }
