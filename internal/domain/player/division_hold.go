@@ -1,5 +1,7 @@
 package player
 
+import "strings"
+
 // A player who moved up a division is not sent back down by the first bad
 // result. None of this touches a rating: it only decides which division a
 // player belongs to.
@@ -13,10 +15,16 @@ func (p *Player) HeldDivisionFloor() int16 {
 	return 0
 }
 
+// UsesOpenRating reports whether events of this age category are played for the
+// Open rating: everything but the youth ("u..") brackets.
+func UsesOpenRating(ageCategory string) bool {
+	return !strings.HasPrefix(ageCategory, "u")
+}
+
 // EntryDivisionFloor is the hold an event entry is made with; youth events have
 // none.
 func (p *Player) EntryDivisionFloor(ageCategory string) int16 {
-	if ageCategory != "" && ageCategory != "open" {
+	if !UsesOpenRating(ageCategory) {
 		return 0
 	}
 	return p.HeldDivisionFloor()
@@ -39,7 +47,7 @@ func (p *Player) DivisionElo() int16 {
 // DivisionEloFor is EloFor for choosing a division: holds apply to open
 // singles only.
 func (p *Player) DivisionEloFor(ageCategory, rankType string) int16 {
-	if rankType != "doubles" && (ageCategory == "" || ageCategory == "open") {
+	if rankType != "doubles" && UsesOpenRating(ageCategory) {
 		return p.DivisionElo()
 	}
 	return p.EloFor(ageCategory, rankType)

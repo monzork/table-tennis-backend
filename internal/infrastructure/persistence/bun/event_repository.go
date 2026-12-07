@@ -1850,6 +1850,12 @@ func (r *EventRepository) GetPreviousEloSnapshots(ctx context.Context, rankType 
 		beforeCol, afterCol = "elo_before_doubles", "elo_after_doubles"
 	}
 
+	// The Open board also moves with the adult age-group events.
+	ageCond, ageArg := "e.age_category = ?", ageCategory
+	if ageCategory == "open" {
+		ageCond, ageArg = "e.age_category NOT LIKE ?", "u%"
+	}
+
 	type latestEventRow struct {
 		EventID      uuid.UUID     `bun:"event_id"`
 		TournamentID uuid.NullUUID `bun:"tournament_id"`
@@ -1862,7 +1868,7 @@ func (r *EventRepository) GetPreviousEloSnapshots(ctx context.Context, rankType 
 		ColumnExpr("e.tournament_id AS tournament_id").
 		Where(fmt.Sprintf("ep.%s IS NOT NULL", beforeCol)).
 		Where(fmt.Sprintf("ep.%s IS NOT NULL", afterCol)).
-		Where("e.age_category = ?", ageCategory).
+		Where(ageCond, ageArg).
 		OrderExpr("e.start_date DESC").
 		Limit(1).
 		Scan(ctx, &latest)
@@ -1886,7 +1892,7 @@ func (r *EventRepository) GetPreviousEloSnapshots(ctx context.Context, rankType 
 		ColumnExpr(fmt.Sprintf("ep.%s AS elo", beforeCol)).
 		Where(fmt.Sprintf("ep.%s IS NOT NULL", beforeCol)).
 		Where(fmt.Sprintf("ep.%s IS NOT NULL", afterCol)).
-		Where("e.age_category = ?", ageCategory)
+		Where(ageCond, ageArg)
 	if latest.TournamentID.Valid {
 		q = q.Where("e.tournament_id = ?", latest.TournamentID.UUID)
 	} else {

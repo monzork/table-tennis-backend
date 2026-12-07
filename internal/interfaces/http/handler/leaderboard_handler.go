@@ -182,7 +182,7 @@ func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title 
 	}
 	ageCategory := c.Query("age", "open")
 	validAgeCategory := false
-	for _, ac := range eventDomain.OrderedAgeCategories {
+	for _, ac := range eventDomain.RankedAgeCategories {
 		if ageCategory == ac {
 			validAgeCategory = true
 			break
@@ -254,7 +254,7 @@ func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title 
 		"View":          view,
 		"ShowInactive":  showInactive,
 		"AgeCategory":   ageCategory,
-		"AgeCategories": eventDomain.OrderedAgeCategories,
+		"AgeCategories": eventDomain.RankedAgeCategories,
 		"Gender":        genderFilter,
 		"IsDivisional":  result.IsDivisional,
 		"Divisions":     divisions,

@@ -12,7 +12,6 @@ import (
 )
 
 var (
-	ErrNoYouthCategory  = errors.New("player is too old for the youth categories")
 	ErrSuspectBirthdate = errors.New("player's birthdate looks wrong, fix it first")
 	ErrNoMatchingEvent  = errors.New("this tournament has no open singles event for the player's category and sex")
 	ErrAlreadyEnrolled  = errors.New("player is already in that event")
@@ -22,15 +21,13 @@ var (
 // would otherwise land in U11).
 const youngestPlausibleAge = 4
 
-// youthCategory returns p's own youth bracket for the season, or why p has none.
+// youthCategory returns p's own age category for the season. "Youth" in this
+// file means any age-limited category, adult groups included.
 func youthCategory(p *playerDomain.Player, season int) (string, error) {
 	if season-p.Birthdate.Year() < youngestPlausibleAge {
 		return "", ErrSuspectBirthdate
 	}
-	if c := subEventDomain.OwnAgeCategory(p, season); c != "" {
-		return c, nil
-	}
-	return "", ErrNoYouthCategory
+	return subEventDomain.OwnAgeCategory(p, season), nil
 }
 
 // YouthCandidate is a player who can be auto-enrolled, with their bracket.

@@ -123,6 +123,24 @@ func TestTournamentCreateYouthBoxes(t *testing.T) {
 	if got := strings.Join(create("YouthAndOpen", "autoSinglesMen=on&youthCategories[]=u13"), " "); got != "men:open men:u13 women:u13" {
 		t.Errorf("with open: %s", got)
 	}
+
+	// The event list can be filtered by the ages the tournament runs.
+	var id string
+	if err := db.NewSelect().TableExpr("tournaments").Column("id").Where("name = ?", "YouthAndOpen").Scan(context.Background(), &id); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/admin/tournaments/"+id, nil)
+	req.AddCookie(loginResp.Cookies()[0])
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := io.ReadAll(resp.Body)
+	for _, want := range []string{`id="event-age"`, `<option value="open">`, `<option value="u13">U-13</option>`, `data-event-age="u13"`} {
+		if !strings.Contains(string(page), want) {
+			t.Errorf("event age filter: missing %s", want)
+		}
+	}
 }
 
 // Adding a batch draws the groups once, keeping department mates apart.

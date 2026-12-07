@@ -179,6 +179,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	deleteEventUC := tournament.NewDeleteEventUseCase(eventRepo)
 	getBoardUC := tournament.NewGetBoardDataUseCase(eventRepo, divisionRepo)
 	eventHandler := handler.NewTournamentHandler(createEventUC, updateEventUC, getEventByIDUC, getAllEventsUC, deleteEventUC, divisionUC, leaderboardUC, exportEventPdfUC, getBoardUC)
+	eventHandler.WithEditEvents(tournament.NewEditTournamentEventsUseCase(eventRepo, tournamentRepo, matchRepo))
 	eventHandler.WithAutoEnroll(event.NewAutoEnrollUseCase(eventRepo, playerRepo, event.NewEnrollPlayerUseCase(tournamentRepo, playerRepo, nil)).WithGroupDraw(regenerateSeedsUC))
 	GetMatchesUC := match.NewGetMatchesUseCase(matchRepo)
 

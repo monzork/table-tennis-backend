@@ -6,6 +6,7 @@ import (
 	"html"
 	"log/slog"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ import (
 )
 
 type TournamentHandler struct {
+	editEvents    *tournament.EditTournamentEventsUseCase
 	createUC      *tournament.CreateEventUseCase
 	updateUC      *tournament.UpdateEventUseCase
 	getByID       *tournament.GetEventByIDUseCase
@@ -69,8 +71,6 @@ func (h *TournamentHandler) AutoEnroll(c *fiber.Ctx) error {
 		switch {
 		case r.Err == nil:
 			key, added = "admin.auto_enroll.done", added+1
-		case errors.Is(r.Err, event.ErrNoYouthCategory):
-			key = "admin.auto_enroll.too_old"
 		case errors.Is(r.Err, event.ErrSuspectBirthdate):
 			key = "admin.auto_enroll.bad_birthdate"
 		case errors.Is(r.Err, event.ErrNoMatchingEvent):
@@ -324,16 +324,24 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 	}
 
 	var youth []event.YouthCandidate
-	var youthCategories []string
+	var youthCategories, eventAges []string
 	t, okT := res.tournament.(*eventDomain.Tournament)
 	players, okP := res.players.([]*playerDomain.Player)
 	if okT && okP {
 		youthCategories, youth = event.YouthCandidates(t, players)
 	}
+	if okT {
+		for _, age := range domainEvent.OrderedAgeCategories {
+			if slices.ContainsFunc(t.Events, func(e *domainEvent.Event) bool { return e.AgeCategory == age }) {
+				eventAges = append(eventAges, age)
+			}
+		}
+	}
 
 	return c.Render("admin/tournament-detail", merge(tMap(lang), fiber.Map{
 		"Youth":           youth,
 		"YouthCategories": youthCategories,
+		"EventAges":       eventAges,
 		"Tournament":      res.tournament,
 		"Divisions":       res.divisions,
 		"Players":         res.players,
@@ -753,6 +761,54 @@ func buildDivPriorities(divs []*divisionDomain.Division, t *eventDomain.Tourname
 	return divPriorities
 }
 
+// WithEditEvents lets the edit form change ranking and events too.
+func (h *TournamentHandler) WithEditEvents(uc *tournament.EditTournamentEventsUseCase) *TournamentHandler {
+	h.editEvents = uc
+	return h
+}
+
+// editFormData is what the edit form shows about ranking and events.
+func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain.Division) fiber.Map {
+	selected := map[string]bool{}
+	for _, id := range t.DivisionIDs {
+		selected[id] = true
+	}
+	// Retired divisions stay listed while the tournament still uses them.
+	gendered := map[string]bool{}
+	for _, d := range divisionDomain.OnlyGendered(divs) {
+		gendered[d.ID] = true
+	}
+	var choices []*divisionDomain.Division
+	for _, d := range divs {
+		if gendered[d.ID] || selected[d.ID] {
+			choices = append(choices, d)
+		}
+	}
+	existing := map[string]bool{}
+	for _, e := range t.Events {
+		if e.AgeCategory == "" || e.AgeCategory == "open" {
+			existing[e.Type+":"+e.EventCategory] = true
+		}
+	}
+	type category struct{ Key, Label string }
+	var missing []category
+	for _, c := range tournament.EventCategories {
+		if !existing[c.Type+":"+c.Category] {
+			kind := c.Key[len(c.Type):]
+			missing = append(missing, category{c.Key, i18n.T(lang, "admin.tournaments."+c.Type) + " " + i18n.T(lang, "admin.tournaments."+strings.ToLower(kind))})
+		}
+	}
+	return merge(tMap(lang), fiber.Map{
+		"Tournament":    t,
+		"DivPriorities": buildDivPriorities(divs, t),
+		"Divisions":     choices,
+		"Selected":      selected,
+		"Youth":         tournament.YouthAges(t),
+		"YouthAges":     domainEvent.OrderedAgeCategories[1:],
+		"Missing":       missing,
+	})
+}
+
 func (h *TournamentHandler) ShowEditForm(c *fiber.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
@@ -761,12 +817,8 @@ func (h *TournamentHandler) ShowEditForm(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 	divs, _ := h.divisionUC.GetAll(c.Context())
-	divPriorities := buildDivPriorities(divs, e)
 
-	return c.Render("admin/partials/tournament-edit-form", merge(tMap(lang), fiber.Map{
-		"Tournament":    e,
-		"DivPriorities": divPriorities,
-	}))
+	return c.Render("admin/partials/tournament-edit-form", editFormData(lang, e, divs))
 }
 
 func (h *TournamentHandler) Update(c *fiber.Ctx) error {
@@ -804,6 +856,42 @@ func (h *TournamentHandler) Update(c *fiber.Ctx) error {
 		}
 	})
 
+	// The marker keeps callers that send only the basic fields from having
+	// their ranking and events read as unticked.
+	editsEvents := h.editEvents != nil && c.FormValue("editEvents") != ""
+	if editsEvents {
+		many := func(key string) (out []string) {
+			for _, v := range c.Request().PostArgs().PeekMulti(key) {
+				out = append(out, string(v))
+			}
+			return out
+		}
+		cmd := tournament.EditEventsCommand{
+			TournamentID: id, Name: name, StartDate: startDate, EndDate: endDate, NumTables: numTables,
+			SkipElo: c.FormValue("skipElo") != "", Youth: many("youthCategories[]"), Add: many("addCategories[]"),
+		}
+		for _, d := range many("divisionIds[]") {
+			if d != "none" {
+				cmd.DivisionIDs = append(cmd.DivisionIDs, d)
+			}
+		}
+		for _, eventID := range many("eventIds[]") {
+			passCount, _ := strconv.Atoi(c.FormValue("passCount_" + eventID))
+			cmd.Changes = append(cmd.Changes, tournament.EventChange{
+				ID: eventID, Format: c.FormValue("format_" + eventID), GroupPassCount: passCount,
+				Remove: c.FormValue("remove_"+eventID) != "",
+			})
+		}
+		if err := h.editEvents.Execute(c.Context(), cmd); err != nil {
+			for _, known := range []error{tournament.ErrEventNotEmpty, tournament.ErrEventHasPlay, tournament.ErrRankingHasPlay, tournament.ErrInvalidDivision} {
+				if errors.Is(err, known) {
+					return fiber.NewError(fiber.StatusBadRequest, err.Error())
+				}
+			}
+			return ErrorHandler(err)
+		}
+	}
+
 	e, err := h.updateUC.Execute(c.Context(), id, name, startDate, endDate, numTables, tablePriorities, federationEndorsed, includeIDPhotosInReport)
 	if err != nil {
 		return ErrorHandler(err)
@@ -812,12 +900,12 @@ func (h *TournamentHandler) Update(c *fiber.Ctx) error {
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Trigger", "tournament-updated")
 		divs, _ := h.divisionUC.GetAll(c.Context())
-		divPriorities := buildDivPriorities(divs, e)
+		if editsEvents {
+			c.Set("HX-Refresh", "true")
+		}
 
-		return c.Render("admin/partials/tournament-edit-form", merge(tMap(lang), fiber.Map{
-			"Tournament":    e,
-			"DivPriorities": divPriorities,
-			"Success":       true,
+		return c.Render("admin/partials/tournament-edit-form", merge(editFormData(lang, e, divs), fiber.Map{
+			"Success": true,
 		}))
 	}
 	return c.Redirect("/admin/tournaments/" + id)

@@ -12,7 +12,7 @@ import (
 )
 
 func TestOwnAgeCategory(t *testing.T) {
-	for birth, want := range map[int]string{2018: "u11", 2016: "u11", 2015: "u13", 2014: "u13", 2013: "u15", 2012: "u15", 2011: "u17", 2010: "u17", 2009: ""} {
+	for birth, want := range map[int]string{2018: "u11", 2016: "u11", 2015: "u13", 2014: "u13", 2013: "u15", 2012: "u15", 2011: "u17", 2010: "u17", 2009: "17-25"} {
 		p := &playerDomain.Player{Birthdate: time.Date(birth, 12, 31, 0, 0, 0, 0, time.UTC)}
 		if got := subEventDomain.OwnAgeCategory(p, 2026); got != want {
 			t.Errorf("born %d: got %q want %q", birth, got, want)
@@ -52,7 +52,7 @@ func TestAutoEnrollUseCase(t *testing.T) {
 	}
 	// A repeated ID is entered once.
 	res, err := uc.Execute(ctx, "t", []string{"girl", "girl", "adult"})
-	if err != nil || len(res) != 3 || res[0].Err != nil || res[0].Event.ID != "g13" || !errors.Is(res[1].Err, ErrAlreadyEnrolled) || !errors.Is(res[2].Err, ErrNoYouthCategory) {
+	if err != nil || len(res) != 3 || res[0].Err != nil || res[0].Event.ID != "g13" || !errors.Is(res[1].Err, ErrAlreadyEnrolled) || !errors.Is(res[2].Err, ErrNoMatchingEvent) {
 		t.Fatalf("batch: %+v %v", res, err)
 	}
 	for id, want := range map[string]error{"boy": ErrNoMatchingEvent, "ph": ErrSuspectBirthdate} {

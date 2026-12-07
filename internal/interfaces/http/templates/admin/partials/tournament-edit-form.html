@@ -9,7 +9,10 @@
   <form hx-put="/tournaments/{{.Tournament.ID}}"
         hx-target="#tournament-edit-form"
         hx-swap="outerHTML"
+        hx-disinherit="hx-target hx-swap"
+        hx-on::response-error="showToast(event.detail.xhr.responseText, 'error')"
         class="space-y-4">
+    <input type="hidden" name="editEvents" value="1">
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="sm:col-span-2">
@@ -47,6 +50,57 @@
                class="accent-white h-4 w-4 bg-black/30 border border-white/10 rounded cursor-pointer">
         <label for="includeIDPhotosInReport" class="text-[10px] font-bold uppercase tracking-widest text-gray-400 cursor-pointer">{{t .T "admin.tournament_edit_form.include_id_photos_label"}}</label>
       </div>
+
+      <div class="sm:col-span-2 space-y-2">
+        <label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="skipElo" value="on" {{if .Tournament.SkipElo}}checked{{end}} class="accent-white h-4 w-4 cursor-pointer"
+               onchange="this.closest('form').querySelector('[data-divisions]').hidden = this.checked">{{t .T "admin.tournaments.skip_elo_label"}}</label>
+        <div data-divisions {{if .Tournament.SkipElo}}hidden{{end}}>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.division_select.label"}}</label>
+          <select name="divisionIds[]" multiple class="w-full h-24 bg-black/30 border border-white/10 rounded-xl p-2 text-xs text-white">
+            {{range .Divisions}}<option value="{{.ID}}" {{if index $.Selected .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+        </div>
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournaments.youth_label"}}</label>
+        <div class="flex flex-wrap gap-4">
+          {{range .YouthAges}}<label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="youthCategories[]" value="{{.}}" {{if index $.Youth .}}checked{{end}} class="accent-white h-4 w-4 cursor-pointer"><span class="uppercase">{{.}}</span></label>{{end}}
+        </div>
+      </div>
+
+      {{if .Tournament.Events}}
+      <div class="sm:col-span-2">
+        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.events_label"}}</label>
+        <div class="space-y-3">
+          {{range .Tournament.Events}}
+          <div class="space-y-1">
+            <input type="hidden" name="eventIds[]" value="{{.ID}}">
+            <a href="/admin/events/{{.ID}}" class="block text-xs text-white/70 hover:text-white underline">{{.Name}}</a>
+            <div class="flex flex-wrap items-center gap-2">
+              <select name="format_{{.ID}}" class="bg-black/30 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none">
+                <option value="groups_elimination" {{if eq .Format "groups_elimination"}}selected{{end}}>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
+                <option value="elimination" {{if eq .Format "elimination"}}selected{{end}}>{{t $.T "admin.tournaments.fmt_elimination"}}</option>
+                <option value="round_robin" {{if eq .Format "round_robin"}}selected{{end}}>{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
+                {{if and (ne .Format "groups_elimination") (ne .Format "elimination") (ne .Format "round_robin")}}<option value="{{.Format}}" selected>{{.Format}}</option>{{end}}
+              </select>
+              <label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer">{{t $.T "admin.tournaments.pass_count_label"}} <input type="number" name="passCount_{{.ID}}" value="{{.GroupPassCount}}" min="0" class="bg-black/30 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none" style="width:4rem"></label>
+              {{if and (not .Participants) (not .Teams) (not .Matches)}}<label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="remove_{{.ID}}" value="on" class="accent-white h-4 w-4 cursor-pointer">{{t $.T "admin.tournament_edit_form.remove_event"}}</label>{{end}}
+            </div>
+          </div>
+          {{end}}
+        </div>
+      </div>
+      {{end}}
+
+      {{if .Missing}}
+      <div class="sm:col-span-2">
+        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.add_categories"}}</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {{range .Missing}}<label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="addCategories[]" value="{{.Key}}" class="accent-white h-4 w-4 cursor-pointer">{{.Label}}</label>{{end}}
+        </div>
+      </div>
+      {{end}}
 
       <div class="sm:col-span-2">
         <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.priorities_label"}}</label>

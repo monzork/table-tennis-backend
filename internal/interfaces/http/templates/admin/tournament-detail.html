@@ -59,7 +59,7 @@
                 <input type="search" id="youth-search" oninput="filterYouth()" onkeydown="if (event.key === 'Enter') event.preventDefault()" placeholder="{{t .T "admin.auto_enroll.search"}}" aria-label="{{t .T "admin.auto_enroll.search"}}" autocomplete="off" class="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
                 <select id="youth-age" onchange="filterYouth()" aria-label="{{t .T "admin.auto_enroll.all_ages"}}" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
                     <option value="">{{t .T "admin.auto_enroll.all_ages"}}</option>
-                    {{range .YouthCategories}}<option value="{{.}}" class="uppercase">{{if eq . "u11"}}U-11{{else if eq . "u13"}}U-13{{else if eq . "u15"}}U-15{{else}}U-17{{end}}</option>{{end}}
+                    {{range .YouthCategories}}<option value="{{.}}" class="uppercase">{{t $.T (printf "rankings.age_%s" .)}}</option>{{end}}
                 </select>
             </div>
             <label class="flex items-center gap-3 px-3 text-xs font-bold uppercase tracking-widest text-gray-400 cursor-pointer">
@@ -133,10 +133,16 @@
          which would swap this block instead of opening their page. -->
     <div id="tournament-events" class="space-y-4" hx-get="/admin/tournaments/{{.Tournament.ID}}" hx-trigger="youth-enrolled from:body" hx-select="#tournament-events" hx-select-oob="#youth-list" hx-target="this" hx-swap="outerHTML" hx-disinherit="hx-select hx-select-oob hx-target hx-swap">
         <h2 class="text-2xl font-extrabold uppercase tracking-tight">{{t .T "admin.tournament_detail.brackets_title"}} <span class="text-gray-500">({{len .Tournament.Events}})</span></h2>
-        
+        {{if gt (len .EventAges) 1}}
+        <!-- hx-preserve keeps the picked age when the list is re-fetched -->
+        <select id="event-age" hx-preserve="true" onchange="filterEvents()" aria-label="{{t .T "admin.auto_enroll.all_ages"}}" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
+            <option value="">{{t .T "admin.auto_enroll.all_ages"}}</option>
+            {{range .EventAges}}<option value="{{.}}">{{t $.T (printf "rankings.age_%s" .)}}</option>{{end}}
+        </select>
+        {{end}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             {{range .Tournament.Events}}
-            <div class="glass p-6 rounded-2xl border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between group">
+            <div data-event-age="{{.AgeCategory}}" class="glass p-6 rounded-2xl border border-white/10 hover:border-white/20 transition-all flex flex-col justify-between group">
                 <div>
                     <div class="flex justify-between items-start">
                         <h3 class="font-extrabold uppercase text-lg text-white tracking-wide group-hover:text-white transition-colors">{{.Name}}</h3>
@@ -180,7 +186,7 @@
 
 {{/* ── Edit Tournament Modal ── */}}
 <div id="edit-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[200]">
-  <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-lg w-full mx-4 shadow-2xl relative">
+  <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-2xl w-full mx-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
     <button onclick="document.getElementById('edit-tournament-modal').classList.add('hidden')"
             class="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -285,8 +291,16 @@ function countYouth() {
   document.getElementById('youth-submit').disabled = n === 0;
 }
 
-// The refreshed player list arrives unfiltered: re-apply the search.
+function filterEvents() {
+  const age = document.getElementById('event-age')?.value;
+  for (const card of document.querySelectorAll('[data-event-age]')) {
+    card.style.display = !age || card.dataset.eventAge === age ? '' : 'none';
+  }
+}
+
+// Refreshed lists arrive unfiltered: re-apply the filters.
 document.body.addEventListener('htmx:afterSettle', () => {
+  filterEvents();
   const all = document.getElementById('youth-all');
   if (!all) return;
   all.checked = false;
