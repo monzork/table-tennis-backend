@@ -562,8 +562,8 @@ func TestGetDivisionPlaces(t *testing.T) {
 	if first == "" || second == "" {
 		t.Errorf("expected non-empty 1st and 2nd places, got first=%q, second=%q", first, second)
 	}
-	if third == "" {
-		t.Errorf("expected non-empty 3rd place, got %q", third)
+	if len(third) != 1 {
+		t.Errorf("expected one 3rd place, got %q", third)
 	}
 }
 
@@ -596,7 +596,7 @@ func TestGetDivisionPlaces_BlankDivisionIDStillResolves(t *testing.T) {
 	if second != "Runner Up" {
 		t.Errorf("expected second to be Runner Up despite blank DivisionID, got %q", second)
 	}
-	if third != "Semi Finalist" {
+	if len(third) != 1 || third[0] != "Semi Finalist" {
 		t.Errorf("expected third to be Semi Finalist despite blank DivisionID, got %q", third)
 	}
 }
@@ -604,7 +604,7 @@ func TestGetDivisionPlaces_BlankDivisionIDStillResolves(t *testing.T) {
 func TestGetDivisionPlaces_NotFinished(t *testing.T) {
 	ev := &event.Event{Status: "in_progress"}
 	first, second, third := pdf.GetDivisionPlaces(ev, nil)
-	if first != "" || second != "" || third != "" {
+	if first != "" || second != "" || len(third) != 0 {
 		t.Errorf("expected empty places for unfinished event, got %q/%q/%q", first, second, third)
 	}
 }
@@ -654,8 +654,8 @@ func TestGetDivisionPlaces_WinnerBBranch(t *testing.T) {
 	if second != "Runner Up" {
 		t.Errorf("expected second to be Runner Up, got %q", second)
 	}
-	if third == "" {
-		t.Errorf("expected non-empty third place, got %q", third)
+	if len(third) != 2 || third[0] != "Semi Finalist" || third[1] != "Other Semi" {
+		t.Errorf("expected both semifinal losers, got %q", third)
 	}
 }
 
@@ -684,15 +684,25 @@ func TestGetDivisionPlaces_RoundRobin(t *testing.T) {
 	if second != "Second Place" {
 		t.Errorf("expected second to be Second Place, got %q", second)
 	}
-	if third != "Third Place" {
+	if len(third) != 1 || third[0] != "Third Place" {
 		t.Errorf("expected third to be Third Place, got %q", third)
+	}
+
+	// With a fourth player, 3rd and 4th both take a third place.
+	p4 := &player.Player{ID: "p4", FirstName: "Fourth", LastName: "Place"}
+	for _, p := range []*player.Player{p1, p2, p3} {
+		ev.Matches = append(ev.Matches, event.Match{Stage: "group", Status: "finished", WinnerTeam: "A", TeamA: []*player.Player{p}, TeamB: []*player.Player{p4}, Sets: win3})
+	}
+	_, _, third = pdf.GetDivisionPlaces(ev, []*player.Player{p1, p2, p3, p4})
+	if len(third) != 2 || third[0] != "Third Place" || third[1] != "Fourth Place" {
+		t.Errorf("expected two third places, got %q", third)
 	}
 }
 
 func TestGetDivisionPlaces_RoundRobin_NoPlayers(t *testing.T) {
 	ev := &event.Event{Status: "finished", Format: "round_robin"}
 	first, second, third := pdf.GetDivisionPlaces(ev, nil)
-	if first != "" || second != "" || third != "" {
+	if first != "" || second != "" || len(third) != 0 {
 		t.Errorf("expected empty places for no division players, got %q/%q/%q", first, second, third)
 	}
 }

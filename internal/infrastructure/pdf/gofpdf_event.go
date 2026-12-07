@@ -1081,7 +1081,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 		hasPlaces := false
 		for _, dt := range divsToCheck {
 			f, s, td := GetDivisionPlaces(t, dt.Players)
-			if f != "" || s != "" || td != "" {
+			if f != "" || s != "" || len(td) > 0 {
 				hasPlaces = true
 				break
 			}
@@ -1090,8 +1090,8 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 		if hasPlaces {
 			writeHeader("FINAL PLACEMENTS")
 			for _, dt := range divsToCheck {
-				first, second, third := GetDivisionPlaces(t, dt.Players)
-				if first != "" || second != "" || third != "" {
+				first, second, thirds := GetDivisionPlaces(t, dt.Players)
+				if first != "" || second != "" || len(thirds) > 0 {
 					pdf.SetFillColor(245, 247, 250) // clean light grey background
 					pdf.SetFont("Arial", "B", 10)
 					pdf.CellFormat(0, 8, tr("  "+strings.ToUpper(dt.Name)), "1", 1, "L", true, 0, "")
@@ -1107,7 +1107,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 						pdf.CellFormat(45, 7, tr(L(lang, "  2nd Place: ")), "1", 0, "L", false, 0, "")
 						pdf.CellFormat(0, 7, tr("  "+strings.ToUpper(second)), "1", 1, "L", false, 0, "")
 					}
-					if third != "" {
+					for _, third := range thirds {
 						pdf.CellFormat(45, 7, tr(L(lang, "  3rd Place: ")), "1", 0, "L", false, 0, "")
 						pdf.CellFormat(0, 7, tr("  "+strings.ToUpper(third)), "1", 1, "L", false, 0, "")
 					}
@@ -2115,9 +2115,9 @@ func regionsBySeed(arrangement []int, numRegions int) map[int]int {
 	return seedRegion
 }
 
-func GetDivisionPlaces(t *event.Event, divisionPlayers []*player.Player) (first, second, third string) {
+func GetDivisionPlaces(t *event.Event, divisionPlayers []*player.Player) (first, second string, thirds []string) {
 	if t.Status != "finished" {
-		return "", "", ""
+		return "", "", nil
 	}
 
 	// Match.DivisionID is unreliable for scoping to this division: it's
@@ -2158,22 +2158,17 @@ func GetDivisionPlaces(t *event.Event, divisionPlayers []*player.Player) (first,
 			}
 		}
 
-		// 3rd Place: Semifinal losers for this division
-		var semiLosers []string
+		// 3rd Places: the semifinal losers for this division
 		for i := range t.Matches {
 			m := &t.Matches[i]
 			if m.Stage == "semifinal" && m.Status == "finished" && m.TeamMatchID == nil && matchInDivision(m) {
 				if m.WinnerTeam == "A" {
-					semiLosers = append(semiLosers, event.GetTeamDisplayName(m.TeamB, t.Type))
+					thirds = append(thirds, event.GetTeamDisplayName(m.TeamB, t.Type))
 				} else if m.WinnerTeam == "B" {
-					semiLosers = append(semiLosers, event.GetTeamDisplayName(m.TeamA, t.Type))
+					thirds = append(thirds, event.GetTeamDisplayName(m.TeamA, t.Type))
 				}
 			}
 		}
-		if len(semiLosers) > 0 {
-			third = strings.Join(semiLosers, " & ")
-		}
-
 	} else if t.Format == "round_robin" {
 		if len(divisionPlayers) > 0 {
 			// Find matches for this division
@@ -2190,11 +2185,12 @@ func GetDivisionPlaces(t *event.Event, divisionPlayers []*player.Player) (first,
 			if len(standings) > 1 {
 				second = event.GetTeamDisplayName([]*player.Player{standings[1].Player}, t.Type)
 			}
-			if len(standings) > 2 {
-				third = event.GetTeamDisplayName([]*player.Player{standings[2].Player}, t.Type)
+			// 3rd and 4th both take a third place.
+			for i := 2; i < len(standings) && i < 4; i++ {
+				thirds = append(thirds, event.GetTeamDisplayName([]*player.Player{standings[i].Player}, t.Type))
 			}
 		}
 	}
 
-	return first, second, third
+	return first, second, thirds
 }
