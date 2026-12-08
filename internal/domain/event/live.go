@@ -53,7 +53,7 @@ func (r StageRule) ValidateLiveSets(sets []MatchSet) error {
 // LiveSet is the points of the latest set of a match being played, or nil.
 func (m Match) LiveSet() *MatchSet {
 	isTeamMatchup := m.MatchType == "teams" && m.TeamMatchID == nil
-	if m.Status != "in_progress" || isTeamMatchup || len(m.Sets) == 0 {
+	if m.Status != StatusInProgress || isTeamMatchup || len(m.Sets) == 0 {
 		return nil
 	}
 	return &m.Sets[len(m.Sets)-1]

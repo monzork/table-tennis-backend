@@ -21,7 +21,7 @@ type SubMatchVM struct {
 	AlignmentB     string
 	ScoreA         int
 	ScoreB         int
-	Status         string
+	Status         event.Status
 	WinnerTeam     string
 }
 
@@ -48,7 +48,7 @@ type TeamMatchFormView struct {
 	TableNumber  *int
 	// Status is the parent team match's status (scheduled, in_progress,
 	// finished, double_forfeit).
-	Status string
+	Status event.Status
 	// Swapped is true when the displayed TeamA is the parent match's side
 	// B (the line-up put team B's players in the A slots), so a
 	// walkover for the displayed TeamA must be recorded against side B.

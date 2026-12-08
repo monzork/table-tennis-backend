@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	matchDomain "table-tennis-backend/internal/domain/event"
 	"time"
 
 	"table-tennis-backend/internal/application/event"
@@ -108,7 +109,7 @@ func (uc *GetBoardDataUseCase) Execute(ctx context.Context, idStr string) (*even
 		finished = append(finished, f...)
 
 		for _, m := range t.Matches {
-			if m.Status == "finished" {
+			if m.Status == matchDomain.StatusFinished {
 				tAct := time.Time{}
 				if m.UpdatedAt != nil {
 					tAct = *m.UpdatedAt

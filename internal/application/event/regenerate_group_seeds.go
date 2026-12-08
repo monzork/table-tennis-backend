@@ -49,7 +49,7 @@ func (uc *RegenerateGroupSeedsUseCase) Execute(ctx context.Context, eventID stri
 		return err
 	}
 
-	if t.Status == "finished" {
+	if t.Status == tournamentDomain.StatusFinished {
 		return errs.Invalid("cannot regenerate seeds: event is already finished")
 	}
 

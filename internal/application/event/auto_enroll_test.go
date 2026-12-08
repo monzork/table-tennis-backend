@@ -74,7 +74,7 @@ func TestEnrollOptions(t *testing.T) {
 		return &playerDomain.Player{FirstName: name, Gender: gender, Birthdate: time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)}
 	}
 	ev := func(sex, age, status string) *subEventDomain.Event {
-		return &subEventDomain.Event{Type: "singles", EventCategory: sex, AgeCategory: age, Status: status}
+		return &subEventDomain.Event{Type: "singles", EventCategory: sex, AgeCategory: age, Status: subEventDomain.Status(status)}
 	}
 	parent := &singleTournamentDomain.Tournament{
 		StartDate: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),

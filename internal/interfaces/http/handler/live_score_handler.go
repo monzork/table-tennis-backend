@@ -20,10 +20,10 @@ type liveSet struct {
 }
 
 type liveState struct {
-	Sets   []liveSet `json:"sets"`
-	Status string    `json:"status"`
-	Winner string    `json:"winner"`
-	Error  string    `json:"error,omitempty"`
+	Sets   []liveSet    `json:"sets"`
+	Status event.Status `json:"status"`
+	Winner string       `json:"winner"`
+	Error  string       `json:"error,omitempty"`
 }
 
 func newLiveState(m *event.Match, errCode string) liveState {

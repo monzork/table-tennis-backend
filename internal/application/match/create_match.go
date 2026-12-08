@@ -99,7 +99,7 @@ func (uc *CreateMatchUseCase) Execute(ctx context.Context, eventID string, match
 		MatchType:  matchType,
 		TeamA:      teamA,
 		TeamB:      teamB,
-		Status:     "in_progress",
+		Status:     event.StatusInProgress,
 		Sets:       []event.MatchSet{},
 		Stage:      stage,
 		DivisionID: divisionID,

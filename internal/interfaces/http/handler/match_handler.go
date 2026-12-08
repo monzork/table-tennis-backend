@@ -287,8 +287,8 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 		"tournamentId": eventID,
 		"matchId":      matchID,
 	}
-	if updatedMatch != nil && updatedMatch.Status == "finished" {
-		broadcastData["matchStatus"] = "finished"
+	if updatedMatch != nil && updatedMatch.Status == event.StatusFinished {
+		broadcastData["matchStatus"] = string(event.StatusFinished)
 		winStr := resultText(c, updatedMatch.WinnerTeam, nameA, nameB, matchName)
 		if !wasFinished {
 			broadcastData["message"] = fmt.Sprintf(msg(c, "msg.finished_result"), winStr)
@@ -297,7 +297,7 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 
 	h.broadcastToTournamentOrEvent(c, eventID, broadcastData)
 
-	if !wasFinished && updatedMatch != nil && updatedMatch.Status == "finished" {
+	if !wasFinished && updatedMatch != nil && updatedMatch.Status == event.StatusFinished {
 		if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
 			if updatedMatch.Stage == "group" && event.GroupStageFinished(t.Matches) {
 				h.broadcastToTournamentOrEvent(c, eventID, map[string]string{
@@ -307,7 +307,7 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 		}
 	}
 
-	if !wasFinished && updatedMatch != nil && updatedMatch.Status == "finished" && h.broadcastPushUC != nil {
+	if !wasFinished && updatedMatch != nil && updatedMatch.Status == event.StatusFinished && h.broadcastPushUC != nil {
 		winStr := broadcastData["message"]    // "Match finished: nameA defeated nameB"
 		title := msg(c, "msg.match_finished") // read before the goroutine: c is reused
 		go func() {

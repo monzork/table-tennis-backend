@@ -63,7 +63,7 @@ func (s resultStore) SeatWinner(ctx context.Context, matchID, slot, playerID str
 		column = "team_a_player_1_id"
 	}
 	_, err := s.tx.NewUpdate().TableExpr("matches").Set("? = ?", bun.Ident(column), playerID).
-		Where("id = ? AND status = 'scheduled'", matchID).Exec(ctx)
+		Where("id = ? AND status = ?", matchID, event.StatusScheduled).Exec(ctx)
 	return err
 }
 
@@ -93,7 +93,7 @@ func (s resultStore) TeamMatch(ctx context.Context, matchID string) (*event.Matc
 }
 
 func (s resultStore) StandDownRubbers(ctx context.Context, teamMatchID, exceptID string) error {
-	_, err := s.tx.NewUpdate().TableExpr("matches").Set("status = 'scheduled'").
-		Where("team_match_id = ? AND status = 'in_progress' AND id != ?", teamMatchID, exceptID).Exec(ctx)
+	_, err := s.tx.NewUpdate().TableExpr("matches").Set("status = ?", event.StatusScheduled).
+		Where("team_match_id = ? AND status = ? AND id != ?", teamMatchID, event.StatusInProgress, exceptID).Exec(ctx)
 	return err
 }

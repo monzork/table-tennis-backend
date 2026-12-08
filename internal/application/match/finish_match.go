@@ -18,6 +18,6 @@ func (uc *FinishMatchUseCase) Execute(m *event.Match, winnerTeam string) error {
 
 	m.WinnerTeam = winnerTeam
 
-	m.Status = "finished"
+	m.Status = event.StatusFinished
 	return nil
 }

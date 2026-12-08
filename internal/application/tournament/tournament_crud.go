@@ -79,6 +79,47 @@ const (
 	SinglesOpen  Category = "SinglesOpen"
 )
 
+// Categories are all the categories a tournament can be created with.
+var Categories = []Category{SinglesMen, SinglesWomen, DoublesMen, DoublesWomen, DoublesMixed, TeamsMen, TeamsWomen, TeamsMixed, SinglesOpen}
+
+// defaultFormat is how a category is played when no format is chosen.
+func (c Category) defaultFormat() string {
+	switch c {
+	case DoublesMen, DoublesWomen, DoublesMixed:
+		return "elimination"
+	case TeamsMen, TeamsWomen, TeamsMixed:
+		return "round_robin"
+	}
+	return "groups_elimination"
+}
+
+// categories applies the default formats and youth brackets to what was asked.
+// A youth bracket makes empty boys' and girls' singles (players are added from
+// the tournament page), without an Open event unless that singles was ticked.
+func (cmd CreateTournamentCommand) categories() map[Category]CategoryConfig {
+	out := make(map[Category]CategoryConfig, len(cmd.Categories))
+	for category, cfg := range cmd.Categories {
+		out[category] = cfg
+	}
+	if len(cmd.YouthCategories) > 0 {
+		for _, category := range []Category{SinglesMen, SinglesWomen} {
+			cfg := out[category]
+			if !cfg.Auto {
+				cfg.Auto, cfg.YouthOnly, cfg.PlayerIDs, cfg.AgeCategories = true, true, nil, nil
+			}
+			cfg.AgeCategories = append(slices.Clone(cfg.AgeCategories), cmd.YouthCategories...)
+			out[category] = cfg
+		}
+	}
+	for category, cfg := range out {
+		if cfg.Format == "" {
+			cfg.Format = category.defaultFormat()
+			out[category] = cfg
+		}
+	}
+	return out
+}
+
 // categories fixes what each Category creates, in creation order.
 var categories = []struct {
 	key                Category
@@ -98,13 +139,15 @@ var categories = []struct {
 // CreateTournamentCommand is everything needed to create a tournament and its
 // events. Categories left out are not created.
 type CreateTournamentCommand struct {
-	Name         string
-	DivisionIDs  []string
-	SkipElo      bool
-	StartDate    string // 2006-01-02
-	EndDate      string // 2006-01-02
-	Categories   map[Category]CategoryConfig
-	CustomEvents []CustomEventConfig
+	Name        string
+	DivisionIDs []string
+	SkipElo     bool
+	StartDate   string // 2006-01-02
+	EndDate     string // 2006-01-02
+	Categories  map[Category]CategoryConfig
+	// YouthCategories adds boys' and girls' singles for these age brackets.
+	YouthCategories []string
+	CustomEvents    []CustomEventConfig
 	// ExistingEventIDs are events to move under the new tournament.
 	ExistingEventIDs []string
 }
@@ -152,6 +195,7 @@ func NewCreateEventUseCase(
 }
 
 func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentCommand) (*tournamentDomain.Tournament, error) {
+	cmd.Categories = cmd.categories()
 	start, err := time.Parse("2006-01-02", cmd.StartDate)
 	if err != nil {
 		return nil, errs.Invalid("invalid start date: %w", err)

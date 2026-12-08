@@ -2,6 +2,7 @@ package bun
 
 import (
 	"context"
+	"table-tennis-backend/internal/domain/event"
 	"time"
 
 	"table-tennis-backend/internal/domain/chart"
@@ -36,7 +37,7 @@ func (r *DashboardRepository) GetStats(ctx context.Context) (dashboard.Stats, er
 		return err
 	})
 	eg.Go(func() (err error) {
-		stats.TotalMatches, err = countRows(egCtx, ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Where("status = ?", "finished"))
+		stats.TotalMatches, err = countRows(egCtx, ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Where("status = ?", event.StatusFinished))
 		return err
 	})
 

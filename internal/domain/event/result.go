@@ -8,7 +8,7 @@ import "context"
 
 // Outcome is where a score leaves a match. Winner is "A" or "B" once decided.
 type Outcome struct {
-	Status string
+	Status Status
 	Winner string
 }
 
@@ -17,11 +17,11 @@ func (r StageRule) Outcome(sets []MatchSet) Outcome {
 	needed, winsA, winsB := r.SetWins(sets)
 	switch {
 	case winsB >= needed:
-		return Outcome{Status: "finished", Winner: "B"}
+		return Outcome{Status: StatusFinished, Winner: "B"}
 	case winsA >= needed:
-		return Outcome{Status: "finished", Winner: "A"}
+		return Outcome{Status: StatusFinished, Winner: "A"}
 	}
-	return Outcome{Status: "in_progress"}
+	return Outcome{Status: StatusInProgress}
 }
 
 // MatchLinks is how a match connects to others.
@@ -77,14 +77,14 @@ func RecordResult(ctx context.Context, store ResultStore, match MatchLinks, outc
 	if err != nil || tie == nil {
 		return err
 	}
-	tieOutcome := Outcome{Status: "in_progress"}
+	tieOutcome := Outcome{Status: StatusInProgress}
 	if winner := TeamMatchWinner(RubberWins(rubbers)); winner != "" {
-		tieOutcome = Outcome{Status: "finished", Winner: winner}
+		tieOutcome = Outcome{Status: StatusFinished, Winner: winner}
 	}
 	if err := store.SaveOutcome(ctx, tie.ID, tieOutcome); err != nil {
 		return err
 	}
-	if tieOutcome.Status != "finished" {
+	if tieOutcome.Status != StatusFinished {
 		return nil
 	}
 	// The tie is decided: unplayed rubbers must not look like they are running.
@@ -96,7 +96,7 @@ func RecordResult(ctx context.Context, store ResultStore, match MatchLinks, outc
 
 // advance moves a decided match's winner into their next match.
 func advance(ctx context.Context, store ResultStore, match MatchLinks, outcome Outcome) error {
-	if outcome.Status != "finished" || match.NextMatchID == "" {
+	if outcome.Status != StatusFinished || match.NextMatchID == "" {
 		return nil
 	}
 	winner := match.SideA
@@ -109,7 +109,7 @@ func advance(ctx context.Context, store ResultStore, match MatchLinks, outcome O
 // RubberWins counts the finished rubbers each side of a tie has won.
 func RubberWins(rubbers []Rubber) (winsA, winsB int) {
 	for _, r := range rubbers {
-		if r.Status != "finished" {
+		if r.Status != StatusFinished {
 			continue
 		}
 		switch r.Winner {

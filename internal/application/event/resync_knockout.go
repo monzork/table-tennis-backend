@@ -19,7 +19,7 @@ func (uc *StartKnockoutStageUseCase) Resync(ctx context.Context, eventID string)
 	if err != nil {
 		return err
 	}
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		return nil
 	}
 
@@ -55,7 +55,7 @@ func (uc *StartKnockoutStageUseCase) Resync(ctx context.Context, eventID string)
 		var ids []string
 		for _, m := range matches {
 			ids = append(ids, m.ID)
-			started = started || m.Status != "scheduled"
+			started = started || m.Status != event.StatusScheduled
 		}
 		if started {
 			slog.Warn("group result changed but the knockout has already started; left as is", "eventID", eventID, "divisionID", div.ID)

@@ -1,5 +1,7 @@
 package bracket
 
+import "table-tennis-backend/internal/domain/event"
+
 import "strings"
 
 // UnplayedMatch returns a knockout pairing whose two players are known but who
@@ -24,7 +26,7 @@ func UnplayedMatch(b *Bracket) *BracketMatch {
 						if m.Player1 == nil || m.Player1.Player == nil || m.Player2 == nil || m.Player2.Player == nil {
 							continue
 						}
-						if m.Match == nil || (m.Match.Status != "finished" && m.Match.Status != "double_forfeit") {
+						if m.Match == nil || (m.Match.Status != event.StatusFinished && m.Match.Status != event.StatusDoubleForfeit) {
 							return m
 						}
 					}

@@ -175,7 +175,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 			if err != nil {
 				return err
 			}
-			if active || e.Status == "finished" || (newFormat && e.ManualSeedingLocked) {
+			if active || e.Status == eventDomain.StatusFinished || (newFormat && e.ManualSeedingLocked) {
 				return fmt.Errorf("%w: %s", ErrEventHasPlay, e.Name)
 			}
 			if newFormat {
@@ -188,7 +188,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 			dirty = true
 		}
 		if cmd.SkipElo != parent.SkipElo {
-			if e.Status == "finished" {
+			if e.Status == eventDomain.StatusFinished {
 				return fmt.Errorf("%w: %s", ErrRankingHasPlay, e.Name)
 			}
 			e.SkipElo, dirty = cmd.SkipElo, true

@@ -55,7 +55,7 @@ func (c *MetricsCalculator) Calculate(t *Event, snapshots []ParticipantSnapshot)
 	})
 
 	for _, m := range t.Matches {
-		if m.Status == "finished" {
+		if m.Status == StatusFinished {
 			metrics.TotalMatchesPlayed++
 
 			divID := m.DivisionID

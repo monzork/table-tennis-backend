@@ -48,8 +48,8 @@ type Match struct {
 	MatchType     string // 'singles' or 'doubles'
 	TeamA         []*player.Player
 	TeamB         []*player.Player
-	Status        string // scheduled, in_progress, finished, double_forfeit
-	IsForfeit     bool   // true when Status "finished" was reached via the Forfeit A/B button (a walkover), not real play
+	Status        Status // scheduled, in_progress, finished, double_forfeit
+	IsForfeit     bool   // true when Status StatusFinished was reached via the Forfeit A/B button (a walkover), not real play
 	WinnerTeam    string // 'A', 'B'
 	Sets          []MatchSet
 	TeamMatchID   *string
@@ -209,7 +209,7 @@ type Event struct {
 	// read and write, and gates who may be enrolled (see IsAgeEligible).
 	AgeCategory  string
 	Format       string // "elimination", "groups_elimination", "round_robin"
-	Status       string // "in_progress", "finished"
+	Status       Status // StatusInProgress, StatusFinished
 	WinnerName   string // Name of the winner (player or team)
 	Participants []*player.Player
 	StartDate    time.Time
@@ -695,7 +695,7 @@ type UpdateSubMatchSquadsCommand struct {
 
 func (t *Event) HasMatchesStarted() bool {
 	for _, m := range t.Matches {
-		if m.Status == "in_progress" || m.Status == "finished" {
+		if m.Status == StatusInProgress || m.Status == StatusFinished {
 			return true
 		}
 	}

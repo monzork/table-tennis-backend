@@ -32,7 +32,7 @@ func (uc *ForfeitParticipantUseCase) Execute(ctx context.Context, eventID, parti
 	if err != nil {
 		return err
 	}
-	if t.Status == "finished" {
+	if t.Status == tournamentDomain.StatusFinished {
 		return errs.Invalid("cannot forfeit: event is already finished")
 	}
 
@@ -68,7 +68,7 @@ func (uc *ForfeitParticipantUseCase) Execute(ctx context.Context, eventID, parti
 		return ""
 	}
 	decided := func(m *tournamentDomain.Match) bool {
-		return m.Status == "finished" || m.Status == "double_forfeit"
+		return m.Status == tournamentDomain.StatusFinished || m.Status == tournamentDomain.StatusDoubleForfeit
 	}
 
 	forfeit := func(matchID, stage string) error {

@@ -23,7 +23,7 @@ type PlayerEventStats struct {
 func BuildAllPlayerEventStats(matches []Match) map[string]PlayerEventStats {
 	stats := make(map[string]PlayerEventStats)
 	for _, m := range matches {
-		if m.Status != "finished" {
+		if m.Status != StatusFinished {
 			continue
 		}
 		scoreA, scoreB := m.ScoreA(), m.ScoreB()
@@ -78,7 +78,7 @@ type PlayerMatchDetail struct {
 func BuildPlayerMatchDetails(playerID string, matches []Match, eventFinished bool) []PlayerMatchDetail {
 	details := make([]PlayerMatchDetail, 0, len(matches))
 	for _, m := range matches {
-		if m.Status != "finished" {
+		if m.Status != StatusFinished {
 			continue
 		}
 		isA := TeamContains(m.TeamA, playerID)
@@ -141,7 +141,7 @@ type PlayerPendingMatchDetail struct {
 	Opponent   string
 	OpponentID string
 
-	Status       string // scheduled, in_progress
+	Status       Status // scheduled, in_progress
 	TableNumber  *int
 	HasProposal  bool
 	ProposedByMe bool
@@ -179,7 +179,7 @@ type PlayerPendingMatchDetail struct {
 func BuildPlayerPendingMatchDetails(playerID, eventName string, matches []Match) []PlayerPendingMatchDetail {
 	details := make([]PlayerPendingMatchDetail, 0, len(matches))
 	for _, m := range matches {
-		if m.Status == "finished" {
+		if m.Status == StatusFinished {
 			continue
 		}
 		isA := TeamContains(m.TeamA, playerID)
@@ -338,7 +338,7 @@ func resultEloDeltaFor(matchType string, isA bool, winnerSide string, ownTeam, o
 // recalculated yet (i.e. the real m.EloDeltaA/B aren't populated). Returns
 // nil once the real value exists -- callers should prefer that.
 func finishedPreviewEloDeltaFor(m Match, isA bool, ownTeam, opponentTeam []*player.Player) *float64 {
-	if m.Status != "finished" || m.WinnerTeam == "" || m.IsForfeit {
+	if m.Status != StatusFinished || m.WinnerTeam == "" || m.IsForfeit {
 		return nil
 	}
 	return resultEloDeltaFor(m.MatchType, isA, m.WinnerTeam, ownTeam, opponentTeam)

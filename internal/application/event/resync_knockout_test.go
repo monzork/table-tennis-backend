@@ -16,7 +16,7 @@ func TestResyncKnockout(t *testing.T) {
 	a1, a2, b1, b2 := mk("a1", 1400), mk("a2", 1300), mk("b1", 1200), mk("b2", 1100)
 	match := func(id, stage, status string, p, q *playerDomain.Player) tournamentDomain.Match {
 		return tournamentDomain.Match{
-			ID: id, MatchType: "singles", Stage: stage, Status: status, WinnerTeam: "A",
+			ID: id, MatchType: "singles", Stage: stage, Status: tournamentDomain.Status(status), WinnerTeam: "A",
 			TeamA: []*playerDomain.Player{p}, TeamB: []*playerDomain.Player{q},
 		}
 	}

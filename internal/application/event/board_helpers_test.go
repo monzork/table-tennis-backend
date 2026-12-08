@@ -323,7 +323,7 @@ func TestBuildTableVMs(t *testing.T) {
 
 func TestBuildEventTableVMs(t *testing.T) {
 	t.Run("zero or negative tables returns nil", func(t *testing.T) {
-		if got := buildEventTableVMs(0, nil); got != nil {
+		if got := BuildEventTables(0, nil); got != nil {
 			t.Errorf("expected nil, got %v", got)
 		}
 	})
@@ -331,7 +331,7 @@ func TestBuildEventTableVMs(t *testing.T) {
 	t.Run("marks occupied tables from in-progress cards", func(t *testing.T) {
 		table1 := 2
 		cards := []BoardCard{{TableNumber: &table1}}
-		got := buildEventTableVMs(3, cards)
+		got := BuildEventTables(3, cards)
 		if len(got) != 3 {
 			t.Fatalf("expected 3 tables, got %d", len(got))
 		}

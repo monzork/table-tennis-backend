@@ -127,7 +127,7 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 					MatchType:     t.Type,
 					TeamA:         teamA,
 					TeamB:         teamB,
-					Status:        "scheduled",
+					Status:        tournamentDomain.StatusScheduled,
 					Stage:         sc.Stage,
 					QueuePosition: queuePosMap[fmt.Sprintf("virtual_%s_%s", sc.P1Id, sc.P2Id)],
 				})
@@ -144,7 +144,7 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 	// 3. Filter matches for the list view below the bracket
 	var displayMatches []tournamentDomain.Match
 	for _, m := range allMatches {
-		matchStatus := statusFilter == "all" || m.Status == statusFilter
+		matchStatus := statusFilter == "all" || string(m.Status) == statusFilter
 		matchPlayer := true
 
 		if playerSearch != "" {

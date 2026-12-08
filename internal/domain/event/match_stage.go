@@ -22,7 +22,7 @@ func GroupStageFinished(matches []Match) bool {
 		if m.Stage != "group" || m.TeamMatchID != nil {
 			continue
 		}
-		if m.Status != "finished" {
+		if m.Status != StatusFinished {
 			return false
 		}
 		found = true

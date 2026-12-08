@@ -1,7 +1,7 @@
 <!-- Single Table -->
 <div class="glass rounded-2xl sm:rounded-3xl overflow-hidden overflow-x-auto border border-white/10 shadow-2xl relative">
     <div class="absolute inset-0 bg-linear-to-b from-white/3 to-transparent pointer-tournaments-none"></div>
-    <table class="w-full text-left border-collapse relative z-10">
+    <table class="max-sm:block w-full text-left border-collapse relative z-10">
         <thead class="hidden sm:table-header-group">
             <tr class="bg-black/60 border-b border-white/15">
                 <th class="py-6 px-4 font-bold text-gray-300 uppercase text-xs tracking-widest w-24 text-center">{{t .T "rankings.col_rank"}}</th>
@@ -10,7 +10,7 @@
                 <th class="py-6 px-4 font-bold text-gray-300 uppercase text-xs tracking-widest text-right pr-8">{{t .T "rankings.col_points"}}</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-white/5">
+        <tbody class="max-sm:block divide-y divide-white/5">
             {{template "partials/rankings-table" dict "Groups" .Groups "RankType" .RankType "Next" .Next "IsDivisional" .IsDivisional "ShowInactive" .ShowInactive "T" .T}}
         </tbody>
     </table>

@@ -3,6 +3,7 @@ package handler
 import (
 	"fmt"
 	"strconv"
+	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
 	"github.com/gofiber/fiber/v2"
@@ -201,7 +202,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 
 	// Fetch updated status to check if finished
 	updatedMatch, err := h.matchRepo.GetState(c.Context(), m.ID)
-	if err == nil && m.Status != "finished" && updatedMatch.Status == "finished" {
+	if err == nil && m.Status != event.StatusFinished && updatedMatch.Status == event.StatusFinished {
 		// If it's a referee submission, notify admin
 		if isRefereeSubmission && m.RefereeID != nil {
 			refPlayer, _ := h.playerRepo.GetById(c.Context(), *m.RefereeID)
@@ -233,10 +234,10 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		}
 	}
 
-	h.publishScoreUpdate(c, body.EventID, matchID, m.Status == "finished", updatedMatch)
+	h.publishScoreUpdate(c, body.EventID, matchID, m.Status == event.StatusFinished, updatedMatch)
 
 	if c.Get("HX-Request") != "" {
-		if updatedMatch != nil && updatedMatch.Status == "finished" {
+		if updatedMatch != nil && updatedMatch.Status == event.StatusFinished {
 			// Immediately replace the URL in the browser to prevent users from refreshing and getting the next match on the same table.
 			c.Set("HX-Replace-Url", "/events/"+updatedMatch.EventID)
 
@@ -286,9 +287,9 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 }
 
 // closedToPublic reports whether only an admin may still change the match.
-func closedToPublic(c *fiber.Ctx, status string) bool {
+func closedToPublic(c *fiber.Ctx, status event.Status) bool {
 	isAdmin, _ := c.Locals("IsAdminSession").(bool)
-	return status == "finished" && !isAdmin
+	return status == event.StatusFinished && !isAdmin
 }
 
 func matchClosed(c *fiber.Ctx) error {

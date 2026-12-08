@@ -2,6 +2,7 @@ package tournament
 
 import (
 	"context"
+	"table-tennis-backend/internal/domain/event"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/inactivity"
@@ -70,7 +71,7 @@ func (uc *ApplyInactivityDecayUseCase) ExecuteForEvent(ctx context.Context, tour
 		return nil
 	}
 	for _, e := range t.Events {
-		if e.Status != "finished" {
+		if e.Status != event.StatusFinished {
 			return nil
 		}
 	}

@@ -148,7 +148,7 @@ func findHeaderImage() string {
 }
 
 func GetDivisionPlaces(t *event.Event, divisionPlayers []*player.Player) (first, second string, thirds []string) {
-	if t.Status != "finished" {
+	if t.Status != event.StatusFinished {
 		return "", "", nil
 	}
 
@@ -175,7 +175,7 @@ func GetDivisionPlaces(t *event.Event, divisionPlayers []*player.Player) (first,
 		var finalMatch *event.Match
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == "final" && m.Status == "finished" && m.TeamMatchID == nil && matchInDivision(m) {
+			if m.Stage == "final" && m.Status == event.StatusFinished && m.TeamMatchID == nil && matchInDivision(m) {
 				finalMatch = m
 				break
 			}
@@ -193,7 +193,7 @@ func GetDivisionPlaces(t *event.Event, divisionPlayers []*player.Player) (first,
 		// 3rd Places: the semifinal losers for this division
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == "semifinal" && m.Status == "finished" && m.TeamMatchID == nil && matchInDivision(m) {
+			if m.Stage == "semifinal" && m.Status == event.StatusFinished && m.TeamMatchID == nil && matchInDivision(m) {
 				if m.WinnerTeam == "A" {
 					thirds = append(thirds, event.GetTeamDisplayName(m.TeamB, t.Type))
 				} else if m.WinnerTeam == "B" {

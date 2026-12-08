@@ -40,7 +40,7 @@ func (uc *UpdateMatchScoreUseCase) ExecuteLive(
 	if sameScore(m.Sets, sets) {
 		return m, false, nil
 	}
-	if m.Status == "finished" || m.Status == "double_forfeit" {
+	if m.Status == event.StatusFinished || m.Status == event.StatusDoubleForfeit {
 		return m, false, ErrMatchClosed
 	}
 	if !sameScore(m.Sets, base) {
@@ -51,7 +51,7 @@ func (uc *UpdateMatchScoreUseCase) ExecuteLive(
 	if err != nil {
 		return nil, false, errs.NotFound("event not found: %w", err)
 	}
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		return m, false, ErrMatchClosed
 	}
 	rule := t.GetEffectiveStageRule(m.Stage)
@@ -67,7 +67,7 @@ func (uc *UpdateMatchScoreUseCase) ExecuteLive(
 		return nil, false, err
 	}
 	// Standings only count finished matches, so points alone change nothing.
-	if updated.Status == "finished" {
+	if updated.Status == event.StatusFinished {
 		uc.groupResultChanged(ctx, m.EventID, m.Stage)
 	}
 	return updated, true, nil

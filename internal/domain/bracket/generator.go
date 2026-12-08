@@ -276,7 +276,7 @@ func buildDivisionView(t *event.Event, divID, name, color string, minElo int16, 
 		expectedMatches := len(players) * (len(players) - 1) / 2
 		finishedMatches := 0
 		for _, m := range t.Matches {
-			if m.Stage == "group" && m.Status == "finished" {
+			if m.Stage == "group" && m.Status == event.StatusFinished {
 				finishedMatches++
 			}
 		}
@@ -311,7 +311,7 @@ func buildDivisionView(t *event.Event, divID, name, color string, minElo int16, 
 				losersPassCount = mainPassCount
 			}
 
-			if t.Status == "finished" || t.Status == "in_progress" {
+			if t.Status == event.StatusFinished || t.Status == event.StatusInProgress {
 				inferPassCount := func(tier int) int {
 					seenPlayers := make(map[string]bool)
 					prefix := ""

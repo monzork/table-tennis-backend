@@ -17,7 +17,7 @@ func TestFinishNeedsTheKnockoutPlayed(t *testing.T) {
 		players = append(players, &playerDomain.Player{ID: name, FirstName: name, SinglesElo: int16(1400 - 100*i)})
 	}
 	match := func(stage, status string, a, b int) tournamentDomain.Match {
-		m := tournamentDomain.Match{ID: stage + players[a].ID, MatchType: "singles", Stage: stage, Status: status,
+		m := tournamentDomain.Match{ID: stage + players[a].ID, MatchType: "singles", Stage: stage, Status: tournamentDomain.Status(status),
 			TeamA: []*playerDomain.Player{players[a]}, TeamB: []*playerDomain.Player{players[b]}}
 		if status == "finished" {
 			m.WinnerTeam = "A"

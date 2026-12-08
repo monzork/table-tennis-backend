@@ -47,7 +47,7 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 	if err != nil {
 		return err
 	}
-	if t.Status == "finished" {
+	if t.Status == tournamentDomain.StatusFinished {
 		return errs.Invalid("event is already finished")
 	}
 
@@ -119,7 +119,7 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 	t.WinnerName = uc.determineWinner(t)
 
 	// Mark event as finished
-	t.Status = "finished"
+	t.Status = tournamentDomain.StatusFinished
 	return uc.tournamentRepo.Update(ctx, t)
 }
 
@@ -133,7 +133,7 @@ func (uc *FinishTournamentUseCase) determineWinner(t *tournamentDomain.Event) st
 		var finalMatch *tournamentDomain.Match
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == finalStage && m.Status == "finished" && m.TeamMatchID == nil {
+			if m.Stage == finalStage && m.Status == tournamentDomain.StatusFinished && m.TeamMatchID == nil {
 				finalMatch = m
 				break
 			}

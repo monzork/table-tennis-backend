@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 
-	appEvent "table-tennis-backend/internal/application/event"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
@@ -225,8 +224,5 @@ func TestEventHandlerDirectly(t *testing.T) {
 		handler.BuildBoardCards(evRoundRobin, divs)
 		handler.BuildBoardCards(evElimination, divs)
 
-		handler.FilterBoardCards([]appEvent.BoardCard{}, "", nil)
-		handler.FilterBoardCards([]appEvent.BoardCard{{PlayerAName: "foo", DivisionName: "Div 1"}}, "foo", []string{"Div 1"})
-		handler.FilterBoardCards([]appEvent.BoardCard{{PlayerAName: "foo", DivisionName: "Div 1"}}, "", []string{"Div 2"})
 	})
 }

@@ -6,13 +6,11 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"sync"
 
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/leaderboard"
 	tournamentApp "table-tennis-backend/internal/application/tournament"
-	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/errs"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
@@ -320,7 +318,7 @@ func (h *EventHandler) Finish(c *fiber.Ctx) error {
 		c.Set("HX-Refresh", "true")
 		return c.SendStatus(fiber.StatusOK)
 	}
-	return c.JSON(fiber.Map{"status": "finished"})
+	return c.JSON(fiber.Map{"status": tournamentDomain.StatusFinished})
 }
 
 func (h *EventHandler) RegenerateGroupSeeds(c *fiber.Ctx) error {
@@ -646,117 +644,47 @@ func (h *EventHandler) getOccupiedTables(ctx context.Context, t *tournamentDomai
 	return occupiedList
 }
 
-func FilterBoardCards(cards []event.BoardCard, q string, divs []string) []event.BoardCard {
-	if q == "" && len(divs) == 0 {
-		return cards
-	}
-
-	divMap := make(map[string]bool)
-	for _, d := range divs {
-		divMap[d] = true
-	}
-
-	var filtered []event.BoardCard
-	for _, card := range cards {
-		matchesSearch := q == "" || strings.Contains(strings.ToLower(card.PlayerAName), q) ||
-			strings.Contains(strings.ToLower(card.PlayerBName), q) ||
-			strings.Contains(strings.ToLower(card.GroupName), q)
-		matchesDiv := len(divMap) == 0 || divMap[card.DivisionName]
-
-		if matchesSearch && matchesDiv {
-			filtered = append(filtered, card)
-		}
-	}
-	return filtered
-}
-
 // BuildBoardCards delegates to the application layer so every board shares one implementation.
 var BuildBoardCards = event.BuildBoardCards
 
 func (h *EventHandler) Board(c *fiber.Ctx) error {
-	id := c.Params("id")
 	q := c.Query("q", "")
-	var selectedDivs []string
-	for _, d := range c.Request().URI().QueryArgs().PeekMulti("div") {
-		selectedDivs = append(selectedDivs, string(d))
-	}
-
-	view, err := h.boardViewUC.Execute(c.Context(), id, q, selectedDivs, BuildBoardCards, FilterBoardCards)
+	selectedDivs := queryValues(c, "div")
+	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), q, selectedDivs)
 	if err != nil {
 		fmt.Println(err)
 		return ErrorHandler(err)
 	}
-
-	tables := event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event))
 
 	divChecked := make(map[string]bool)
 	for _, d := range selectedDivs {
 		divChecked[d] = true
 	}
 
-	lang := getLang(c)
-	return c.Render("admin/event-board", merge(tMap(lang), fiber.Map{
-		"Event":        view.Event,
-		"Scheduled":    view.Scheduled,
-		"InProgress":   view.InProgress,
-		"Finished":     view.Finished,
+	return c.Render("admin/event-board", merge(h.boardData(c, view), fiber.Map{
 		"AllDivisions": view.AllDivs,
 		"SelectedDivs": divChecked,
 		"QueryQ":       q,
-		"Tables":       tables,
 	}), "layouts/admin")
 }
 
+// boardData is what the board page and its refreshed columns both show.
+func (h *EventHandler) boardData(c *fiber.Ctx, view *event.BoardView) fiber.Map {
+	return merge(tMap(getLang(c)), fiber.Map{
+		"Event":      view.Event,
+		"Scheduled":  view.Scheduled,
+		"InProgress": view.InProgress,
+		"Finished":   view.Finished,
+		"Tables":     event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event)),
+	})
+}
+
 func (h *EventHandler) BoardColumns(c *fiber.Ctx) error {
-	id := c.Params("id")
-
-	type result struct {
-		event     *tournamentDomain.Event
-		err       error
-		divisions []*divisionDomain.Division
+	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), c.Query("q"), queryValues(c, "div"))
+	if err != nil {
+		return ErrorHandler(err)
 	}
-	var res result
-	var wg sync.WaitGroup
-	wg.Add(2)
-
-	go func() {
-		defer wg.Done()
-		res.event, res.err = h.getByID.Execute(c.Context(), id)
-	}()
-	go func() {
-		defer wg.Done()
-		res.divisions, _ = h.divisionUC.GetAll(c.Context())
-	}()
-	wg.Wait()
-
-	if res.err != nil {
-		return ErrorHandler(res.err)
-	}
-	t := res.event
-	divs := res.divisions
-	scheduled, inProgress, finished := BuildBoardCards(t, divs)
-	tables := event.BuildTableVMs(t, "", h.getOccupiedTables(c.Context(), t))
-
-	q := strings.ToLower(c.Query("q"))
-	var selectedDivs []string
-	for _, d := range c.Request().URI().QueryArgs().PeekMulti("div") {
-		selectedDivs = append(selectedDivs, string(d))
-	}
-
-	if c.Query("q") != "" || len(selectedDivs) > 0 {
-		scheduled = FilterBoardCards(scheduled, q, selectedDivs)
-		inProgress = FilterBoardCards(inProgress, q, selectedDivs)
-		finished = FilterBoardCards(finished, q, selectedDivs)
-	}
-
-	lang := getLang(c)
-	return c.Render("admin/partials/board-columns", merge(tMap(lang), fiber.Map{
-		"Event":      t,
-		"Scheduled":  scheduled,
-		"InProgress": inProgress,
-		"Finished":   finished,
-		"Tables":     tables,
-	}))
+	return c.Render("admin/partials/board-columns", h.boardData(c, view))
 }
 
 func (h *EventHandler) ToggleSeedingLock(c *fiber.Ctx) error {

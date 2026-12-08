@@ -267,7 +267,7 @@ func knockoutPlacementDetails(t *Event, divisions []*division.Division) map[stri
 
 	for i := range t.Matches {
 		m := &t.Matches[i]
-		if m.Stage != "final" || m.Status != "finished" || m.TeamMatchID != nil || m.WinnerTeam == "" {
+		if m.Stage != "final" || m.Status != StatusFinished || m.TeamMatchID != nil || m.WinnerTeam == "" {
 			continue
 		}
 		divID := resolveDivisionID(t, divisions, m.DivisionID, firstPlayer(m.TeamA))
@@ -286,7 +286,7 @@ func knockoutPlacementDetails(t *Event, divisions []*division.Division) map[stri
 
 	for i := range t.Matches {
 		m := &t.Matches[i]
-		if m.Stage != "semifinal" || m.Status != "finished" || m.TeamMatchID != nil || m.WinnerTeam == "" {
+		if m.Stage != "semifinal" || m.Status != StatusFinished || m.TeamMatchID != nil || m.WinnerTeam == "" {
 			continue
 		}
 		divID := resolveDivisionID(t, divisions, m.DivisionID, firstPlayer(m.TeamA))

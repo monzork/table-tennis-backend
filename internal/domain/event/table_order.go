@@ -22,7 +22,7 @@ func CompareTables(a, b *int) int {
 func (e *Event) MatchesInProgress() []Match {
 	var playing []Match
 	for _, m := range e.Matches {
-		if m.Status == "in_progress" {
+		if m.Status == StatusInProgress {
 			playing = append(playing, m)
 		}
 	}

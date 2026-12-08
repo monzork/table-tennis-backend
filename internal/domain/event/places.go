@@ -28,7 +28,7 @@ func GetTeamDisplayName(team []*player.Player, tournamentType string) string {
 
 // GetTournamentPlaces determines the 1st, 2nd, and 3rd place winners of a finished event.
 func GetTournamentPlaces(t *Event) (first, second, third string) {
-	if t.Status != "finished" {
+	if t.Status != StatusFinished {
 		return "", "", ""
 	}
 
@@ -37,7 +37,7 @@ func GetTournamentPlaces(t *Event) (first, second, third string) {
 		var finalMatch *Match
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == "final" && m.Status == "finished" && m.TeamMatchID == nil {
+			if m.Stage == "final" && m.Status == StatusFinished && m.TeamMatchID == nil {
 				finalMatch = m
 				break
 			}
@@ -59,7 +59,7 @@ func GetTournamentPlaces(t *Event) (first, second, third string) {
 		var semiLosers []string
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == "semifinal" && m.Status == "finished" && m.TeamMatchID == nil {
+			if m.Stage == "semifinal" && m.Status == StatusFinished && m.TeamMatchID == nil {
 				if m.WinnerTeam == "A" {
 					semiLosers = append(semiLosers, GetTeamDisplayName(m.TeamB, t.Type))
 				} else if m.WinnerTeam == "B" {

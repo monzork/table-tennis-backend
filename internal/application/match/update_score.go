@@ -76,7 +76,7 @@ func (uc *UpdateMatchScoreUseCase) Execute(
 		return errs.NotFound("event not found: %w", err)
 	}
 
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		return errs.Invalid("cannot update score of a finished event")
 	}
 
@@ -111,7 +111,7 @@ func (uc *UpdateMatchScoreUseCase) ExecuteWalkover(
 		return errs.NotFound("event not found: %w", err)
 	}
 
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		return errs.Invalid("cannot update score of a finished event")
 	}
 
@@ -153,7 +153,7 @@ func (uc *UpdateMatchScoreUseCase) ExecuteDoubleForfeit(
 		return errs.NotFound("event not found: %w", err)
 	}
 
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		return errs.Invalid("cannot update score of a finished event")
 	}
 

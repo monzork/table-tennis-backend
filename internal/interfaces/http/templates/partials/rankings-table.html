@@ -1,7 +1,7 @@
 {{range $group := .Groups}}
     {{if and $.IsDivisional $group.Division}}
-        <tr class="division-header bg-black/80 border-y-2 border-white/10">
-            <td colspan="4" class="py-3 px-4 sm:py-4 sm:px-6 font-black uppercase italic text-lg sm:text-2xl tracking-widest text-left" style="color: {{$group.Division.Color}};">
+        <tr class="division-header max-sm:block bg-black/80 border-y-2 border-white/10">
+            <td colspan="4" class="max-sm:block py-3 px-4 sm:py-4 sm:px-6 font-black uppercase italic text-lg sm:text-2xl tracking-widest text-left" style="color: {{$group.Division.Color}};">
                 {{$group.Division.Name}}
                 <span class="text-[10px] sm:text-xs font-light tracking-normal text-gray-400 ml-2 sm:ml-3 not-italic">
                     {{$group.Division.MinElo}} - {{if $group.Division.MaxElo}}{{$group.Division.MaxElo}}{{else}}∞{{end}}
@@ -10,86 +10,41 @@
         </tr>
     {{end}}
     {{range $p := $group.Players}}
-        {{/* ─── Desktop row (hidden on mobile) ─── */}}
-        <tr class="ranking-row group cursor-default transition-all duration-300 hidden sm:table-row">
-            <td class="py-6 px-4 text-center font-black text-3xl italic text-gray-400 group-hover:text-white transition-colors">
-                {{.Rank}}
-                <div class="text-center">{{rankMovement .RankDelta}}</div>
+        {{/* One row: a card on phones, a table row from sm up. */}}
+        <tr class="ranking-row group cursor-default transition-all duration-300 max-sm:flex max-sm:items-center max-sm:gap-3 max-sm:px-4 max-sm:py-3 max-sm:mb-2 max-sm:rounded-xl max-sm:bg-white/5 max-sm:border max-sm:border-white/5">
+            <td class="shrink-0 text-center sm:py-6 sm:px-4">
+                <div class="w-10 h-10 rounded-xl bg-linear-to-br from-white/10 to-white/5 border border-white/10 shadow-lg flex items-center justify-center font-black italic text-lg text-gray-300 group-hover:text-white transition-colors sm:w-auto sm:h-auto sm:bg-none sm:border-0 sm:shadow-none sm:text-3xl sm:text-gray-400">{{.Rank}}</div>
+                <div class="mt-0.5 sm:mt-0">{{rankMovement .RankDelta}}</div>
             </td>
-            <td class="py-6 px-4">
+            <td class="flex-1 min-w-0 sm:py-6 sm:px-4">
                 <div class="flex items-center gap-6">
-                    <div class="w-12 h-12 rounded-xl bg-linear-to-br from-white/10 to-white/5 flex items-center justify-center text-gray-300 border border-white/10 font-black shadow-lg group-hover:border-white/30 transition-colors">
-                        {{.Gender}}
-                    </div>
-                    <div>
-                        <a href="/players/{{.ID}}/stats" title="{{t $.T "rankings_table.view"}}" class="text-2xl tracking-wide text-gray-200 font-bold hover:text-white hover:underline transition-colors">
-                            <span class="font-light text-gray-400 mr-1">{{.FirstNameWithSecond}}</span><span class="uppercase">{{.LastNameWithSecond}}</span>
+                    <div class="hidden sm:flex w-12 h-12 rounded-xl bg-linear-to-br from-white/10 to-white/5 items-center justify-center text-gray-300 border border-white/10 font-black shadow-lg group-hover:border-white/30 transition-colors">{{.Gender}}</div>
+                    <div class="min-w-0">
+                        <a href="/players/{{.ID}}/stats" title="{{t $.T "rankings_table.view"}}" class="max-sm:text-base max-sm:leading-tight wrap-break-word sm:text-2xl sm:tracking-wide text-gray-200 font-bold hover:text-white hover:underline transition-colors">
+                            <span class="font-light text-gray-400 mr-0.5 sm:mr-1">{{.FirstNameWithSecond}}</span><span class="uppercase">{{.LastNameWithSecond}}</span>
                         </a>
-                        {{if and $.ShowInactive .Inactive}}
-                        <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30">{{t $.T "rankings_table.inactive"}}</span>
-                        {{end}}
-                        {{if .Inactive}}{{$lost := inactivityLoss $.RankType .LostToInactivitySingles .LostToInactivityDoubles}}{{if gt $lost 0}}
-                        <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30" title="{{t $.T "rankings_table.lost_title"}}">-{{$lost}} {{t $.T "rankings_table.lost"}}</span>
-                        {{end}}{{end}}
-                    </div>
-                </div>
-            </td>
-            <td class="py-6 px-4 text-center">
-                <div class="inline-flex items-center px-4 py-2 rounded-lg bg-black/60 border border-white/10 text-gray-300 text-sm font-bold tracking-widest shadow-inner group-hover:border-white/30 transition-colors">
-                    {{.Country}}
-                </div>
-            </td>
-            <td class="py-6 px-4 text-right pr-8">
-                <div class="flex items-center justify-end gap-3">
-                    <span class="font-black text-3xl italic text-white tracking-tight">{{if eq $.RankType "doubles"}}{{.DoublesElo}}{{else}}{{.SinglesElo}}{{end}}</span>
-                    <a href="/players/{{.ID}}/stats" title="{{t $.T "rankings_table.view"}}" class="shrink-0 w-9 h-9 rounded-lg bg-black/60 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white hover:border-white/30 transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                    </a>
-                </div>
-            </td>
-        </tr>
-
-        {{/* ─── Mobile card row (visible only on small screens) ─── */}}
-        <tr class="ranking-row sm:hidden border-b border-white/5 relative block w-full mb-2 bg-white/5 rounded-xl border border-white/5">
-            <td colspan="4" class="block w-full p-0">
-                <div class="flex items-center gap-3 px-4 py-3 active:scale-[0.98] transition-transform duration-200 cursor-default">
-                    {{/* Rank badge */}}
-                    <div class="shrink-0 flex flex-col items-center justify-center">
-                        <div class="w-10 h-10 rounded-xl bg-linear-to-br from-white/10 to-white/5 border border-white/10 flex items-center justify-center font-black text-lg italic text-gray-300 shadow-lg">
-                            {{.Rank}}
-                        </div>
-                        <div class="mt-0.5">{{rankMovement .RankDelta}}</div>
-                    </div>
-
-                    {{/* Player info */}}
-                    <div class="flex-1 min-w-0">
-                        <a href="/players/{{.ID}}/stats" class="text-base font-bold text-gray-200 leading-tight wrap-break-word hover:underline">
-                            <span class="font-light text-gray-400 mr-0.5">{{.FirstNameWithSecond}}</span><span class="uppercase">{{.LastNameWithSecond}}</span>
-                        </a>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[9px] font-bold tracking-widest text-gray-400 bg-black/40 border border-white/10 px-1.5 py-0.5 rounded-sm shadow-inner uppercase">{{.Country}}</span>
-                            {{if $.Compact}}
-                                <span class="text-[9px] font-bold tracking-widest text-gray-500">{{.Gender}}</span>
-                            {{end}}
+                        <span class="flex items-center gap-2 mt-1 sm:inline sm:mt-0">
+                            <span class="sm:hidden text-[9px] font-bold tracking-widest text-gray-400 bg-black/40 border border-white/10 px-1.5 py-0.5 rounded-sm shadow-inner uppercase">{{.Country}}</span>
                             {{if and $.ShowInactive .Inactive}}
-                            <span class="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-sm bg-red-500/20 text-red-400 border border-red-500/30">{{t $.T "rankings_table.inactive"}}</span>
+                            <span class="inline-flex items-center px-1.5 sm:px-2 sm:ml-2 py-0.5 rounded-sm text-[9px] sm:text-[10px] font-bold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30">{{t $.T "rankings_table.inactive"}}</span>
                             {{end}}
-                            {{if .Inactive}}{{$lostM := inactivityLoss $.RankType .LostToInactivitySingles .LostToInactivityDoubles}}{{if gt $lostM 0}}
-                            <span class="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-sm bg-red-500/20 text-red-400 border border-red-500/30">-{{$lostM}} {{t $.T "rankings_table.lost"}}</span>
+                            {{if .Inactive}}{{$lost := inactivityLoss $.RankType .LostToInactivitySingles .LostToInactivityDoubles}}{{if gt $lost 0}}
+                            <span class="inline-flex items-center px-1.5 sm:px-2 sm:ml-2 py-0.5 rounded-sm text-[9px] sm:text-[10px] font-bold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/30" title="{{t $.T "rankings_table.lost_title"}}">-{{$lost}} {{t $.T "rankings_table.lost"}}</span>
                             {{end}}{{end}}
-                        </div>
+                        </span>
                     </div>
-
-                    {{/* Points */}}
-                    <div class="shrink-0 text-right pl-2">
-                        <div class="text-xl font-black italic text-white tracking-tight leading-none">
-                            {{if eq $.RankType "doubles"}}{{.DoublesElo}}{{else}}{{.SinglesElo}}{{end}}
-                        </div>
-                        <div class="text-[9px] font-bold uppercase tracking-widest text-gray-500 mt-0.5">{{t $.T "rankings_table.pts"}}</div>
+                </div>
+            </td>
+            <td class="hidden sm:table-cell py-6 px-4 text-center">
+                <div class="inline-flex items-center px-4 py-2 rounded-lg bg-black/60 border border-white/10 text-gray-300 text-sm font-bold tracking-widest shadow-inner group-hover:border-white/30 transition-colors">{{.Country}}</div>
+            </td>
+            <td class="shrink-0 sm:py-6 sm:px-4 sm:pr-8">
+                <div class="flex items-center justify-end gap-3">
+                    <div class="text-right">
+                        <div class="text-xl sm:text-3xl font-black italic text-white tracking-tight leading-none">{{if eq $.RankType "doubles"}}{{.DoublesElo}}{{else}}{{.SinglesElo}}{{end}}</div>
+                        <div class="sm:hidden text-[9px] font-bold uppercase tracking-widest text-gray-500 mt-0.5">{{t $.T "rankings_table.pts"}}</div>
                     </div>
-
-                    {{/* View stats */}}
-                    <a href="/players/{{.ID}}/stats" title="{{t $.T "rankings_table.view"}}" class="shrink-0 w-9 h-9 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center text-gray-400">
+                    <a href="/players/{{.ID}}/stats" title="{{t $.T "rankings_table.view"}}" class="shrink-0 w-9 h-9 rounded-lg bg-black/60 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white hover:border-white/30 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                     </a>
                 </div>

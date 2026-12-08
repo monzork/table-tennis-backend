@@ -39,7 +39,7 @@ func (uc *SelfRegisterUseCase) GetOpenTournaments(ctx context.Context) ([]*tourn
 	}
 	var open []*tournamentDomain.Event
 	for _, t := range all {
-		if t.RegistrationOpen && t.Status != "finished" {
+		if t.RegistrationOpen && t.Status != tournamentDomain.StatusFinished {
 			open = append(open, t)
 		}
 	}
@@ -72,7 +72,7 @@ func (uc *SelfRegisterUseCase) Execute(
 	if err != nil {
 		return nil, "", errs.NotFound("event not found")
 	}
-	if !t.RegistrationOpen || t.Status == "finished" {
+	if !t.RegistrationOpen || t.Status == tournamentDomain.StatusFinished {
 		return nil, "", errors.New("event is not open for registration")
 	}
 

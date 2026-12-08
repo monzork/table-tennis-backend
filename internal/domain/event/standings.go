@@ -313,7 +313,7 @@ func ResolveITTFTies(tied []*PlayerStanding, allMatches []Match, depth int) []*P
 // buildMatchStats computes wins, sets won/lost, and points won/lost for a player
 func buildMatchStats(p *player.Player, matches []Match) (wins, losses, setsWon, setsLost, ptsWon, ptsLost int) {
 	for _, m := range matches {
-		if m.Status != "finished" {
+		if m.Status != StatusFinished {
 			continue
 		}
 		if m.Stage != "group" {
@@ -365,7 +365,7 @@ func matchesBetween(players []*player.Player, matches []Match) []Match {
 	}
 	var result []Match
 	for _, m := range matches {
-		if m.Status != "finished" {
+		if m.Status != StatusFinished {
 			continue
 		}
 		if m.Stage != "group" {

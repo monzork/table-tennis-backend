@@ -564,7 +564,7 @@ func buildPdfBracketRounds(t *event.Event, divID string, players []*player.Playe
 				if tm.Stage != stageNameCurrent {
 					continue
 				}
-				if tm.Status == "finished" && len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
+				if tm.Status == event.StatusFinished && len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
 					if tm.TeamA[0].ID == m.P1.Player.ID && tm.TeamB[0].ID == m.P2.Player.ID {
 						if tm.WinnerTeam == "A" {
 							return m.P1
@@ -662,7 +662,7 @@ func buildPdfBracketRounds(t *event.Event, divID string, players []*player.Playe
 				if len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
 					if (tm.TeamA[0].ID == p1.Player.ID && tm.TeamB[0].ID == p2.Player.ID) || (tm.TeamA[0].ID == p2.Player.ID && tm.TeamB[0].ID == p1.Player.ID) {
 						finalMatch = &t.Matches[k]
-						if tm.Status == "finished" {
+						if tm.Status == event.StatusFinished {
 							if tm.WinnerTeam == "A" {
 								if tm.TeamA[0].ID == p1.Player.ID {
 									champion = p1

@@ -12,7 +12,7 @@ func TestUnplayedMatch(t *testing.T) {
 	pair := func(status string) BracketMatch {
 		m := BracketMatch{Player1: slot, Player2: slot}
 		if status != "" {
-			m.Match = &event.Match{Status: status}
+			m.Match = &event.Match{Status: event.Status(status)}
 		}
 		return m
 	}

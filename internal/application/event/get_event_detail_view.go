@@ -88,7 +88,7 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 	if statusFilter != "all" || playerSearch != "" {
 		var filtered []tournamentDomain.Match
 		for _, m := range t.Matches {
-			matchStatus := statusFilter == "all" || m.Status == statusFilter
+			matchStatus := statusFilter == "all" || string(m.Status) == statusFilter
 			matchPlayer := true
 
 			if playerSearch != "" {

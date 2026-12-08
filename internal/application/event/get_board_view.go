@@ -2,7 +2,7 @@ package event
 
 import (
 	"context"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 
@@ -18,7 +18,6 @@ type BoardView struct {
 	InProgress []BoardCard
 	Finished   []BoardCard
 	AllDivs    []string
-	Tables     any
 }
 
 type GetBoardViewUseCase struct {
@@ -33,11 +32,7 @@ func NewGetBoardViewUseCase(getByID *GetTournamentByIDUseCase, divisionUC *divis
 	}
 }
 
-func (uc *GetBoardViewUseCase) Execute(
-	ctx context.Context, id, q string, selectedDivs []string,
-	buildBoardCards func(*tournamentDomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard),
-	filterBoardCards func([]BoardCard, string, []string) []BoardCard,
-) (*BoardView, error) {
+func (uc *GetBoardViewUseCase) Execute(ctx context.Context, id, q string, selectedDivs []string) (*BoardView, error) {
 	type result struct {
 		event     *tournamentDomain.Event
 		err       error
@@ -61,43 +56,30 @@ func (uc *GetBoardViewUseCase) Execute(
 		return nil, res.err
 	}
 
-	scheduled, inProgress, finished := buildBoardCards(res.event, res.divisions)
-
-	uniqueDivsMap := make(map[string]bool)
-	for _, c := range scheduled {
-		if c.DivisionName != "" {
-			uniqueDivsMap[c.DivisionName] = true
-		}
-	}
-	for _, c := range inProgress {
-		if c.DivisionName != "" {
-			uniqueDivsMap[c.DivisionName] = true
-		}
-	}
-	for _, c := range finished {
-		if c.DivisionName != "" {
-			uniqueDivsMap[c.DivisionName] = true
-		}
-	}
-	var allDivs []string
-	for d := range uniqueDivsMap {
-		allDivs = append(allDivs, d)
-	}
-	sort.Strings(allDivs)
+	scheduled, inProgress, finished := BuildBoardCards(res.event, res.divisions)
+	allDivs := DistinctNames(slices.Concat(scheduled, inProgress, finished), func(c BoardCard) string { return c.DivisionName })
 
 	q = strings.ToLower(q)
-	if q != "" || len(selectedDivs) > 0 {
-		scheduled = filterBoardCards(scheduled, q, selectedDivs)
-		inProgress = filterBoardCards(inProgress, q, selectedDivs)
-		finished = filterBoardCards(finished, q, selectedDivs)
-	}
+	show := func(cards []BoardCard) []BoardCard { return FilterBoardCards(cards, q, selectedDivs) }
 
 	return &BoardView{
 		Event:      res.event,
 		Divisions:  res.divisions,
-		Scheduled:  scheduled,
-		InProgress: inProgress,
-		Finished:   finished,
+		Scheduled:  show(scheduled),
+		InProgress: show(inProgress),
+		Finished:   show(finished),
 		AllDivs:    allDivs,
 	}, nil
+}
+
+// DistinctNames lists, sorted and once each, the non-empty names on the cards.
+func DistinctNames(cards []BoardCard, name func(BoardCard) string) []string {
+	var out []string
+	for _, c := range cards {
+		if n := name(c); n != "" {
+			out = append(out, n)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }

@@ -8,7 +8,7 @@ import (
 
 type BoardCard struct {
 	MatchID            string
-	Status             string
+	Status             tournamentDomain.Status
 	Stage              string
 	BestOf             int
 	PlayerAName        string
@@ -64,7 +64,7 @@ type BoardCard struct {
 type SubMatchCard struct {
 	Number      int
 	IsDoubles   bool
-	Status      string
+	Status      tournamentDomain.Status
 	PlayerAName string
 	PlayerBName string
 	ScoreA      int

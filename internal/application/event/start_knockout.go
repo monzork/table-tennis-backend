@@ -33,7 +33,7 @@ func (uc *StartKnockoutStageUseCase) Execute(ctx context.Context, eventID, divID
 		return err
 	}
 
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		return errs.Invalid("cannot start knockout stage for a finished event")
 	}
 
@@ -95,7 +95,7 @@ func (uc *StartKnockoutStageUseCase) Execute(ctx context.Context, eventID, divID
 			if m.ID == "" {
 				m.ID = idgen.Generate()
 			}
-			m.Status = "scheduled"
+			m.Status = event.StatusScheduled
 			created = append(created, &m)
 		}
 	}

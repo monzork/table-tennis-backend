@@ -32,7 +32,7 @@ func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCo
 		return nil, errs.NotFound("Match not found")
 	}
 	// Restarting would reopen a recorded result; the admin resets it instead.
-	if m.Status == "finished" {
+	if m.Status == event.StatusFinished {
 		return nil, errs.Invalid("match is already finished")
 	}
 
@@ -134,7 +134,7 @@ func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCo
 		m.TableNumber = &assignedTable
 	}
 
-	m.Status = "in_progress"
+	m.Status = event.StatusInProgress
 	err = uc.matchRepo.Save(ctx, m)
 	if err != nil {
 		return nil, err

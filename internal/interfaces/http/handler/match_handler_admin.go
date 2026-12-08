@@ -130,7 +130,7 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 		"tournament":   "score_updated",
 		"tournamentId": mModel.EventID,
 		"matchId":      body.MatchID,
-		"matchStatus":  "finished",
+		"matchStatus":  string(event.StatusFinished),
 		"message":      fmt.Sprintf(msg(c, "msg.finished_result"), winStr),
 	})
 
@@ -226,7 +226,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 			"tournament":   "score_updated",
 			"tournamentId": eventID,
 			"matchId":      matchID,
-			"matchStatus":  "finished",
+			"matchStatus":  string(event.StatusFinished),
 		})
 
 		if c.Get("HX-Request") != "" {
@@ -350,7 +350,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		_ = h.matchRepo.UpdateMetadata(c.Context(), matchID, refereePtr, tableNumPtr)
 	}
 
-	var prevStatus string
+	var prevStatus event.Status
 	if mUUID, err := uuid.Parse(matchID); err == nil {
 		if prevMatch, err := h.matchRepo.GetState(c.Context(), mUUID.String()); err == nil {
 			prevStatus = prevMatch.Status
@@ -386,16 +386,16 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		"tournamentId": body.EventID,
 		"matchId":      matchID,
 	}
-	if scored != nil && scored.Status == "finished" {
-		broadcastData["matchStatus"] = "finished"
-		if prevStatus != "finished" {
+	if scored != nil && scored.Status == event.StatusFinished {
+		broadcastData["matchStatus"] = string(event.StatusFinished)
+		if prevStatus != event.StatusFinished {
 			broadcastData["message"] = fmt.Sprintf(msg(c, "msg.finished_result"), matchName)
 		}
 	}
 
 	h.broadcastToTournamentOrEvent(c, body.EventID, broadcastData)
 
-	if scored != nil && scored.Status == "finished" && prevStatus != "finished" {
+	if scored != nil && scored.Status == event.StatusFinished && prevStatus != event.StatusFinished {
 		if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
 			if scored.Stage == "group" && event.GroupStageFinished(t.Matches) {
 				h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{

@@ -249,7 +249,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 	}
 
 	// 1. FINAL STANDINGS / PLACINGS
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		hasPlaces := false
 		for _, dt := range divsToCheck {
 			f, s, td := GetDivisionPlaces(t, dt.Players)
@@ -624,7 +624,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 							var mVal = "-"
 							for _, m := range gMatches {
 								if (m.TeamA[0].ID == p1.ID && m.TeamB[0].ID == p2.ID) || (m.TeamA[0].ID == p2.ID && m.TeamB[0].ID == p1.ID) {
-									if m.Status == "finished" {
+									if m.Status == event.StatusFinished {
 										if m.IsForfeit {
 											mVal = "NSP"
 										} else if m.TeamA[0].ID == p1.ID {
@@ -947,7 +947,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 					pdf.Rect(x, y+boxH/2, boxW, boxH/2, "FD")
 
 					p1Bold, p2Bold := "", ""
-					if m.Match != nil && m.Match.Status == "finished" {
+					if m.Match != nil && m.Match.Status == event.StatusFinished {
 						if m.Match.WinnerTeam == "A" {
 							p1Bold = "B"
 						} else if m.Match.WinnerTeam == "B" {
@@ -1027,7 +1027,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 								pdf.SetTextColor(30, 80, 220) // blue
 								pdf.Text(lineX1+1, currentMidY-1, tr(matchDetails))
 
-								if mForDetails.Match.Status == "finished" {
+								if mForDetails.Match.Status == event.StatusFinished {
 									scoreStr := fmt.Sprintf("(%d-%d)", mForDetails.Match.ScoreA(), mForDetails.Match.ScoreB())
 									if mForDetails.Match.IsForfeit {
 										scoreStr = "(" + L(lang, "W/O") + ")"
@@ -1061,7 +1061,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 	}
 
 	// 5. EVENT METRICS
-	if t.Status == "finished" && t.Metrics != nil {
+	if t.Status == event.StatusFinished && t.Metrics != nil {
 		pdf.AddPageFormat("P", fpdf.SizeType{Wd: 210, Ht: 297})
 		pdf.SetMargins(15, 52, 15)
 

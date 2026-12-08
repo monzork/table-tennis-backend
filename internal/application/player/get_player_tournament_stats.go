@@ -130,7 +130,7 @@ func (uc *GetPlayerTournamentStatsUseCase) Execute(ctx context.Context, playerID
 		view := PlayerEventStatsView{
 			Event:            ev,
 			Stats:            stats,
-			Matches:          tournamentEvent.BuildPlayerMatchDetails(playerID, ev.Matches, ev.Status == "finished"),
+			Matches:          tournamentEvent.BuildPlayerMatchDetails(playerID, ev.Matches, ev.Status == tournamentEvent.StatusFinished),
 			Participated:     stats.Played > 0,
 			PendingProposals: tournamentEvent.BuildPendingProposalPreviews(playerID, ev.Name, ev.Matches),
 		}

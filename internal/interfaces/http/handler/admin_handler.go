@@ -10,6 +10,7 @@ import (
 	"table-tennis-backend/internal/application/player"
 	"table-tennis-backend/internal/domain/dashboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
+	matchDomain "table-tennis-backend/internal/domain/event"
 
 	"github.com/gofiber/fiber/v2"
 	eventUC "table-tennis-backend/internal/application/tournament"
@@ -99,7 +100,7 @@ func (h *AdminHandler) Players(c *fiber.Ctx) error {
 			return
 		}
 		for _, t := range events {
-			if t.Status != "finished" {
+			if t.Status != matchDomain.StatusFinished {
 				activeTournaments = append(activeTournaments, t)
 			}
 		}

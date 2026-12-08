@@ -12,7 +12,7 @@ type MatchView struct {
 	MatchType  string
 	TeamA      []*player.Player
 	TeamB      []*player.Player
-	Status     string
+	Status     event.Status
 	WinnerTeam *string
 }
 

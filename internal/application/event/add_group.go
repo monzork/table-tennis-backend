@@ -24,7 +24,7 @@ func (uc *AddGroupUseCase) Execute(ctx context.Context, eventID string, division
 		return err
 	}
 
-	if t.Status == "finished" {
+	if t.Status == event.StatusFinished {
 		return errs.Invalid("cannot add groups to a finished event")
 	}
 

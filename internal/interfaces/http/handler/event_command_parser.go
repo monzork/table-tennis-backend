@@ -28,10 +28,7 @@ func parseCreateEventCommand(c *fiber.Ctx) (event.CreateEventCommand, error) {
 		return event.CreateEventCommand{}, err
 	}
 
-	var participantIDs []string
-	for _, id := range c.Request().PostArgs().PeekMulti("participant_ids[]") {
-		participantIDs = append(participantIDs, string(id))
-	}
+	participantIDs := formValues(c, "participant_ids[]")
 
 	var newPlayers []event.NewPlayerData
 	firstNames := c.Request().PostArgs().PeekMulti("new_player_first_name[]")
@@ -129,10 +126,7 @@ func parseUpdateEventCommand(c *fiber.Ctx) (event.UpdateEventCommand, error) {
 		return event.UpdateEventCommand{}, err
 	}
 
-	var participantIDs []string
-	for _, pid := range c.Request().PostArgs().PeekMulti("participant_ids[]") {
-		participantIDs = append(participantIDs, string(pid))
-	}
+	participantIDs := formValues(c, "participant_ids[]")
 
 	var newPlayers []event.NewPlayerData
 	firstNames := c.Request().PostArgs().PeekMulti("new_player_first_name[]")

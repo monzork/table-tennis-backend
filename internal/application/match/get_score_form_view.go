@@ -39,7 +39,7 @@ type ScoreFormView struct {
 	RefereeID      string
 	TableNumber    *int
 	TableNumberVal int
-	Status         string
+	Status         event.Status
 	Participants   []*player.Player
 }
 
@@ -80,7 +80,7 @@ func (uc *GetScoreFormViewUseCase) Execute(
 	// TeamA/TeamB players) once — every other lookup below reuses it instead
 	// of hitting the DB again.
 	var existingMatch *event.Match
-	matchStatus := "scheduled"
+	matchStatus := event.StatusScheduled
 	refereeIDStr := ""
 	var matchTableNumber *int
 	var matchPin string

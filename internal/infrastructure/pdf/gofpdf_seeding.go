@@ -29,7 +29,7 @@ func isGroupFinished(t *event.Event, g *event.Group) bool {
 			}
 		}
 		if p1InGroup && p2InGroup {
-			if m.Status == "finished" {
+			if m.Status == event.StatusFinished {
 				finished++
 			}
 		}

@@ -48,7 +48,7 @@ type EnrollCandidate struct {
 }
 
 func openSingles(e *subEventDomain.Event) bool {
-	return e.Type == "singles" && e.Status != "finished"
+	return e.Type == "singles" && e.Status != subEventDomain.StatusFinished
 }
 
 func isEntered(e *subEventDomain.Event, playerID string) bool {
@@ -63,7 +63,7 @@ func youthEvent(t *tournamentDomain.Tournament, p *playerDomain.Player, category
 		sex = "women"
 	}
 	for _, e := range t.Events {
-		if e.Type == "singles" && e.AgeCategory == category && e.EventCategory == sex && e.Status != "finished" {
+		if e.Type == "singles" && e.AgeCategory == category && e.EventCategory == sex && e.Status != subEventDomain.StatusFinished {
 			return e
 		}
 	}

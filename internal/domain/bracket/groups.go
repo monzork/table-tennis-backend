@@ -100,7 +100,7 @@ func buildGroupEliminationGroups(t *event.Event, divID string, divisionName stri
 					for _, p2 := range g.Players {
 						if p1.ID != p2.ID {
 							if (m.TeamA[0].ID == p1.ID && m.TeamB[0].ID == p2.ID) || (m.TeamA[0].ID == p2.ID && m.TeamB[0].ID == p1.ID) {
-								if m.Status == "finished" {
+								if m.Status == event.StatusFinished {
 									finished++
 								}
 							}
@@ -168,7 +168,7 @@ func buildGroupEliminationGroups(t *event.Event, divID string, divisionName stri
 				for _, p2 := range gp {
 					if p1.ID != p2.ID {
 						if (m.TeamA[0].ID == p1.ID && m.TeamB[0].ID == p2.ID) || (m.TeamA[0].ID == p2.ID && m.TeamB[0].ID == p1.ID) {
-							if m.Status == "finished" {
+							if m.Status == event.StatusFinished {
 								finished++
 							}
 						}

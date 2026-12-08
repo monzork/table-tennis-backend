@@ -88,7 +88,7 @@ func splitKnockoutRounds(rounds []Round) (left, right, center []Round) {
 }
 
 func getMatchWinner(m BracketMatch) *MatchSlot {
-	if m.Match == nil || m.Match.Status != "finished" {
+	if m.Match == nil || m.Match.Status != event.StatusFinished {
 		return &MatchSlot{Seed: 0, Player: nil}
 	}
 	if m.Player1 != nil && m.Player1.Player != nil && m.Player2 != nil && m.Player2.Player != nil {
@@ -108,7 +108,7 @@ func getMatchWinner(m BracketMatch) *MatchSlot {
 }
 
 func getMatchLoser(m BracketMatch) *MatchSlot {
-	if m.Match == nil || m.Match.Status != "finished" {
+	if m.Match == nil || m.Match.Status != event.StatusFinished {
 		return &MatchSlot{Seed: 0, Player: nil}
 	}
 	if m.Player1 != nil && m.Player1.Player != nil && m.Player2 != nil && m.Player2.Player != nil {
@@ -262,7 +262,7 @@ func buildBracketRounds(t *event.Event, divID string, players []*player.Player, 
 				if tm.Stage != stageNameCurrent {
 					continue
 				}
-				if tm.Status == "finished" && len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
+				if tm.Status == event.StatusFinished && len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
 					if tm.TeamA[0].ID == m.P1.Player.ID && tm.TeamB[0].ID == m.P2.Player.ID {
 						if tm.WinnerTeam == "A" {
 							return m.P1
@@ -308,7 +308,7 @@ func buildBracketRounds(t *event.Event, divID string, players []*player.Player, 
 				if tm.Stage != stageNameCurrent {
 					continue
 				}
-				if tm.Status == "finished" && len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
+				if tm.Status == event.StatusFinished && len(tm.TeamA) > 0 && len(tm.TeamB) > 0 {
 					if tm.TeamA[0].ID == m.P1.Player.ID && tm.TeamB[0].ID == m.P2.Player.ID {
 						if tm.WinnerTeam == "A" {
 							return m.P2
@@ -418,7 +418,7 @@ func buildBracketRounds(t *event.Event, divID string, players []*player.Player, 
 					if (tm.TeamA[0].ID == p1.Player.ID && tm.TeamB[0].ID == p2.Player.ID) || (tm.TeamA[0].ID == p2.Player.ID && tm.TeamB[0].ID == p1.Player.ID) {
 						finalMatch = &t.Matches[k]
 						// Only crown champion when the final match is actually finished
-						if tm.Status == "finished" {
+						if tm.Status == event.StatusFinished {
 							if tm.WinnerTeam == "A" {
 								if tm.TeamA[0].ID == p1.Player.ID {
 									champion = p1
