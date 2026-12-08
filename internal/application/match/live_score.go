@@ -3,8 +3,9 @@ package match
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	"table-tennis-backend/internal/domain/event"
 )
@@ -14,7 +15,7 @@ var (
 	// was editing, e.g. a second device or an admin changed it.
 	ErrScoreConflict = errors.New("the score was changed elsewhere")
 	// ErrMatchClosed means the match already has a result; only an admin may change it.
-	ErrMatchClosed = errors.New("the match is already finished")
+	ErrMatchClosed = errs.Invalid("the match is already finished")
 	// ErrTeamMatchup means the match is a team tie, which is scored through its rubbers.
 	ErrTeamMatchup = errors.New("team matches are scored one rubber at a time")
 )
@@ -30,7 +31,7 @@ func (uc *UpdateMatchScoreUseCase) ExecuteLive(
 ) (*event.Match, bool, error) {
 	m, err := uc.matchRepo.GetByID(ctx, matchID)
 	if err != nil {
-		return nil, false, fmt.Errorf("match not found: %w", err)
+		return nil, false, errs.NotFound("match not found: %w", err)
 	}
 	if m.MatchType == "teams" && m.TeamMatchID == nil {
 		return nil, false, ErrTeamMatchup
@@ -46,9 +47,9 @@ func (uc *UpdateMatchScoreUseCase) ExecuteLive(
 		return m, false, ErrScoreConflict
 	}
 
-	t, err := uc.tournamentRepo.GetByID(ctx, m.EventID)
+	t, err := uc.tournamentRepo.GetMeta(ctx, m.EventID)
 	if err != nil {
-		return nil, false, fmt.Errorf("event not found: %w", err)
+		return nil, false, errs.NotFound("event not found: %w", err)
 	}
 	if t.Status == "finished" {
 		return m, false, ErrMatchClosed

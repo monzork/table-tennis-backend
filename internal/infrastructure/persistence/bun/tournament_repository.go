@@ -2,6 +2,7 @@ package bun
 
 import (
 	"context"
+
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/domain/tournament"
@@ -72,7 +73,10 @@ func (r *TournamentRepository) GetByID(ctx context.Context, idStr string) (*tour
 		return nil, err
 	}
 
-	tourneys, _ := r.tournamentRepo.GetByTournamentID(ctx, id, false)
+	tourneys, err := r.tournamentRepo.GetByTournamentID(ctx, id, false)
+	if err != nil {
+		return nil, err
+	}
 
 	return &tournament.Tournament{
 		ID:                      model.ID.String(),
@@ -101,7 +105,10 @@ func (r *TournamentRepository) GetByIDDeep(ctx context.Context, idStr string) (*
 		return nil, err
 	}
 
-	tourneys, _ := r.tournamentRepo.GetByTournamentID(ctx, id, true)
+	tourneys, err := r.tournamentRepo.GetByTournamentID(ctx, id, true)
+	if err != nil {
+		return nil, err
+	}
 
 	return &tournament.Tournament{
 		ID:                      model.ID.String(),
@@ -135,7 +142,9 @@ func (r *TournamentRepository) GetAll(ctx context.Context) ([]*tournament.Tourna
 	}
 
 	var allEventModels []EventModel
-	_ = ExtractDB(ctx, r.db).NewSelect().Model(&allEventModels).Where("tournament_id IN (?)", bun.List(eventIDs)).Scan(ctx)
+	if err := ExtractDB(ctx, r.db).NewSelect().Model(&allEventModels).Where("tournament_id IN (?)", bun.List(eventIDs)).Scan(ctx); err != nil {
+		return nil, err
+	}
 
 	// Collect event IDs for batch loading participants and teams
 	tournamentIDs := make([]uuid.UUID, len(allEventModels))
@@ -146,12 +155,16 @@ func (r *TournamentRepository) GetAll(ctx context.Context) ([]*tournament.Tourna
 	// Batch-load participants, teams, team players, and players
 	var allPartModels []EventParticipantModel
 	if len(tournamentIDs) > 0 {
-		_ = ExtractDB(ctx, r.db).NewSelect().Model(&allPartModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Scan(ctx)
+		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allPartModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Scan(ctx); err != nil {
+			return nil, err
+		}
 	}
 
 	var allTeamModels []TeamModel
 	if len(tournamentIDs) > 0 {
-		_ = ExtractDB(ctx, r.db).NewSelect().Model(&allTeamModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Order("name ASC").Scan(ctx)
+		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allTeamModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Order("name ASC").Scan(ctx); err != nil {
+			return nil, err
+		}
 	}
 
 	teamIDs := make([]uuid.UUID, len(allTeamModels))
@@ -161,7 +174,9 @@ func (r *TournamentRepository) GetAll(ctx context.Context) ([]*tournament.Tourna
 
 	var allTPModels []TeamPlayerModel
 	if len(teamIDs) > 0 {
-		_ = ExtractDB(ctx, r.db).NewSelect().Model(&allTPModels).Where("team_id IN (?)", bun.List(teamIDs)).Scan(ctx)
+		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allTPModels).Where("team_id IN (?)", bun.List(teamIDs)).Scan(ctx); err != nil {
+			return nil, err
+		}
 	}
 
 	// Collect all player IDs
@@ -182,7 +197,9 @@ func (r *TournamentRepository) GetAll(ctx context.Context) ([]*tournament.Tourna
 	playerCache := make(map[uuid.UUID]*playerModel)
 	if len(playerIDs) > 0 {
 		var allPlayers []PlayerModel
-		_ = ExtractDB(ctx, r.db).NewSelect().Model(&allPlayers).Where("id IN (?)", bun.List(playerIDs)).Scan(ctx)
+		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allPlayers).Where("id IN (?)", bun.List(playerIDs)).Scan(ctx); err != nil {
+			return nil, err
+		}
 		for i := range allPlayers {
 			playerCache[allPlayers[i].ID] = &allPlayers[i]
 		}
@@ -329,16 +346,34 @@ func (r *TournamentRepository) Delete(ctx context.Context, idStr string) error {
 
 		// Cascade-delete all event dependents in batch
 		if len(tournamentIDs) > 0 {
-			tx.NewDelete().TableExpr("match_sets").Where("match_id IN (SELECT id FROM matches WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx)
+			if _, err := tx.NewDelete().TableExpr("match_sets").Where("match_id IN (SELECT id FROM matches WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
 			// Clear self-referencing FKs before deleting matches
-			tx.NewUpdate().TableExpr("matches").Set("next_match_id = NULL, team_match_id = NULL").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("matches").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("event_stage_rules").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("groups").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("event_participants").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("team_players").Where("team_id IN (SELECT id FROM teams WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("teams").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
+			if _, err := tx.NewUpdate().TableExpr("matches").Set("next_match_id = NULL, team_match_id = NULL").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("matches").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("event_stage_rules").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("groups").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("event_participants").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("team_players").Where("team_id IN (SELECT id FROM teams WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("teams").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
 		}
 
 		// Delete the events themselves
@@ -384,15 +419,33 @@ func (r *TournamentRepository) DeleteEvents(ctx context.Context, idStrs []string
 		}
 
 		if len(tournamentIDs) > 0 {
-			tx.NewDelete().TableExpr("match_sets").Where("match_id IN (SELECT id FROM matches WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewUpdate().TableExpr("matches").Set("next_match_id = NULL, team_match_id = NULL").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("matches").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("event_stage_rules").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("groups").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("event_participants").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("team_players").Where("team_id IN (SELECT id FROM teams WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx)
-			tx.NewDelete().TableExpr("teams").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx)
+			if _, err := tx.NewDelete().TableExpr("match_sets").Where("match_id IN (SELECT id FROM matches WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewUpdate().TableExpr("matches").Set("next_match_id = NULL, team_match_id = NULL").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("matches").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("event_stage_rules").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("groups").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("event_participants").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("team_players").Where("team_id IN (SELECT id FROM teams WHERE event_id IN (?))", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
+			if _, err := tx.NewDelete().TableExpr("teams").Where("event_id IN (?)", bun.List(tournamentIDs)).Exec(ctx); err != nil {
+				return err
+			}
 		}
 
 		if len(tournamentIDs) > 0 {

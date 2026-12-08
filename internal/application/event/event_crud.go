@@ -2,11 +2,13 @@ package event
 
 import (
 	"context"
+	"log/slog"
+	"time"
+
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/infrastructure/pin"
-	"time"
 )
 
 // ─── Get By ID ───────────────────────────────────────────────────────────────
@@ -44,7 +46,9 @@ func (uc *GetTournamentByIDUseCase) Execute(ctx context.Context, idStr string) (
 	}
 	if needsGroupRegen {
 		if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err == nil {
-			_ = uc.repo.Update(ctx, t)
+			if err := uc.repo.Update(ctx, t); err != nil {
+				slog.Warn("failed to save regenerated groups", "eventID", t.ID, "error", err)
+			}
 		}
 	}
 

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+
 	"table-tennis-backend/internal/infrastructure/excel"
 
 	"html/template"
@@ -344,7 +345,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 		}
 		c.Locals("Lang", lang)
 
-		translations := make(map[string]string)
+		var translations map[string]string
 		if lang == "es" {
 			translations = map[string]string{
 				"nav.dashboard": "Dashboard",
@@ -400,7 +401,6 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	app.Get("/public/score/:matchId", matchHandler.ShowMatchScorePage)
 	app.Get("/public/score/table/:tableNumber/event/:eventId", matchHandler.ShowTableScorePage)
 	app.Get("/public/score/table/:tableNumber/tournament/:tournamentId", matchHandler.ShowTableScorePage)
-	app.Post("/public/score/:matchId/verify", matchHandler.ValidateMatchPIN)
 
 	// Public tournament endpoints
 	app.Get("/public/tournaments", eventHandler.PublicList)

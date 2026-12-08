@@ -2,7 +2,8 @@ package event
 
 import (
 	"context"
-	"errors"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	"table-tennis-backend/internal/domain/division"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
@@ -36,7 +37,7 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 		return err
 	}
 	if t.Status == "finished" {
-		return errors.New("event is already finished")
+		return errs.Invalid("event is already finished")
 	}
 
 	// Check if all matches are finished
@@ -45,7 +46,7 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 		return err
 	}
 	if unfinishedCount > 0 {
-		return errors.New("cannot finish event: there are still matches in progress or scheduled")
+		return errs.Invalid("cannot finish event: there are still matches in progress or scheduled")
 	}
 
 	// Verify enough matches have been played for the format
@@ -60,7 +61,7 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 	}
 
 	if participantCount > 1 && finishedCount < participantCount-1 {
-		return errors.New("cannot finish event: not all rounds have been played")
+		return errs.Invalid("cannot finish event: not all rounds have been played")
 	}
 
 	// Rate the event unless it is exempt
@@ -70,7 +71,10 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 		if err != nil {
 			return err
 		}
-		changes = rateEvent(ctx, uc.tournamentRepo, uc.matchRepo, uc.divisionRepo, t, snapshots)
+		changes, err = rateEvent(ctx, uc.tournamentRepo, uc.matchRepo, uc.divisionRepo, t, snapshots)
+		if err != nil {
+			return err
+		}
 	}
 
 	snapshots, err := uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
@@ -81,7 +85,10 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 		return err
 	}
 
-	snapshots, _ = uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
+	snapshots, err = uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
+	if err != nil {
+		return err
+	}
 
 	calculator := tournamentDomain.NewMetricsCalculator()
 	t.Metrics = calculator.Calculate(t, snapshots)

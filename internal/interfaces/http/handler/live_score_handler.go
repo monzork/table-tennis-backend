@@ -86,7 +86,7 @@ func (h *MatchHandler) renderLiveScorePage(c *fiber.Ctx, m *event.Match) error {
 	if m.MatchType == "teams" && m.TeamMatchID == nil {
 		return c.Redirect("/score/" + m.ID)
 	}
-	t, err := h.tournamentRepo.GetByID(c.Context(), m.EventID)
+	t, err := h.tournamentRepo.GetMeta(c.Context(), m.EventID)
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "Event not found")
 	}

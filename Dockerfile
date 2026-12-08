@@ -1,5 +1,5 @@
 # ── Build stage ───────────────────────────────────────────────────────────────
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 # Allow the build to proceed even if go.mod specifies a newer Go toolchain minimum
 ENV GOTOOLCHAIN=auto

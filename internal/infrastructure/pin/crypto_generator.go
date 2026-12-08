@@ -45,6 +45,7 @@ func generateRaw() (string, error) {
 // if a checker is registered.
 func (g *CryptoGenerator) GenerateUnique() string {
 	ctx := context.Background()
+	failures := 0
 	for {
 		pin, err := generateRaw()
 		if err != nil {
@@ -57,6 +58,13 @@ func (g *CryptoGenerator) GenerateUnique() string {
 		taken, err := g.checker.IsActivePINTaken(ctx, pin)
 		if err == nil && !taken {
 			return pin
+		}
+		// A lasting query error must not spin forever; the write that
+		// follows reports it.
+		if err != nil {
+			if failures++; failures >= 5 {
+				return pin
+			}
 		}
 	}
 }

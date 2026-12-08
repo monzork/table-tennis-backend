@@ -2,6 +2,7 @@ package event
 
 import (
 	"context"
+	"log/slog"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
@@ -171,9 +172,13 @@ func (uc *CreateTournamentUseCase) Execute(ctx context.Context, cmd CreateEventC
 			pairT.KnockoutBracketsCount = cmd.KnockoutBracketsCount
 			pairT.GroupCount = cmd.GroupCount
 			if pairT.Format == "groups_elimination" || pairT.Format == "round_robin" || pairT.Format == "elimination" {
-				(&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(pairT)
+				if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(pairT); err != nil {
+					slog.Warn("failed to seed groups", "eventID", pairT.ID, "error", err)
+				}
 			}
-			uc.repo.Save(ctx, pairT)
+			if err := uc.repo.Save(ctx, pairT); err != nil {
+				return nil, err
+			}
 		}
 	}
 

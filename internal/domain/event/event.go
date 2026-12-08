@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"table-tennis-backend/internal/domain/player"
 	"time"
+
+	"table-tennis-backend/internal/domain/errs"
+	"table-tennis-backend/internal/domain/player"
 )
 
 var ErrInvalidDates = errors.New("event end date must be after start date")
@@ -274,10 +276,10 @@ func NewEvent(id string, name string, tournamentType string, format string, cate
 	// Validation mapping mapping depending on event category
 	for _, p := range participants {
 		if category == "men" && p.Gender != "M" {
-			return nil, errors.New("restricted: mens category cannot contain female players")
+			return nil, errs.Invalid("restricted: mens category cannot contain female players")
 		}
 		if category == "women" && p.Gender != "F" {
-			return nil, errors.New("restricted: womens category cannot contain male players")
+			return nil, errs.Invalid("restricted: womens category cannot contain male players")
 		}
 	}
 
@@ -285,7 +287,7 @@ func NewEvent(id string, name string, tournamentType string, format string, cate
 	// this only rejects participants too old for the selected bracket.
 	for _, p := range participants {
 		if !IsAgeEligible(p, ageCategory, start.Year()) {
-			return nil, fmt.Errorf("restricted: %s %s does not meet the %s age requirement", p.FirstName, p.LastName, ageCategory)
+			return nil, errs.Invalid("restricted: %s %s does not meet the %s age requirement", p.FirstName, p.LastName, ageCategory)
 		}
 	}
 
@@ -350,7 +352,7 @@ func (t *Event) FindMatch(matchID string) (*Match, error) {
 			return &t.Matches[i], nil
 		}
 	}
-	return nil, errors.New("match not found")
+	return nil, errs.NotFound("match not found")
 }
 
 // Remove a match
@@ -361,7 +363,7 @@ func (t *Event) RemoveMatch(matchID string) error {
 			return nil
 		}
 	}
-	return errors.New("match not found")
+	return errs.NotFound("match not found")
 }
 
 // UnassignPlayer takes a player/team out of whichever group holds them,
@@ -432,7 +434,7 @@ func (t *Event) MovePlayer(playerID string, targetGroupID string, targetIndex in
 	// never blocks placing a still-unassigned participant (e.g. one enrolled
 	// after the seeding was locked) into an existing group for the first time.
 	if t.ManualSeedingLocked && foundSource {
-		return errors.New("cannot move player: seeding is locked")
+		return errs.Invalid("cannot move player: seeding is locked")
 	}
 
 	if foundSource {
@@ -462,7 +464,7 @@ func (t *Event) MovePlayer(playerID string, targetGroupID string, targetIndex in
 		if g.ID == targetGroupID {
 			for _, p := range g.Players {
 				if p.ID == playerID {
-					return errors.New("player is already in the target group")
+					return errs.Invalid("player is already in the target group")
 				}
 			}
 
@@ -484,7 +486,7 @@ func (t *Event) MovePlayer(playerID string, targetGroupID string, targetIndex in
 	}
 
 	if !foundTarget {
-		return errors.New("target group not found")
+		return errs.NotFound("target group not found")
 	}
 
 	return nil
@@ -527,6 +529,8 @@ type EventRepository interface {
 	// callers that only need the event's own fields (rules, teams, stage
 	// config) and not its full match history.
 	GetByIDLite(ctx context.Context, id string) (*Event, error)
+	// GetMeta fetches only the event's own fields and stage rules.
+	GetMeta(ctx context.Context, id string) (*Event, error)
 	GetAll(ctx context.Context) ([]*Event, error)
 	Update(ctx context.Context, t *Event) error
 	UpdateEventIDBulk(ctx context.Context, eventIDs []string, tournamentID string) error
@@ -645,11 +649,9 @@ type FinishMatchCommand struct {
 
 // StartMatchCommand carries all inputs needed to atomically start a match.
 type StartMatchCommand struct {
-	MatchID        string
-	EventID        string
-	TableNumber    *int // nil = auto-assign
-	TotalTables    int
-	IsHighPriority bool // true for 1st division, semi/final stages
+	MatchID     string
+	EventID     string
+	TableNumber *int // nil = auto-assign
 }
 
 // StartMatchResult holds outcome of starting a match.

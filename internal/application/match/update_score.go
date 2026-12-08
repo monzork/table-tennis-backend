@@ -2,10 +2,12 @@ package match
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
+
+	"table-tennis-backend/internal/domain/errs"
 	"table-tennis-backend/internal/domain/event"
 )
 
@@ -41,7 +43,7 @@ func ParseSetScores(raw []string) ([]event.MatchSet, error) {
 		}
 		parts := strings.Split(val, "-")
 		if len(parts) != 2 {
-			return nil, fmt.Errorf("invalid set score format: %q (expected 'A-B')", val)
+			return nil, errs.Invalid("invalid set score format: %q (expected 'A-B')", val)
 		}
 		a, err := strconv.Atoi(strings.TrimSpace(parts[0]))
 		if err != nil {
@@ -69,13 +71,13 @@ func (uc *UpdateMatchScoreUseCase) Execute(
 		return err
 	}
 
-	t, err := uc.tournamentRepo.GetByID(ctx, tournamentIDStr)
+	t, err := uc.tournamentRepo.GetMeta(ctx, tournamentIDStr)
 	if err != nil {
-		return fmt.Errorf("event not found: %w", err)
+		return errs.NotFound("event not found: %w", err)
 	}
 
 	if t.Status == "finished" {
-		return fmt.Errorf("cannot update score of a finished event")
+		return errs.Invalid("cannot update score of a finished event")
 	}
 
 	stageRule := t.GetEffectiveStageRule(stage)
@@ -101,16 +103,16 @@ func (uc *UpdateMatchScoreUseCase) ExecuteWalkover(
 	forfeitingSide string,
 ) error {
 	if forfeitingSide != "A" && forfeitingSide != "B" {
-		return fmt.Errorf("invalid forfeiting side %q: cannot record walkover", forfeitingSide)
+		return errs.Invalid("invalid forfeiting side %q: cannot record walkover", forfeitingSide)
 	}
 
-	t, err := uc.tournamentRepo.GetByID(ctx, tournamentIDStr)
+	t, err := uc.tournamentRepo.GetMeta(ctx, tournamentIDStr)
 	if err != nil {
-		return fmt.Errorf("event not found: %w", err)
+		return errs.NotFound("event not found: %w", err)
 	}
 
 	if t.Status == "finished" {
-		return fmt.Errorf("cannot update score of a finished event")
+		return errs.Invalid("cannot update score of a finished event")
 	}
 
 	stageRule := t.GetEffectiveStageRule(stage)
@@ -146,13 +148,13 @@ func (uc *UpdateMatchScoreUseCase) ExecuteDoubleForfeit(
 	matchIDStr string,
 	tournamentIDStr string,
 ) error {
-	t, err := uc.tournamentRepo.GetByID(ctx, tournamentIDStr)
+	t, err := uc.tournamentRepo.GetMeta(ctx, tournamentIDStr)
 	if err != nil {
-		return fmt.Errorf("event not found: %w", err)
+		return errs.NotFound("event not found: %w", err)
 	}
 
 	if t.Status == "finished" {
-		return fmt.Errorf("cannot update score of a finished event")
+		return errs.Invalid("cannot update score of a finished event")
 	}
 
 	if err := uc.matchRepo.DoubleForfeit(ctx, matchIDStr); err != nil {
@@ -181,4 +183,28 @@ func (uc *UpdateMatchScoreUseCase) groupResultChanged(ctx context.Context, event
 	if err := uc.OnGroupResult(ctx, eventID); err != nil {
 		slog.Warn("failed to resync knockout after a group result", "eventID", eventID, "error", err)
 	}
+}
+
+// OccupiedTables lists the tables in use across the event's tournament, or
+// across the event alone when it has no parent.
+func OccupiedTables(ctx context.Context, repo event.MatchRepository, t *event.Event) []int {
+	var occupied []int
+	switch {
+	case t == nil:
+	case t.TournamentID != nil:
+		occupied, _ = repo.GetOccupiedTablesByTournament(ctx, *t.TournamentID)
+	default:
+		occupied, _ = repo.GetOccupiedTablesByEvent(ctx, t.ID)
+	}
+	return occupied
+}
+
+// TableTaken reports whether another match is being played on the table.
+func (uc *UpdateMatchScoreUseCase) TableTaken(ctx context.Context, eventID, matchID string, table int) bool {
+	t, err := uc.tournamentRepo.GetMeta(ctx, eventID)
+	if err != nil || !slices.Contains(OccupiedTables(ctx, uc.matchRepo, t), table) {
+		return false
+	}
+	taken, err := uc.matchRepo.IsTableOccupiedByOtherMatch(ctx, matchID, table)
+	return err == nil && taken
 }

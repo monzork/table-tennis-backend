@@ -32,6 +32,17 @@ func setupTestDB(t *testing.T) *bun.DB {
 	sqldb.SetMaxOpenConns(1)
 	t.Cleanup(func() { sqldb.Close() })
 
+	// A cancelled query can drop sqldb's only connection, which would take the
+	// in-memory database with it; a second handle keeps it alive.
+	keeper, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	if err := keeper.Ping(); err != nil {
+		t.Fatalf("ping sqlite: %v", err)
+	}
+	t.Cleanup(func() { keeper.Close() })
+
 	bunDB := bun.NewDB(sqldb, sqlitedialect.New())
 
 	bunDB.RegisterModel(

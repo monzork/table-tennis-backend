@@ -6,6 +6,8 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"table-tennis-backend/internal/domain/errs"
+
 	"table-tennis-backend/internal/interfaces/http/handler"
 )
 
@@ -19,7 +21,7 @@ func TestErrorHandler_TeamAssignmentValidationIsBadRequest(t *testing.T) {
 		"mixed doubles teams must consist of one male and one female player",
 	} {
 		var fe *fiber.Error
-		if !errors.As(handler.ErrorHandler(errors.New(msg)), &fe) || fe.Code != fiber.StatusBadRequest || fe.Message != msg {
+		if !errors.As(handler.ErrorHandler(errs.Invalid("%s", msg)), &fe) || fe.Code != fiber.StatusBadRequest || fe.Message != msg {
 			t.Errorf("%q: expected 400 with message, got %v", msg, fe)
 		}
 	}

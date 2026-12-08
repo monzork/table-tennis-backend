@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"table-tennis-backend/internal/domain/errs"
+
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
@@ -68,7 +70,7 @@ func (uc *SelfRegisterUseCase) Execute(
 
 	t, err := uc.tournamentRepo.GetByID(ctx, tournamentIDStr)
 	if err != nil {
-		return nil, "", errors.New("event not found")
+		return nil, "", errs.NotFound("event not found")
 	}
 	if !t.RegistrationOpen || t.Status == "finished" {
 		return nil, "", errors.New("event is not open for registration")
@@ -129,12 +131,12 @@ func (uc *SelfRegisterUseCase) Execute(
 	// Check if already a participant
 	for _, p := range t.Participants {
 		if p.ID == matched.ID {
-			return nil, "", errors.New("player is already registered in this event")
+			return nil, "", errs.Invalid("player is already registered in this event")
 		}
 	}
 
 	if !tournamentDomain.IsAgeEligible(matched, t.AgeCategory, t.StartDate.Year()) {
-		return nil, "", fmt.Errorf("restricted: %s does not meet the %s age requirement for this event", matched.FirstName+" "+matched.LastName, t.AgeCategory)
+		return nil, "", errs.Invalid("restricted: %s does not meet the %s age requirement for this event", matched.FirstName+" "+matched.LastName, t.AgeCategory)
 	}
 
 	// Persist the new participant via updating the aggregate root

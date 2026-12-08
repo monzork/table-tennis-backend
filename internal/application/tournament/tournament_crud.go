@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
+
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	eventDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
-	"time"
 )
 
 type CategoryConfig struct {
@@ -217,7 +218,7 @@ func (uc *CreateEventUseCase) Execute(
 			return
 		}
 
-		catArg := categoryGender
+		var catArg string
 		if categoryGender == "M" {
 			catArg = "men"
 		} else if categoryGender == "F" {
@@ -351,7 +352,9 @@ func (uc *CreateEventUseCase) Execute(
 		}
 	}
 	if len(validTournamentIDs) > 0 {
-		_ = uc.eventRepo.UpdateEventIDBulk(ctx, validTournamentIDs, e.ID)
+		if err := uc.eventRepo.UpdateEventIDBulk(ctx, validTournamentIDs, e.ID); err != nil {
+			return nil, err
+		}
 	}
 
 	// Reload the tournament with loaded events

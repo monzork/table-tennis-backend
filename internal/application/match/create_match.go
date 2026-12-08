@@ -2,8 +2,9 @@ package match
 
 import (
 	"context"
-	"errors"
+
 	divisionDomain "table-tennis-backend/internal/domain/division"
+	"table-tennis-backend/internal/domain/errs"
 	event "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/player"
@@ -33,7 +34,7 @@ func NewCreateMatchUseCase(
 func (uc *CreateMatchUseCase) Execute(ctx context.Context, eventID string, matchType string, teamAPlayerIDs, teamBPlayerIDs []string, opts ...string) (*event.Match, error) {
 	t, err := uc.tournamentRepo.GetByID(ctx, eventID)
 	if err != nil {
-		return nil, errors.New("event not found")
+		return nil, errs.NotFound("event not found")
 	}
 
 	isTeamBased := matchType == "doubles" || matchType == "teams"
@@ -52,13 +53,13 @@ func (uc *CreateMatchUseCase) Execute(ctx context.Context, eventID string, match
 			if players, ok := teamPlayersMap[id]; ok && len(players) > 0 {
 				teamA = append(teamA, players...)
 			} else {
-				return nil, errors.New("team A not found in event")
+				return nil, errs.NotFound("team A not found in event")
 			}
 		}
 	} else if len(teamAPlayerIDs) > 0 {
 		ps, err := uc.playerRepo.GetByIDs(ctx, teamAPlayerIDs)
 		if err != nil {
-			return nil, errors.New("team A player not found")
+			return nil, errs.NotFound("team A player not found")
 		}
 		teamA = append(teamA, ps...)
 	}
@@ -69,13 +70,13 @@ func (uc *CreateMatchUseCase) Execute(ctx context.Context, eventID string, match
 			if players, ok := teamPlayersMap[id]; ok && len(players) > 0 {
 				teamB = append(teamB, players...)
 			} else {
-				return nil, errors.New("team B not found in event")
+				return nil, errs.NotFound("team B not found in event")
 			}
 		}
 	} else if len(teamBPlayerIDs) > 0 {
 		ps, err := uc.playerRepo.GetByIDs(ctx, teamBPlayerIDs)
 		if err != nil {
-			return nil, errors.New("team B player not found")
+			return nil, errs.NotFound("team B player not found")
 		}
 		teamB = append(teamB, ps...)
 	}

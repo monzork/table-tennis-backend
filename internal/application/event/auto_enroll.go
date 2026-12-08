@@ -6,6 +6,8 @@ import (
 	"errors"
 	"slices"
 
+	"table-tennis-backend/internal/domain/errs"
+
 	subEventDomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
@@ -14,7 +16,7 @@ import (
 var (
 	ErrSuspectBirthdate = errors.New("player's birthdate looks wrong, fix it first")
 	ErrNoMatchingEvent  = errors.New("this tournament has no open singles event for the player's category and sex")
-	ErrAlreadyEnrolled  = errors.New("player is already in that event")
+	ErrAlreadyEnrolled  = errs.Invalid("player is already in that event")
 )
 
 // youngestPlausibleAge guards against placeholder birthdates (a "newborn"

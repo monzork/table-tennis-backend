@@ -2,7 +2,8 @@ package account
 
 import (
 	"context"
-	"errors"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	"table-tennis-backend/internal/domain/player"
 )
@@ -10,10 +11,10 @@ import (
 var (
 	// ErrPlayerAlreadyLinked is returned when an account tries to claim a
 	// player that already has a guardian account.
-	ErrPlayerAlreadyLinked = errors.New("player is already linked to an account")
+	ErrPlayerAlreadyLinked = errs.Invalid("player is already linked to an account")
 	// ErrClaimAlreadyPending is returned when an account tries to claim a
 	// player that another (or the same) account already has a pending claim on.
-	ErrClaimAlreadyPending = errors.New("a claim is already pending for this player")
+	ErrClaimAlreadyPending = errs.Invalid("a claim is already pending for this player")
 )
 
 // ClaimPlayerUseCase lets a guardian account request to be linked to an

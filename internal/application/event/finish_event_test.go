@@ -483,3 +483,21 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		}
 	})
 }
+
+// Rating without the divisions would silently produce wrong Elo.
+func TestFinishAndRecalculate_FailWhenDivisionsCannotBeRead(t *testing.T) {
+	repo := newMockRepo()
+	divisions := &mockDivisionRepo{getAllErr: errors.New("boom")}
+
+	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "in_progress"}
+	finish := NewFinishTournamentUseCase(repo, &mockMatchRepo{}, newMockPlayerRepo(), divisions)
+	if err := finish.Execute(context.Background(), "t1"); !errors.Is(err, divisions.getAllErr) {
+		t.Errorf("finish: got %v", err)
+	}
+
+	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "finished"}
+	recalculate := NewRecalculateTournamentEloUseCase(repo, &mockMatchRepo{}, newMockPlayerRepo(), divisions)
+	if err := recalculate.Execute(context.Background(), "t1"); !errors.Is(err, divisions.getAllErr) {
+		t.Errorf("recalculate: got %v", err)
+	}
+}

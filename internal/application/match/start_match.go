@@ -2,7 +2,8 @@ package match
 
 import (
 	"context"
-	"errors"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/tournament"
@@ -28,10 +29,10 @@ func NewStartMatchUseCase(matchRepo event.MatchRepository, eventRepo event.Repos
 func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCommand) (*event.StartMatchResult, error) {
 	m, err := uc.matchRepo.GetByID(ctx, cmd.MatchID)
 	if err != nil {
-		return nil, errors.New("Match not found")
+		return nil, errs.NotFound("Match not found")
 	}
 
-	t, err := uc.eventRepo.GetByID(ctx, m.EventID)
+	t, err := uc.eventRepo.GetMeta(ctx, m.EventID)
 	if err != nil {
 		return nil, err
 	}
@@ -52,10 +53,7 @@ func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCo
 			tournamentNumTables, _ = uc.eventRepo.GetTournamentNumTables(ctx, *t.TournamentID)
 		}
 
-		totalTables := cmd.TotalTables
-		if totalTables <= 0 {
-			totalTables = 4
-		}
+		totalTables := 4
 		if t.NumTables > 0 {
 			totalTables = t.NumTables
 		}
@@ -63,12 +61,7 @@ func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCo
 			totalTables = tournamentNumTables
 		}
 
-		var occupiedList []int
-		if t.TournamentID != nil {
-			occupiedList, _ = uc.matchRepo.GetOccupiedTablesByTournament(ctx, *t.TournamentID)
-		} else {
-			occupiedList, _ = uc.matchRepo.GetOccupiedTablesByEvent(ctx, t.ID)
-		}
+		occupiedList := OccupiedTables(ctx, uc.matchRepo, t)
 
 		occupiedMap := make(map[int]bool)
 		for _, num := range occupiedList {
@@ -104,7 +97,7 @@ func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCo
 
 		// Fallback to highest available if no priority match found
 		if !priorityFound {
-			if cmd.IsHighPriority {
+			if t.HighPriority(m.Stage) {
 				if !occupiedMap[1] {
 					assignedTable = 1
 				} else if !occupiedMap[2] && totalTables >= 2 {

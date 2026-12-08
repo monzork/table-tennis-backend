@@ -75,9 +75,7 @@ func (uc *ImportPlayersUseCase) importCSV(ctx context.Context, r io.Reader) (*Im
 			result.Skipped++
 			continue
 		}
-		if err := uc.insertRow(ctx, record, colIdx, rowNum, result); err != nil {
-			// insertRow already appended the error
-		}
+		_ = uc.insertRow(ctx, record, colIdx, rowNum, result) // failures are recorded in result
 	}
 	return result, nil
 }
@@ -118,7 +116,7 @@ func (uc *ImportPlayersUseCase) importExcel(ctx context.Context, filename string
 	colIdx := buildColIndex(rows[0])
 	result := &ImportResult{}
 	for i, row := range rows[1:] {
-		uc.insertRow(ctx, row, colIdx, i+2, result)
+		_ = uc.insertRow(ctx, row, colIdx, i+2, result) // failures are recorded in result
 	}
 	return result, nil
 }

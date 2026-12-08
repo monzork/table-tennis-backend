@@ -1,18 +1,49 @@
-run:
-  timeout: 5m
-
+version: "2"
 linters:
-  disable-all: true
+  default: none
   enable:
     - errcheck
-    - gosimple
     - govet
     - ineffassign
-    - staticcheck
-    - gofmt
     - misspell
-
-issues:
-  exclude-use-default: true
-  exclude:
-    - "Error return value of .((os\\.)?std(out|err)\\..*|.*Close|.*Flush|os\\.Remove(All)?|.*print(f|ln)?|os\\.(Un)?Setenv). is not checked"
+    - staticcheck
+  settings:
+    errcheck:
+      exclude-functions:
+        - fmt.Sscanf # form numbers: a bad value keeps the default
+        # workbook layout calls; WriteToBuffer reports a broken file
+        - (*github.com/xuri/excelize/v2.File).NewSheet
+        - (*github.com/xuri/excelize/v2.File).SetCellStyle
+        - (*github.com/xuri/excelize/v2.File).SetCellValue
+        - (*github.com/xuri/excelize/v2.File).SetColWidth
+        - (*github.com/xuri/excelize/v2.File).SetPanes
+        - (*github.com/xuri/excelize/v2.File).SetRowHeight
+        - (*github.com/xuri/excelize/v2.File).SetSheetName
+    staticcheck:
+      checks:
+        - all
+        - -QF* # style rewrites, not defects
+        - -ST1000 # package comments
+        - -ST1003 # initialism naming
+        - -ST1005 # capitalized error strings are shown to users as written
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+  exclusions:
+    generated: lax
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+      # Spanish text that misspell reads as English typos
+      - path: (i18n/translations|domain/event/placement_elo)(_test)?\.go
+        linters:
+          - misspell
+    paths:
+      - ^tmp/
+formatters:
+  enable:
+    - gofmt

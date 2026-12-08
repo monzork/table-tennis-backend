@@ -5,6 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/session"
+
 	"table-tennis-backend/internal/domain/security"
 	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/i18n"
@@ -32,8 +33,7 @@ func (h *AuthHandler) ShowLogin(c *fiber.Ctx) error {
 	// Note: We use the public layout because we don't want the admin nav menu on login
 	lang := getLang(c)
 	return c.Render("admin/login", merge(tMap(lang), fiber.Map{
-		"Title":     i18n.T(lang, "nav.singles"),
-		"CSRFToken": c.Locals("CSRFToken"),
+		"Title": i18n.T(lang, "nav.singles"),
 	}), "layouts/public")
 }
 
@@ -46,24 +46,24 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	if err := c.BodyParser(&body); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_form"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_form")}), "layouts/public")
 	}
 
 	admin, err := h.adminRepo.GetByUsername(c.Context(), body.Username)
 	if err != nil || admin == nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds")}), "layouts/public")
 	}
 
 	if err := h.hasher.Compare(admin.PasswordHash, body.Password); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds")}), "layouts/public")
 	}
 
 	sess, err := h.store.Get(c)
 	if err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session")}), "layouts/public")
 	}
 
 	// Upgrade hashes stored with a lower cost while the plain password is at hand.
@@ -80,13 +80,13 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	// New session ID on privilege change, so a planted cookie can't be reused (session fixation).
 	if err := sess.Regenerate(); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session")}), "layouts/public")
 	}
 	sess.Set("authenticated", true)
 	sess.Set("admin_username", admin.Username)
 	if err := sess.Save(); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_save_session"), "CSRFToken": c.Locals("CSRFToken")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_save_session")}), "layouts/public")
 	}
 
 	// Use HTMX redirect header if it's an HTMX request, otherwise normal redirect
@@ -101,7 +101,9 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 	sess, err := h.store.Get(c)
 	if err == nil {
-		sess.Destroy()
+		if err := sess.Destroy(); err != nil {
+			slog.Warn("logout could not destroy the session", "err", err)
+		}
 	}
 	return c.Redirect("/admin/login")
 }

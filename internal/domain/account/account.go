@@ -2,13 +2,14 @@ package account
 
 import (
 	"context"
-	"errors"
 	"time"
+
+	"table-tennis-backend/internal/domain/errs"
 )
 
 var (
-	ErrInvalidGoogleSub = errors.New("google sub cannot be empty")
-	ErrInvalidEmail     = errors.New("email cannot be empty")
+	ErrInvalidGoogleSub = errs.Invalid("google sub cannot be empty")
+	ErrInvalidEmail     = errs.Invalid("email cannot be empty")
 )
 
 // Account is a parent/guardian login backed by Google OAuth. It is

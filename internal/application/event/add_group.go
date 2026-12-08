@@ -2,8 +2,9 @@ package event
 
 import (
 	"context"
-	"errors"
 	"fmt"
+
+	"table-tennis-backend/internal/domain/errs"
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/player"
@@ -24,7 +25,7 @@ func (uc *AddGroupUseCase) Execute(ctx context.Context, eventID string, division
 	}
 
 	if t.Status == "finished" {
-		return errors.New("cannot add groups to a finished event")
+		return errs.Invalid("cannot add groups to a finished event")
 	}
 
 	// Calculate the next group letter

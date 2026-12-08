@@ -83,6 +83,10 @@ func (m *mockRepo) GetByID(ctx context.Context, id string) (*tournamentDomain.Ev
 	return t, nil
 }
 
+func (m *mockRepo) GetMeta(ctx context.Context, id string) (*tournamentDomain.Event, error) {
+	return m.GetByID(ctx, id)
+}
+
 func (m *mockRepo) GetByIDLite(ctx context.Context, id string) (*tournamentDomain.Event, error) {
 	return m.GetByID(ctx, id)
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"table-tennis-backend/internal/infrastructure/excel"
 
 	accountApp "table-tennis-backend/internal/application/account"
@@ -189,7 +190,9 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 		hashed, err := hasher.Hash(pass)
 		if err == nil {
 			if a, err := adminDomain.NewAdmin(idgen.Generate(), user, hashed); err == nil {
-				adminRepo.Save(context.Background(), a)
+				if err := adminRepo.Save(context.Background(), a); err != nil {
+					slog.Error("Failed to seed the default admin", "err", err)
+				}
 			}
 		}
 	}

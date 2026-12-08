@@ -1,7 +1,7 @@
 package event
 
 import (
-	"errors"
+	"table-tennis-backend/internal/domain/errs"
 	"table-tennis-backend/internal/domain/player"
 )
 
@@ -14,7 +14,7 @@ type Team struct {
 
 func NewTeam(id string, eventID string, name string) (*Team, error) {
 	if name == "" {
-		return nil, errors.New("team name cannot be empty")
+		return nil, errs.Invalid("team name cannot be empty")
 	}
 	return &Team{
 		ID:      id,

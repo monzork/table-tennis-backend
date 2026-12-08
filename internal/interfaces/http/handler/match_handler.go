@@ -112,15 +112,7 @@ func (h *MatchHandler) divisionName(ctx context.Context, divisionID string) stri
 }
 
 func (h *MatchHandler) getOccupiedTables(ctx context.Context, t *event.Event) []int {
-	var occupiedList []int
-	if t != nil {
-		if t.TournamentID != nil {
-			occupiedList, _ = h.matchRepo.GetOccupiedTablesByTournament(ctx, *t.TournamentID)
-		} else {
-			occupiedList, _ = h.matchRepo.GetOccupiedTablesByEvent(ctx, t.ID)
-		}
-	}
-	return occupiedList
+	return match.OccupiedTables(ctx, h.matchRepo, t)
 }
 
 func (h *MatchHandler) broadcastToTournamentOrEvent(c *fiber.Ctx, eventID string, eventData map[string]string) {
@@ -429,13 +421,8 @@ func (h *MatchHandler) resolveOrCreateMatch(c *fiber.Ctx, matchID, eventID, stag
 		return "", fiber.NewError(fiber.StatusBadRequest, "matchId or p1Id/p2Id required")
 	}
 	matchType := "singles"
-	if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
-		switch t.Type {
-		case "doubles", "mixed_doubles":
-			matchType = "doubles"
-		case "teams":
-			matchType = "teams"
-		}
+	if t, err := h.tournamentRepo.GetMeta(c.Context(), eventID); err == nil {
+		matchType = t.MatchType()
 	}
 	return h.matchRepo.FindOrCreateMatch(c.Context(), eventID, p1, p2, stage, matchType)
 }
@@ -453,7 +440,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 			return fiber.NewError(fiber.StatusNotFound, "parent match not found: "+err.Error())
 		}
 
-		t, err := h.tournamentRepo.GetByID(c.Context(), parent.EventID)
+		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID)
 		if err != nil {
 			return fiber.NewError(fiber.StatusInternalServerError, "event not found: "+err.Error())
 		}
@@ -574,13 +561,8 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 
 		if matchID == "" {
 			matchType := "singles"
-			if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
-				switch t.Type {
-				case "doubles", "mixed_doubles":
-					matchType = "doubles"
-				case "teams":
-					matchType = "teams"
-				}
+			if t, err := h.tournamentRepo.GetMeta(c.Context(), body.EventID); err == nil {
+				matchType = t.MatchType()
 			}
 
 			m, err := h.createUC.Execute(c.Context(), body.EventID, matchType, []string{body.P1Id}, []string{body.P2Id}, body.Stage)
@@ -626,30 +608,9 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		var tableNumPtr *int
 		if tableNumberStr != "" {
 			if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
-				// Check if another match in this event/tournament is currently in_progress on this table
-				var occupiedList []int
-				if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
-					if t.TournamentID != nil {
-						occupiedList, _ = h.matchRepo.GetOccupiedTablesByTournament(c.Context(), *t.TournamentID)
-					} else {
-						occupiedList, _ = h.matchRepo.GetOccupiedTablesByEvent(c.Context(), t.ID)
-					}
-
-					isOccupiedByOther := false
-					for _, occ := range occupiedList {
-						if occ == tNum {
-							occupied, _ := h.matchRepo.IsTableOccupiedByOtherMatch(c.Context(), matchID, tNum)
-							if occupied {
-								isOccupiedByOther = true
-							}
-							break
-						}
-					}
-
-					if isOccupiedByOther {
-						c.Set("HX-Trigger", `{"show-toast": {"message": "Table is currently occupied by another match!", "type": "error"}}`)
-						return fiber.NewError(fiber.StatusBadRequest, "Table is occupied")
-					}
+				if h.updateScoreUC.TableTaken(c.Context(), body.EventID, matchID, tNum) {
+					c.Set("HX-Trigger", `{"show-toast": {"message": "Table is currently occupied by another match!", "type": "error"}}`)
+					return fiber.NewError(fiber.StatusBadRequest, "Table is occupied")
 				}
 				tableNumPtr = &tNum
 			}
@@ -772,7 +733,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		parentUUID, _ := uuid.Parse(matchID)
 		parent, err := h.matchRepo.GetModelByID(c.Context(), parentUUID)
 		if err != nil {
-			return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found: " + err.Error() + "</div>")
+			return inlineError(c, "Match not found: ", err)
 		}
 
 		// Validate PIN against event participants and officials if provided (optional)
@@ -782,9 +743,9 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 			updaterPlayerID, _ = h.tournamentRepo.GetParticipantOrOfficialByPIN(c.Context(), parent.EventID.String(), submittedPin)
 		}
 
-		t, err := h.tournamentRepo.GetByID(c.Context(), parent.EventID.String())
+		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID.String())
 		if err != nil {
-			return c.SendString("<div class='text-red-400 font-mono text-sm'>Event not found: " + err.Error() + "</div>")
+			return inlineError(c, "Event not found: ", err)
 		}
 
 		teamFormat := t.TeamFormat
@@ -800,7 +761,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 
 		err = h.teamMatchUC.UpdateTeamSquads(c.Context(), matchID, squadA, squadB, teamFormat, parent.Stage)
 		if err != nil {
-			return c.SendString("<div class='text-red-400 font-mono text-sm'>Failed to update sub-match: " + err.Error() + "</div>")
+			return inlineError(c, "Failed to update sub-match: ", err)
 		}
 
 		// Line-up changed who plays whom: refresh boards
@@ -859,20 +820,15 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 
 		if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
 			matchType := "singles"
-			if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
-				switch t.Type {
-				case "doubles", "mixed_doubles":
-					matchType = "doubles"
-				case "teams":
-					matchType = "teams"
-				}
+			if t, err := h.tournamentRepo.GetMeta(c.Context(), body.EventID); err == nil {
+				matchType = t.MatchType()
 			}
 
 			m, err := h.createUC.Execute(c.Context(), body.EventID, matchType, []string{body.P1Id}, []string{body.P2Id}, body.Stage)
 			if err == nil {
 				matchID = m.ID
 			} else {
-				return c.SendString("<div class='text-red-400 font-mono text-sm'>Failed to create match: " + err.Error() + "</div>")
+				return inlineError(c, "Failed to create match: ", err)
 			}
 		}
 	}
@@ -900,29 +856,8 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	tableNumberStr := c.FormValue("tableNumber")
 	if tableNumberStr != "" {
 		if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
-			// Check if another match in this event/tournament is currently in_progress on this table
-			var occupiedList []int
-			if t, err := h.tournamentRepo.GetByID(c.Context(), m.EventID.String()); err == nil {
-				if t.TournamentID != nil {
-					occupiedList, _ = h.matchRepo.GetOccupiedTablesByTournament(c.Context(), *t.TournamentID)
-				} else {
-					occupiedList, _ = h.matchRepo.GetOccupiedTablesByEvent(c.Context(), t.ID)
-				}
-
-				isOccupiedByOther := false
-				for _, occ := range occupiedList {
-					if occ == tNum {
-						occupied, err := h.matchRepo.IsTableOccupiedByOtherMatch(c.Context(), matchID, tNum)
-						if err == nil && occupied {
-							isOccupiedByOther = true
-						}
-						break
-					}
-				}
-
-				if isOccupiedByOther {
-					return c.SendString("<div class='text-red-400 font-mono text-sm'>Table is currently occupied by another match!</div>")
-				}
+			if h.updateScoreUC.TableTaken(c.Context(), m.EventID.String(), matchID, tNum) {
+				return c.SendString("<div class='text-red-400 font-mono text-sm'>Table is currently occupied by another match!</div>")
 			}
 			m.TableNumber = &tNum
 		}
@@ -956,7 +891,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 
 	isForfeit := c.FormValue("forfeit") == "true"
 	if err := h.updateScoreUC.Execute(c.Context(), matchID, body.Scores, body.EventID, body.Stage, isForfeit); err != nil {
-		return c.SendString("<div class='text-red-400 font-mono text-sm'>" + err.Error() + "</div>")
+		return inlineError(c, "", err)
 	}
 
 	// Fetch updated status to check if finished
@@ -1220,12 +1155,7 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 		if tID != "" && p1Id != "" && p2Id != "" {
 			matchType := "singles"
 			if t, err = h.tournamentRepo.GetByID(c.Context(), tID); err == nil {
-				switch t.Type {
-				case "doubles", "mixed_doubles":
-					matchType = "doubles"
-				case "teams":
-					matchType = "teams"
-				}
+				matchType = t.MatchType()
 			}
 			newID, err := h.matchRepo.FindOrCreateMatch(c.Context(), tID, p1Id, p2Id, stage, matchType)
 			if err != nil {
@@ -1292,39 +1222,10 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 		}
 	}
 
-	var tournamentNumTables int
-	if t != nil && t.TournamentID != nil {
-		tournamentNumTables, _ = h.tournamentRepo.GetTournamentNumTables(c.Context(), *t.TournamentID)
-	}
-	totalTables := 4
-	if t != nil && t.NumTables > 0 {
-		totalTables = t.NumTables
-	}
-	if tournamentNumTables > 0 {
-		totalTables = tournamentNumTables
-	}
-
-	isHighPriority := stage == "semifinal" || stage == "final"
-	if t != nil {
-		tNameLower := strings.ToLower(t.Name)
-		if strings.Contains(tNameLower, "1st division") ||
-			strings.Contains(tNameLower, "division 1") ||
-			strings.Contains(tNameLower, "primera division") ||
-			strings.Contains(tNameLower, "primera división") ||
-			strings.Contains(tNameLower, "div 1") ||
-			strings.Contains(tNameLower, "division i") ||
-			strings.Contains(tNameLower, "1ra division") ||
-			strings.Contains(tNameLower, "1ra división") {
-			isHighPriority = true
-		}
-	}
-
 	cmd := event.StartMatchCommand{
-		MatchID:        matchID,
-		EventID:        tID,
-		TableNumber:    tableNumber,
-		TotalTables:    totalTables,
-		IsHighPriority: isHighPriority,
+		MatchID:     matchID,
+		EventID:     tID,
+		TableNumber: tableNumber,
 	}
 
 	res, err := h.startMatchUC.Execute(c.Context(), cmd)
@@ -1464,7 +1365,7 @@ func (h *MatchHandler) ShowMatchScorePage(c *fiber.Ctx) error {
 	tMap := i18n.PrecomputedMaps[lang]
 
 	// Load full match data for score form
-	t, _ := h.tournamentRepo.GetByID(c.Context(), m.EventID.String())
+	t, _ := h.tournamentRepo.GetMeta(c.Context(), m.EventID.String())
 	bestOf := 5
 	if t != nil {
 		bestOf = t.GetEffectiveStageRule(m.Stage).BestOf
@@ -1566,7 +1467,7 @@ func (h *MatchHandler) ShowTableScorePage(c *fiber.Ctx) error {
 	matchIDStr := m.ID
 
 	// Load full match data for score form
-	t, _ := h.tournamentRepo.GetByID(c.Context(), m.EventID)
+	t, _ := h.tournamentRepo.GetMeta(c.Context(), m.EventID)
 	bestOf := 5
 	pointsToWin, pointsMargin := 11, 2
 	if t != nil {
@@ -1626,98 +1527,6 @@ func playerIDOrEmpty(team []*player.Player) string {
 		return ""
 	}
 	return team[0].ID
-}
-
-// ValidateMatchPIN validates the PIN for a match and, if correct, returns the inline score form.
-// POST /score/:matchId/verify
-func (h *MatchHandler) ValidateMatchPIN(c *fiber.Ctx) error {
-	matchIDStr := c.Params("matchId")
-	if matchIDStr == "" {
-		matchIDStr = c.Params("id")
-	}
-	mUUID, err := uuid.Parse(matchIDStr)
-	if err != nil {
-		return c.Status(fiber.StatusBadRequest).SendString("<p class=\"text-red-400 font-mono text-sm text-center\">Invalid match ID</p>")
-	}
-	m, err := h.matchRepo.GetModelByID(c.Context(), mUUID)
-	if err != nil {
-		return c.Status(fiber.StatusNotFound).SendString("<p class=\"text-red-400 font-mono text-sm text-center\">Match not found</p>")
-	}
-
-	submittedPin := c.FormValue("pin")
-	_, err = h.tournamentRepo.GetParticipantOrOfficialByPIN(c.Context(), m.EventID.String(), submittedPin)
-	if err != nil {
-		return c.Status(fiber.StatusUnauthorized).SendString("<p class=\"text-red-400 font-mono text-sm text-center mt-4\">❌ Incorrect PIN. Please try again.</p>")
-	}
-
-	if m.Status != "in_progress" {
-		return c.Status(fiber.StatusBadRequest).SendString("<p class=\"text-yellow-400 font-mono text-sm text-center mt-4\">⚠️ This match is not in progress yet.</p>")
-	}
-
-	// Load full match data for score form
-	t, _ := h.tournamentRepo.GetByID(c.Context(), m.EventID.String())
-	bestOf := 5
-	pointsToWin, pointsMargin := 11, 2
-	if t != nil {
-		stageRule := t.GetEffectiveStageRule(m.Stage)
-		bestOf = stageRule.BestOf
-		pointsToWin = stageRule.PointsToWin
-		pointsMargin = stageRule.PointsMargin
-	}
-
-	playerAName, playerBName := "Player A", "Player B"
-	if p, err := h.playerRepo.GetById(c.Context(), m.TeamAPlayer1ID.String()); err == nil {
-		playerAName = p.FullName()
-	}
-	if p, err := h.playerRepo.GetById(c.Context(), m.TeamBPlayer1ID.String()); err == nil {
-		playerBName = p.FullName()
-	}
-
-	type setVM struct {
-		Number int
-		ScoreA interface{}
-		ScoreB interface{}
-	}
-	var sets []setVM
-	existingScores := make(map[int]bun.MatchSetModel)
-	if s, err := h.matchRepo.GetSets(c.Context(), matchIDStr); err == nil {
-		for _, sm := range s {
-			existingScores[sm.SetNumber] = sm
-		}
-	}
-	for i := 1; i <= bestOf; i++ {
-		valA, valB := interface{}(""), interface{}("")
-		if sm, ok := existingScores[i]; ok {
-			valA = sm.ScoreA
-			valB = sm.ScoreB
-		}
-		sets = append(sets, setVM{Number: i, ScoreA: valA, ScoreB: valB})
-	}
-
-	eventID := ""
-	if t != nil {
-		eventID = t.ID
-	}
-
-	lang := getLang(c)
-	return c.Render("public/match-score-form", fiber.Map{
-		"MatchID":      matchIDStr,
-		"EventID":      eventID,
-		"Stage":        m.Stage,
-		"BestOf":       bestOf,
-		"PointsToWin":  pointsToWin,
-		"PointsMargin": pointsMargin,
-		"PlayerA":      playerAName,
-		"PlayerB":      playerBName,
-		"Sets":         sets,
-		"P1Id":         m.TeamAPlayer1ID.String(),
-		"P2Id":         m.TeamBPlayer1ID.String(),
-		"IsDoubles":    m.MatchType == "doubles",
-		"TableNumber":  m.TableNumber,
-		"Pin":          submittedPin, // pass validated PIN so form can re-submit
-		"T":            i18n.PrecomputedMaps[lang],
-		"Lang":         lang,
-	})
 }
 
 // squadFromForm reads one team's squad selects (side "a" or "b"). Every format

@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -70,6 +71,10 @@ func main() {
 				msg = actualErr
 			}
 			slog.Error("HTTP error", "status", code, "path", ctx.Path(), "msg", msg, "actual_error", actualErr, "ip", ctx.IP())
+			// Handlers also wrap raw errors in fiber.NewError(500, ...).
+			if isAdmin, _ := ctx.Locals("IsAdminSession").(bool); code >= fiber.StatusInternalServerError && !isAdmin {
+				msg = "Internal Server Error"
+			}
 
 			lang := ctx.Cookies("lang")
 			if lang != "es" && lang != "en" {
@@ -113,51 +118,12 @@ func main() {
 	}
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     allowedOrigins,
-		AllowHeaders:     "Origin, Content-Type, Accept, X-Csrf-Token",
+		AllowHeaders:     "Origin, Content-Type, Accept",
 		AllowCredentials: true,
 	}))
 
-	/*
-		// Enable CSRF
-		app.Use(csrf.New(csrf.Config{
-			KeyLookup:      "header:X-Csrf-Token",
-			CookieName:     "csrf_",
-			CookieSameSite: "Lax",
-			CookieSecure:   os.Getenv("DATABASE_URL") != "",
-			CookieHTTPOnly: true,
-			Expiration:     1 * time.Hour,
-			KeyGenerator:   utils.UUID,
-			Extractor:      csrf.CsrfFromHeader("X-Csrf-Token"),
-			Session:        store,
-			ErrorHandler: func(ctx *fiber.Ctx, err error) error {
-				// If CSRF validation fails (e.g., token expired or server restarted),
-				// clear the invalid cookie and force the client to reload the page
-				// to generate a fresh token instead of locking them out.
-				ctx.ClearCookie("csrf_")
-				if ctx.Get("HX-Request") == "true" {
-					ctx.Set("HX-Redirect", ctx.OriginalURL())
-					return ctx.SendStatus(200)
-				}
-				return ctx.Redirect(ctx.OriginalURL())
-			},
-		}))
-
-		// Pass CSRF token to all templates
-		app.Use(func(c *fiber.Ctx) error {
-			// First try cookie
-			token := c.Cookies("csrf_")
-
-			// If empty, try context key
-			if token == "" {
-				if t, ok := c.Locals(csrf.ConfigDefault.ContextKey).(string); ok {
-					token = t
-				}
-			}
-
-			c.Locals("CSRFToken", token)
-			return c.Next()
-		})
-	*/
+	// Reject state-changing requests sent by other sites (CSRF).
+	app.Use(middleware.SameOrigin(strings.Split(allowedOrigins, ",")...))
 
 	// Enable Gzip/Brotli compression for all text-based responses (HTML, CSS, JS, JSON)
 	app.Use(compress.New(compress.Config{
@@ -180,7 +146,7 @@ func main() {
 	app.Use(func(ctx *fiber.Ctx) error {
 		lang := ctx.Cookies("lang")
 		if lang != "es" && lang != "en" {
-			lang = "en"
+			lang = "es"
 		}
 		ctx.Locals("T", i18n.PrecomputedMaps[lang])
 		ctx.Locals("Lang", lang)

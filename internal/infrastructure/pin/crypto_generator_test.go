@@ -94,3 +94,17 @@ func TestGenerateUniqueInBatch(t *testing.T) {
 // crypto/rand.Read treats any read failure (including from a swapped-in
 // rand.Reader mock) as fatal and crashes the process instead of returning an
 // error, so that branch can't be exercised without killing the test binary.
+
+type alwaysFailing struct{ calls int }
+
+func (a *alwaysFailing) IsActivePINTaken(context.Context, string) (bool, error) {
+	a.calls++
+	return false, errors.New("database is gone")
+}
+
+func TestCryptoGenerator_GenerateUnique_GivesUpOnLastingError(t *testing.T) {
+	checker := &alwaysFailing{}
+	if p := pin.NewCryptoGenerator(checker).GenerateUnique(); len(p) != 4 || checker.calls != 5 {
+		t.Errorf("got %q after %d calls, want a PIN after 5", p, checker.calls)
+	}
+}

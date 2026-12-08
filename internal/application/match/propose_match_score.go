@@ -83,7 +83,7 @@ func (uc *ProposeMatchScoreUseCase) Execute(ctx context.Context, cmd ProposeMatc
 		return ErrPlayerNotInMatch
 	}
 
-	t, err := uc.tournamentRepo.GetByID(ctx, m.EventID)
+	t, err := uc.tournamentRepo.GetMeta(ctx, m.EventID)
 	if err != nil {
 		return err
 	}

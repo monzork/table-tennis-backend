@@ -2,6 +2,7 @@ package match
 
 import (
 	"context"
+	"log/slog"
 
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
@@ -110,15 +111,12 @@ func (uc *GetScoreFormViewUseCase) Execute(
 	}
 
 	// Detect teams mode
-	var isTeams, isSubMatch bool
+	var isSubMatch bool
 	if tourney != nil && tourney.Type == "teams" {
 		if existingMatch != nil && existingMatch.TeamMatchID != nil {
 			isSubMatch = true
 		}
 		if !isSubMatch {
-			// Signal to handler to use team-match form
-			isTeams = true
-
 			// Ensure parent match & sub-matches exist. p1Id/p2Id are team IDs here;
 			// CreateMatchUseCase resolves team-based matches by team ID via its own
 			// teamPlayersMap, so it must receive the team IDs directly, not their players' IDs.
@@ -156,7 +154,10 @@ func (uc *GetScoreFormViewUseCase) Execute(
 				if teamFormat == "" {
 					teamFormat = "olympic"
 				}
-				_ = uc.teamMatchUC.EnsureTeamSubMatches(ctx, matchID, teamA, teamB, teamFormat, stage)
+				// A team without players has no rubbers yet; the form still opens.
+				if err := uc.teamMatchUC.EnsureTeamSubMatches(ctx, matchID, teamA, teamB, teamFormat, stage); err != nil {
+					slog.Warn("failed to create team sub-matches", "matchID", matchID, "error", err)
+				}
 			}
 
 			return &ScoreFormView{
@@ -330,7 +331,6 @@ func (uc *GetScoreFormViewUseCase) Execute(
 		P2Id:           p2Id,
 		IsSubMatch:     isSubMatch,
 		IsDoubles:      isDoubles,
-		IsTeams:        isTeams,
 		PlayerANames:   playerANames,
 		PlayerBNames:   playerBNames,
 		Pin:            matchPin,

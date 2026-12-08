@@ -194,6 +194,10 @@ func (m *mockEventRepo) GetByID(ctx context.Context, id string) (*eventDomain.Ev
 	}
 	return e, nil
 }
+func (m *mockEventRepo) GetMeta(ctx context.Context, id string) (*eventDomain.Event, error) {
+	return m.GetByID(ctx, id)
+}
+
 func (m *mockEventRepo) GetByIDLite(ctx context.Context, id string) (*eventDomain.Event, error) {
 	return m.GetByID(ctx, id)
 }
@@ -691,13 +695,13 @@ func TestStartMatchUseCase(t *testing.T) {
 	})
 
 	t.Run("high priority assignment", func(t *testing.T) {
-		mHigh := &eventDomain.Match{ID: "m_high", EventID: "e1"}
+		mHigh := &eventDomain.Match{ID: "m_high", EventID: "e1", Stage: "final"}
 		_ = matchRepo.Save(ctx, mHigh)
 
 		matchRepo.occupiedTables[1] = false
 		matchRepo.occupiedTables[2] = false
 
-		cmd := eventDomain.StartMatchCommand{MatchID: "m_high", IsHighPriority: true}
+		cmd := eventDomain.StartMatchCommand{MatchID: "m_high"}
 		res, err := uc.Execute(ctx, cmd)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -708,7 +712,7 @@ func TestStartMatchUseCase(t *testing.T) {
 	})
 
 	t.Run("high priority falls back to table 2 when table 1 occupied", func(t *testing.T) {
-		mHigh2 := &eventDomain.Match{ID: "m_high2", EventID: "e1"}
+		mHigh2 := &eventDomain.Match{ID: "m_high2", EventID: "e1", Stage: "final"}
 		_ = matchRepo.Save(ctx, mHigh2)
 
 		matchRepo.occupiedTables[1] = true
@@ -716,7 +720,7 @@ func TestStartMatchUseCase(t *testing.T) {
 		matchRepo.occupiedTables[3] = true
 		matchRepo.occupiedTables[4] = true
 
-		cmd := eventDomain.StartMatchCommand{MatchID: "m_high2", IsHighPriority: true}
+		cmd := eventDomain.StartMatchCommand{MatchID: "m_high2"}
 		res, err := uc.Execute(ctx, cmd)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -727,7 +731,7 @@ func TestStartMatchUseCase(t *testing.T) {
 	})
 
 	t.Run("high priority falls back to first available when 1 and 2 occupied", func(t *testing.T) {
-		mHigh3 := &eventDomain.Match{ID: "m_high3", EventID: "e1"}
+		mHigh3 := &eventDomain.Match{ID: "m_high3", EventID: "e1", Stage: "final"}
 		_ = matchRepo.Save(ctx, mHigh3)
 
 		matchRepo.occupiedTables[1] = true
@@ -735,7 +739,7 @@ func TestStartMatchUseCase(t *testing.T) {
 		matchRepo.occupiedTables[3] = false
 		matchRepo.occupiedTables[4] = false
 
-		cmd := eventDomain.StartMatchCommand{MatchID: "m_high3", IsHighPriority: true}
+		cmd := eventDomain.StartMatchCommand{MatchID: "m_high3"}
 		res, err := uc.Execute(ctx, cmd)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)

@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"html"
 	"html/template"
 	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
+
 	accountApp "table-tennis-backend/internal/application/account"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/player"
@@ -361,11 +363,9 @@ func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
 
 	var activeTournaments []any
 	events, _ := h.getTournamentsUC.Execute(c.Context())
-	if events != nil {
-		for _, t := range events {
-			if t.Status != "finished" {
-				activeTournaments = append(activeTournaments, t)
-			}
+	for _, t := range events {
+		if t.Status != "finished" {
+			activeTournaments = append(activeTournaments, t)
 		}
 	}
 
@@ -708,7 +708,7 @@ func (h *PlayerHandler) Import(c *fiber.Ctx) error {
 	result, err := h.importPlayersUC.Execute(c.Context(), file.Filename, f)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).SendString(
-			fmt.Sprintf(`<p class="text-red-400 font-bold">✗ %s</p>`, err.Error()),
+			fmt.Sprintf(`<p class="text-red-400 font-bold">✗ %s</p>`, html.EscapeString(err.Error())),
 		)
 	}
 

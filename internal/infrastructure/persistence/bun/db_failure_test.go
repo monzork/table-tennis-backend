@@ -20,7 +20,11 @@ import (
 // failNth cancels the context of the n-th query.
 type failNth struct{ n, seen atomic.Int64 }
 
-func (f *failNth) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.Context {
+func (f *failNth) BeforeQuery(ctx context.Context, q *bun.QueryEvent) context.Context {
+	// bun ignores the hook's context for COMMIT and ROLLBACK, so they can't fail here.
+	if q.Query == "COMMIT" || q.Query == "ROLLBACK" {
+		return ctx
+	}
 	if n := f.n.Load(); n > 0 && f.seen.Add(1) == n {
 		c, cancel := context.WithCancel(ctx)
 		cancel()
@@ -34,15 +38,11 @@ func (f *failNth) AfterQuery(context.Context, *bun.QueryEvent) {}
 // queries fails (they return partial data, or skip a best-effort step). It is a
 // ratchet: nothing new may be added without deciding that is acceptable.
 var toleratesFailures = map[string]bool{
-	"events.GetAll": true, "events.GetByIDLite": true, "events.GetByID": true, "events.GetByTournamentID": true,
-	"events.GetByParticipantID": true, "events.GetByPIN": true, "events.AddParticipant": true, "events.Update": true,
-	"events.UpdateGroups": true, "events.Save": true, "parents.GetAll": true, "parents.GetByID": true,
+	"events.GetAll": true, "events.GetByIDLite": true, "events.GetMeta": true, "events.GetByID": true, "events.GetByTournamentID": true,
+	"events.GetByParticipantID": true, "events.GetByPIN": true, "parents.GetAll": true, "parents.GetByID": true,
 	"parents.GetByIDDeep": true, "matches.GetAll": true, "matches.GetByID": true, "matches.ByParticipants": true,
-	"matches.ResetMatch": true,
-	// Writes that can leave data half-updated. Worth fixing.
-	"matches.UpdateScore": true, "matches.FinishMatch": true, "matches.DoubleForfeit": true, "matches.FindOrCreate": true,
-	"matches.UpdateSubSquads": true, "matches.DeleteMatches": true, "matches.DeleteByEvent": true,
-	"events.RemoveParticipant": true, "events.Delete": true, "parents.Delete": true,
+	// The PIN uniqueness check is retried, so one failed query is absorbed.
+	"matches.FindOrCreate": true,
 }
 
 // Every other repository operation must report a failed query, whichever of
@@ -117,6 +117,7 @@ func TestRepositoriesSurfaceDatabaseFailures(t *testing.T) {
 		run  func() error
 	}{
 		{"events.GetAll", func() error { _, err := events.GetAll(ctx); return err }},
+		{"events.GetMeta", func() error { _, err := events.GetMeta(ctx, e.ID); return err }},
 		{"events.GetByIDLite", func() error { _, err := events.GetByIDLite(ctx, e.ID); return err }},
 		{"events.GetByID", func() error { _, err := events.GetByID(ctx, e.ID); return err }},
 		{"events.GetByTournamentID", func() error { _, err := events.GetByTournamentID(ctx, uuid.MustParse(parent.ID), true); return err }},

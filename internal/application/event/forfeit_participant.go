@@ -2,7 +2,8 @@ package event
 
 import (
 	"context"
-	"errors"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 )
@@ -32,7 +33,7 @@ func (uc *ForfeitParticipantUseCase) Execute(ctx context.Context, eventID, parti
 		return err
 	}
 	if t.Status == "finished" {
-		return errors.New("cannot forfeit: event is already finished")
+		return errs.Invalid("cannot forfeit: event is already finished")
 	}
 
 	matchType := "singles"

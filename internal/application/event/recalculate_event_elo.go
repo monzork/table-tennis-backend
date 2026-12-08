@@ -2,7 +2,8 @@ package event
 
 import (
 	"context"
-	"errors"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	"table-tennis-backend/internal/domain/division"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
@@ -32,7 +33,7 @@ func (uc *RecalculateTournamentEloUseCase) Execute(ctx context.Context, tourname
 	}
 
 	if t.SkipElo {
-		return errors.New("cannot recalculate Elo: event has skip Elo enabled")
+		return errs.Invalid("cannot recalculate Elo: event has skip Elo enabled")
 	}
 
 	snapshots, err := uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
@@ -41,13 +42,19 @@ func (uc *RecalculateTournamentEloUseCase) Execute(ctx context.Context, tourname
 	}
 
 	// Replace this event's previously applied change with the new one
-	changes := rateEvent(ctx, uc.tournamentRepo, uc.matchRepo, uc.divisionRepo, t, snapshots)
+	changes, err := rateEvent(ctx, uc.tournamentRepo, uc.matchRepo, uc.divisionRepo, t, snapshots)
+	if err != nil {
+		return err
+	}
 	if err := persistEventElo(ctx, uc.tournamentRepo, uc.playerRepo, t, snapshots, changes); err != nil {
 		return err
 	}
 
 	// Recalculate metrics
-	snapshots, _ = uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
+	snapshots, err = uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
+	if err != nil {
+		return err
+	}
 	calculator := tournamentDomain.NewMetricsCalculator()
 	t.Metrics = calculator.Calculate(t, snapshots)
 

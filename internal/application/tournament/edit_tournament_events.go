@@ -8,15 +8,17 @@ import (
 	"strings"
 	"time"
 
+	"table-tennis-backend/internal/domain/errs"
+
 	eventDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
 )
 
 var (
-	ErrEventNotEmpty   = errors.New("cannot remove an event that has players, teams or matches")
-	ErrEventHasPlay    = errors.New("cannot change an event once play has started or its seeding is locked")
-	ErrRankingHasPlay  = errors.New("cannot change Elo ranking once an event is finished")
+	ErrEventNotEmpty   = errs.Invalid("cannot remove an event that has players, teams or matches")
+	ErrEventHasPlay    = errs.Invalid("cannot change an event once play has started or its seeding is locked")
+	ErrRankingHasPlay  = errs.Invalid("cannot change Elo ranking once an event is finished")
 	ErrInvalidDivision = errors.New("pick at least one division for a ranked tournament")
 )
 

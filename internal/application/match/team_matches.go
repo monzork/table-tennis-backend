@@ -3,7 +3,8 @@ package match
 import (
 	"context"
 	"errors"
-	"fmt"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	"table-tennis-backend/internal/domain/event"
 )
@@ -69,7 +70,7 @@ func (uc *TeamMatchOrchestratorUseCase) UpdateTeamSquads(ctx context.Context, pa
 		minSquad = 2
 	}
 	if len(squadA) < minSquad || len(squadB) < minSquad {
-		return fmt.Errorf("both squads must have at least %d players selected", minSquad)
+		return errs.Invalid("both squads must have at least %d players selected", minSquad)
 	}
 
 	at := func(squad []string, i int) string {
@@ -89,7 +90,7 @@ func (uc *TeamMatchOrchestratorUseCase) UpdateTeamSquads(ctx context.Context, pa
 		d1B, d2B = squadB[2], squadB[3]
 	}
 	if teamFormat == "corbillon" && (d1A == d2A || d1B == d2B) {
-		return errors.New("doubles pair must be two different players")
+		return errs.Invalid("doubles pair must be two different players")
 	}
 
 	if teamFormat == "" {

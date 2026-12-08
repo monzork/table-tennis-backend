@@ -1,8 +1,13 @@
 package handler
 
 import (
+	"database/sql"
 	"errors"
+	"html"
+	"log/slog"
 	"strings"
+
+	"table-tennis-backend/internal/domain/errs"
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/tournament"
 
@@ -31,13 +36,11 @@ func ErrorHandler(err error) error {
 	errMsg := err.Error()
 
 	// Handle string matching for common validation/domain errors
-	if strings.Contains(errMsg, "not found") || strings.Contains(errMsg, "no rows in result set") {
+	if errors.Is(err, errs.ErrNotFound) || errors.Is(err, sql.ErrNoRows) {
 		return fiber.NewError(fiber.StatusNotFound, "Resource not found")
 	}
 
-	if strings.Contains(errMsg, "restricted:") || strings.Contains(errMsg, "already") || strings.Contains(errMsg, "cannot") ||
-		strings.Contains(errMsg, "Only female athletes") || strings.Contains(errMsg, "Only male athletes") ||
-		strings.Contains(errMsg, "doubles teams") {
+	if errors.Is(err, errs.ErrInvalid) {
 		return fiber.NewError(fiber.StatusBadRequest, errMsg)
 	}
 
@@ -49,4 +52,17 @@ func ErrorHandler(err error) error {
 	// For everything else, return a generic 500 error.
 	// You might want to log the original error here using a logger instance.
 	return fiber.NewError(fiber.StatusInternalServerError, "Internal Server Error")
+}
+
+// inlineError is the score form's error line. Visitors only get messages
+// ErrorHandler considers safe; unexpected errors can carry internal details.
+func inlineError(c *fiber.Ctx, prefix string, err error) error {
+	slog.Warn("score form error", "path", c.Path(), "err", err)
+	msg := err.Error()
+	if isAdmin, _ := c.Locals("IsAdminSession").(bool); !isAdmin {
+		if e, ok := ErrorHandler(err).(*fiber.Error); ok {
+			msg = e.Message
+		}
+	}
+	return c.SendString("<div class='text-red-400 font-mono text-sm'>" + html.EscapeString(prefix+msg) + "</div>")
 }

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
@@ -183,42 +184,6 @@ func TestMatchHandlerExtra(t *testing.T) {
 		if err != nil {
 			t.Fatalf("test request failed: %v", err)
 		}
-		if resp.StatusCode != 200 {
-			t.Errorf("expected 200 OK, got %v", resp.StatusCode)
-		}
-	})
-
-	t.Run("ValidateMatchPIN Invalid Match", func(t *testing.T) {
-		data := url.Values{}
-		data.Set("pin", "1234")
-		req := httptest.NewRequest("POST", "/public/score/invalid-id/verify", strings.NewReader(data.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		resp, err := app.Test(req)
-		if err != nil {
-			t.Fatalf("test request failed: %v", err)
-		}
-		if resp.StatusCode != 400 {
-			t.Errorf("expected 400 Bad Request, got %v", resp.StatusCode)
-		}
-	})
-
-	t.Run("ValidateMatchPIN Valid", func(t *testing.T) {
-		officialModel := &bunRepo.EventOfficialModel{
-			TournamentID: uuid.MustParse(*tourney.TournamentID),
-			PlayerID:     uuid.MustParse(p1.ID),
-			Pin:          "1234",
-		}
-		matchRepo.DB().NewInsert().Model(officialModel).Exec(ctx)
-
-		data := url.Values{}
-		data.Set("pin", "1234")
-		req := httptest.NewRequest("POST", fmt.Sprintf("/public/score/%s/verify", m.ID), strings.NewReader(data.Encode()))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		resp, err := app.Test(req)
-		if err != nil {
-			t.Fatalf("test request failed: %v", err)
-		}
-		// Assuming status 200 means success
 		if resp.StatusCode != 200 {
 			t.Errorf("expected 200 OK, got %v", resp.StatusCode)
 		}

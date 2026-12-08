@@ -5,10 +5,13 @@ import (
 	cryptorand "crypto/rand"
 	"database/sql"
 	"encoding/binary"
+	"errors"
 	"fmt"
+	"time"
+
+	"table-tennis-backend/internal/domain/errs"
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
@@ -221,11 +224,13 @@ func (r *EventRepository) GetAll(ctx context.Context) ([]*event.Event, error) {
 		Count   int       `bun:"count"`
 	}
 	var counts []countRow
-	_ = ExtractDB(ctx, r.db).NewSelect().
+	if err := ExtractDB(ctx, r.db).NewSelect().
 		TableExpr("event_participants").
 		ColumnExpr("event_id, COUNT(*) AS count").
 		GroupExpr("event_id").
-		Scan(ctx, &counts)
+		Scan(ctx, &counts); err != nil {
+		return nil, err
+	}
 
 	countMap := make(map[uuid.UUID]int, len(counts))
 	for _, c := range counts {
@@ -284,23 +289,36 @@ func (r *EventRepository) GetAll(ctx context.Context) ([]*event.Event, error) {
 // relation (which JOINs 4 player tables per match and then fetches all sets).
 // Use this when you only need metadata, participants, teams, and rules.
 func (r *EventRepository) GetByIDLite(ctx context.Context, idStr string) (*event.Event, error) {
+	return r.getWithoutMatches(ctx, idStr, true)
+}
+
+// GetMeta returns only the event's own fields and stage rules: no
+// participants, teams, groups or matches.
+func (r *EventRepository) GetMeta(ctx context.Context, idStr string) (*event.Event, error) {
+	return r.getWithoutMatches(ctx, idStr, false)
+}
+
+func (r *EventRepository) getWithoutMatches(ctx context.Context, idStr string, withRoster bool) (*event.Event, error) {
 	id, err := uuid.Parse(idStr)
 	if err != nil {
 		return nil, err
 	}
 
 	model := new(EventModel)
-	err = ExtractDB(ctx, r.db).NewSelect().
+	query := ExtractDB(ctx, r.db).NewSelect().
 		Model(model).
-		Relation("Participants", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Relation("Player")
-		}).
-		Relation("Teams", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.OrderExpr("name ASC")
-		}).
 		Relation("StageRules").
-		Where("id = ?", id).
-		Scan(ctx)
+		Where("id = ?", id)
+	if withRoster {
+		query = query.
+			Relation("Participants", func(q *bun.SelectQuery) *bun.SelectQuery {
+				return q.Relation("Player")
+			}).
+			Relation("Teams", func(q *bun.SelectQuery) *bun.SelectQuery {
+				return q.OrderExpr("name ASC")
+			})
+	}
+	err = query.Scan(ctx)
 
 	if err != nil {
 		return nil, err
@@ -317,7 +335,9 @@ func (r *EventRepository) GetByIDLite(ctx context.Context, idStr string) (*event
 			teamMap[model.Teams[i].ID] = &model.Teams[i]
 		}
 		var tps []TeamPlayerModel
-		_ = db.NewSelect().Model(&tps).Where("team_id IN (?)", bun.In(teamIDs)).Relation("Player").Scan(ctx)
+		if err := db.NewSelect().Model(&tps).Where("team_id IN (?)", bun.List(teamIDs)).Relation("Player").Scan(ctx); err != nil {
+			return nil, err
+		}
 		for _, tp := range tps {
 			if t, ok := teamMap[tp.TeamID]; ok {
 				t.TeamPlayers = append(t.TeamPlayers, tp)
@@ -451,7 +471,9 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 			groupMap[model.Groups[i].ID] = &model.Groups[i]
 		}
 		var gps []GroupParticipantModel
-		_ = db.NewSelect().Model(&gps).Where("group_id IN (?)", bun.In(groupIDs)).Relation("Player").OrderExpr("position ASC").Scan(ctx)
+		if err := db.NewSelect().Model(&gps).Where("group_id IN (?)", bun.List(groupIDs)).Relation("Player").OrderExpr("position ASC").Scan(ctx); err != nil {
+			return nil, err
+		}
 		for _, gp := range gps {
 			if g, ok := groupMap[gp.GroupID]; ok {
 				g.Participants = append(g.Participants, gp)
@@ -468,7 +490,9 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 			teamMap[model.Teams[i].ID] = &model.Teams[i]
 		}
 		var tps []TeamPlayerModel
-		_ = db.NewSelect().Model(&tps).Where("team_id IN (?)", bun.In(teamIDs)).Relation("Player").Scan(ctx)
+		if err := db.NewSelect().Model(&tps).Where("team_id IN (?)", bun.List(teamIDs)).Relation("Player").Scan(ctx); err != nil {
+			return nil, err
+		}
 		for _, tp := range tps {
 			if t, ok := teamMap[tp.TeamID]; ok {
 				t.TeamPlayers = append(t.TeamPlayers, tp)
@@ -485,7 +509,9 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 			matchMap[model.Matches[i].ID] = &model.Matches[i]
 		}
 		var sets []MatchSetModel
-		_ = db.NewSelect().Model(&sets).Where("match_id IN (?)", bun.In(matchIDs)).OrderExpr("set_number ASC").Scan(ctx)
+		if err := db.NewSelect().Model(&sets).Where("match_id IN (?)", bun.List(matchIDs)).OrderExpr("set_number ASC").Scan(ctx); err != nil {
+			return nil, err
+		}
 		for _, set := range sets {
 			mID, _ := uuid.Parse(set.MatchID)
 			if m, ok := matchMap[mID]; ok {
@@ -851,7 +877,9 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 		existingDivisionFloor := make(map[string]int16)
 		{
 			var existingParts []EventParticipantModel
-			_ = tx.NewSelect().Model(&existingParts).Column("player_id", "pin", "elo_before_singles", "elo_before_doubles", "elo_after_singles", "elo_after_doubles", "placement", "placement_bonus_elo", "division_floor").Where("event_id = ?", tID).Scan(ctx)
+			if err := tx.NewSelect().Model(&existingParts).Column("player_id", "pin", "elo_before_singles", "elo_before_doubles", "elo_after_singles", "elo_after_doubles", "placement", "placement_bonus_elo", "division_floor").Where("event_id = ?", tID).Scan(ctx); err != nil {
+				return err
+			}
 			for _, ep := range existingParts {
 				pIDStr := ep.PlayerID.String()
 				existingPINs[pIDStr] = ep.Pin
@@ -866,11 +894,21 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 		}
 
 		// Scrub existing groups, participants, and teams
-		tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id = ?)", tID).Exec(ctx)
-		tx.NewDelete().TableExpr("groups").Where("event_id = ?", tID).Exec(ctx)
-		tx.NewDelete().TableExpr("event_participants").Where("event_id = ?", tID).Exec(ctx)
-		tx.NewDelete().TableExpr("team_players").Where("team_id IN (SELECT id FROM teams WHERE event_id = ?)", tID).Exec(ctx)
-		tx.NewDelete().TableExpr("teams").Where("event_id = ?", tID).Exec(ctx)
+		if _, err := tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id = ?)", tID).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().TableExpr("groups").Where("event_id = ?", tID).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().TableExpr("event_participants").Where("event_id = ?", tID).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().TableExpr("team_players").Where("team_id IN (SELECT id FROM teams WHERE event_id = ?)", tID).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().TableExpr("teams").Where("event_id = ?", tID).Exec(ctx); err != nil {
+			return err
+		}
 
 		// Refresh participants in bulk, preserving existing PINs and generating unique new ones
 		if len(t.Participants) > 0 {
@@ -1022,8 +1060,12 @@ func (r *EventRepository) UpdateGroups(ctx context.Context, t *event.Event) erro
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
 
 		// Scrub existing groups and group participants
-		tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id = ?)", tID).Exec(ctx)
-		tx.NewDelete().TableExpr("groups").Where("event_id = ?", tID).Exec(ctx)
+		if _, err := tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id = ?)", tID).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().TableExpr("groups").Where("event_id = ?", tID).Exec(ctx); err != nil {
+			return err
+		}
 
 		// Refresh groups and group participants in bulk
 		if len(t.Groups) > 0 {
@@ -1073,9 +1115,15 @@ func (r *EventRepository) Delete(ctx context.Context, idStr string) error {
 
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
 		// Manual cascade since SQLite FK cascade may not be enabled
-		tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id = ?)", id).Exec(ctx)
-		tx.NewDelete().TableExpr("groups").Where("event_id = ?", id).Exec(ctx)
-		tx.NewDelete().TableExpr("event_participants").Where("event_id = ?", id).Exec(ctx)
+		if _, err := tx.NewDelete().TableExpr("group_participants").Where("group_id IN (SELECT id FROM groups WHERE event_id = ?)", id).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().TableExpr("groups").Where("event_id = ?", id).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().TableExpr("event_participants").Where("event_id = ?", id).Exec(ctx); err != nil {
+			return err
+		}
 		_, err = tx.NewDelete().Model(&EventModel{}).Where("id = ?", id).Exec(ctx)
 		if err != nil {
 			return err
@@ -1174,7 +1222,7 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 			for i, gm := range allGroupModels {
 				groupIDs[i] = gm.ID
 			}
-			return ExtractDB(ctx, r.db).NewSelect().Model(&allGPModels).Where("group_id IN (?)", bun.In(groupIDs)).Relation("Player").OrderExpr("position ASC").Scan(egCtx)
+			return ExtractDB(ctx, r.db).NewSelect().Model(&allGPModels).Where("group_id IN (?)", bun.List(groupIDs)).Relation("Player").OrderExpr("position ASC").Scan(egCtx)
 		}
 		return nil
 	})
@@ -1197,8 +1245,8 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 		})
 	}
 
-	if err := eg.Wait(); err != nil && err != sql.ErrNoRows {
-		// Just ignore if empty, or log it.
+	if err := eg.Wait(); err != nil {
+		return nil, err
 	}
 
 	// Collect all player IDs needed
@@ -1218,7 +1266,9 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 	playerCache := make(map[uuid.UUID]*PlayerModel)
 	if len(playerIDs) > 0 {
 		var allPlayers []PlayerModel
-		_ = ExtractDB(ctx, r.db).NewSelect().Model(&allPlayers).Where("id IN (?)", bun.List(playerIDs)).Scan(ctx)
+		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allPlayers).Where("id IN (?)", bun.List(playerIDs)).Scan(ctx); err != nil {
+			return nil, err
+		}
 		for i := range allPlayers {
 			playerCache[allPlayers[i].ID] = &allPlayers[i]
 		}
@@ -1667,10 +1717,10 @@ func (r *EventRepository) AddPlayerToTeam(ctx context.Context, teamIDStr string,
 	}
 
 	if t.EventCategory == "women" && pm.Gender != "F" {
-		return fmt.Errorf("Only female athletes are allowed in women's events")
+		return errs.Invalid("Only female athletes are allowed in women's events")
 	}
 	if t.EventCategory == "men" && pm.Gender != "M" {
-		return fmt.Errorf("Only male athletes are allowed in men's events")
+		return errs.Invalid("Only male athletes are allowed in men's events")
 	}
 
 	var currentTeam *event.Team
@@ -1681,21 +1731,21 @@ func (r *EventRepository) AddPlayerToTeam(ctx context.Context, teamIDStr string,
 		// Check if player is already in ANY team in this event
 		for _, p := range team.Players {
 			if p.ID == playerIDStr {
-				return fmt.Errorf("player is already registered in another team for this event")
+				return errs.Invalid("player is already registered in another team for this event")
 			}
 		}
 	}
 
 	if t.Type == "doubles" || t.Type == "mixed_doubles" {
 		if currentTeam != nil && len(currentTeam.Players) >= 2 {
-			return fmt.Errorf("doubles teams can only have a maximum of two players")
+			return errs.Invalid("doubles teams can only have a maximum of two players")
 		}
 	}
 
 	if t.Type == "mixed_doubles" {
 		if currentTeam != nil && len(currentTeam.Players) == 1 {
 			if currentTeam.Players[0].Gender == pm.Gender {
-				return fmt.Errorf("mixed doubles teams must consist of one male and one female player")
+				return errs.Invalid("mixed doubles teams must consist of one male and one female player")
 			}
 		}
 	}
@@ -1818,9 +1868,15 @@ func (r *EventRepository) AddParticipant(ctx context.Context, tournamentID strin
 	}
 	var pm PlayerModel
 	var ageCategory string
-	if ExtractDB(ctx, r.db).NewSelect().Model(&pm).Where("id = ?", pID).Scan(ctx) == nil &&
-		ExtractDB(ctx, r.db).NewSelect().TableExpr("events").Column("age_category").Where("id = ?", tID).Scan(ctx, &ageCategory) == nil {
+	err = ExtractDB(ctx, r.db).NewSelect().Model(&pm).Where("id = ?", pID).Scan(ctx)
+	if err == nil {
+		err = ExtractDB(ctx, r.db).NewSelect().TableExpr("events").Column("age_category").Where("id = ?", tID).Scan(ctx, &ageCategory)
+	}
+	switch {
+	case err == nil:
 		model.DivisionFloor = modelToPlayer(&pm).EntryDivisionFloor(ageCategory)
+	case !errors.Is(err, sql.ErrNoRows):
+		return err
 	}
 	_, err = ExtractDB(ctx, r.db).NewInsert().Model(model).Ignore().Exec(ctx)
 	return err
@@ -2001,9 +2057,11 @@ func (r *EventRepository) RemoveParticipant(ctx context.Context, tournamentID st
 	}
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
 		// Remove from group participants
-		tx.NewDelete().TableExpr("group_participants").
+		if _, err := tx.NewDelete().TableExpr("group_participants").
 			Where("player_id = ? AND group_id IN (SELECT id FROM groups WHERE event_id = ?)", pID, tID).
-			Exec(ctx)
+			Exec(ctx); err != nil {
+			return err
+		}
 		// Remove from event participants
 		_, err = tx.NewDelete().TableExpr("event_participants").
 			Where("event_id = ? AND player_id = ?", tID, pID).

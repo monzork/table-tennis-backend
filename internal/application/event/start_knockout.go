@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"table-tennis-backend/internal/domain/errs"
+
 	"table-tennis-backend/internal/domain/bracket"
 	"table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/event"
@@ -32,7 +34,7 @@ func (uc *StartKnockoutStageUseCase) Execute(ctx context.Context, eventID, divID
 	}
 
 	if t.Status == "finished" {
-		return fmt.Errorf("cannot start knockout stage for a finished event")
+		return errs.Invalid("cannot start knockout stage for a finished event")
 	}
 
 	divisions, err := uc.divisionRepo.GetAll(ctx)

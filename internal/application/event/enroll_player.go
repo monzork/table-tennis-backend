@@ -2,7 +2,8 @@ package event
 
 import (
 	"context"
-	"fmt"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
@@ -31,7 +32,7 @@ func (uc *EnrollPlayerUseCase) Execute(ctx context.Context, eventID, playerID st
 		return err
 	}
 	if !tournamentDomain.IsAgeEligible(p, ev.AgeCategory, ev.StartDate.Year()) {
-		return fmt.Errorf("restricted: %s %s does not meet the %s age requirement", p.FirstName, p.LastName, ev.AgeCategory)
+		return errs.Invalid("restricted: %s %s does not meet the %s age requirement", p.FirstName, p.LastName, ev.AgeCategory)
 	}
 
 	// Seed elo_before from whichever Elo pool this event's age category

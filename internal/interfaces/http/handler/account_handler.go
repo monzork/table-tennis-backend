@@ -3,6 +3,7 @@ package handler
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"log/slog"
 	"time"
 
 	accountApp "table-tennis-backend/internal/application/account"
@@ -111,8 +112,7 @@ func (h *AccountHandler) ShowLogin(c *fiber.Ctx) error {
 	}
 	lang := getLang(c)
 	return c.Render("account/login", merge(tMap(lang), fiber.Map{
-		"Title":     i18n.T(lang, "account.login.title"),
-		"CSRFToken": c.Locals("CSRFToken"),
+		"Title": i18n.T(lang, "account.login.title"),
 	}), "layouts/public")
 }
 
@@ -200,7 +200,9 @@ func (h *AccountHandler) GoogleCallback(c *fiber.Ctx) error {
 func (h *AccountHandler) Logout(c *fiber.Ctx) error {
 	sess, err := h.store.Get(c)
 	if err == nil {
-		sess.Destroy()
+		if err := sess.Destroy(); err != nil {
+			slog.Warn("logout could not destroy the session", "err", err)
+		}
 	}
 	return c.Redirect("/account/login")
 }

@@ -2,7 +2,8 @@ package event
 
 import (
 	"context"
-	"errors"
+
+	"table-tennis-backend/internal/domain/errs"
 
 	"golang.org/x/sync/errgroup"
 
@@ -49,15 +50,15 @@ func (uc *RegenerateGroupSeedsUseCase) Execute(ctx context.Context, eventID stri
 	}
 
 	if t.Status == "finished" {
-		return errors.New("cannot regenerate seeds: event is already finished")
+		return errs.Invalid("cannot regenerate seeds: event is already finished")
 	}
 
 	if t.ManualSeedingLocked {
-		return errors.New("cannot regenerate seeds: event seeding is locked")
+		return errs.Invalid("cannot regenerate seeds: event seeding is locked")
 	}
 
 	if hasActivity {
-		return errors.New("cannot regenerate seeds: matches have already been started or finished")
+		return errs.Invalid("cannot regenerate seeds: matches have already been started or finished")
 	}
 
 	if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
