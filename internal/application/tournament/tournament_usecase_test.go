@@ -316,25 +316,21 @@ func TestCreateEventUseCase(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("create event with skip elo", func(t *testing.T) {
-		res, err := uc.Execute(
-			ctx,
-			"Summer Open",
-			[]string{"d1"},
-			true,
-			"2026-08-01",
-			"2026-08-05",
-			tournament.CategoryConfig{
-				Auto:           true,
-				Format:         "single_elimination",
-				GroupPassCount: 2,
-				PlayerIDs:      []string{"p1"},
+		res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+			Name:        "Summer Open",
+			DivisionIDs: []string{"d1"},
+			SkipElo:     true,
+			StartDate:   "2026-08-01",
+			EndDate:     "2026-08-05",
+			Categories: map[tournament.Category]tournament.CategoryConfig{
+				tournament.SinglesMen: {
+					Auto:           true,
+					Format:         "single_elimination",
+					GroupPassCount: 2,
+					PlayerIDs:      []string{"p1"},
+				},
 			},
-			tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{},
-			tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{},
-			tournament.CategoryConfig{}, tournament.CategoryConfig{},
-			nil,
-			nil,
-		)
+		})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -347,17 +343,13 @@ func TestCreateEventUseCase(t *testing.T) {
 	})
 
 	t.Run("invalid start/end date", func(t *testing.T) {
-		_, err := uc.Execute(
-			ctx,
-			"Invalid Dates",
-			[]string{"d1"},
-			true,
-			"invalid-date",
-			"2026-08-05",
-			tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{},
-			tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{},
-			tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, nil, nil,
-		)
+		_, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+			Name:        "Invalid Dates",
+			DivisionIDs: []string{"d1"},
+			SkipElo:     true,
+			StartDate:   "invalid-date",
+			EndDate:     "2026-08-05",
+		})
 		if err == nil {
 			t.Fatal("expected error for invalid start date")
 		}

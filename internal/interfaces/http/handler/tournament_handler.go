@@ -181,15 +181,20 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 		}
 	}
 
-	singlesMen := parseCategoryConfig("SinglesMen", "groups_elimination")
-	singlesWomen := parseCategoryConfig("SinglesWomen", "groups_elimination")
-	doublesMen := parseCategoryConfig("DoublesMen", "elimination")
-	doublesWomen := parseCategoryConfig("DoublesWomen", "elimination")
-	doublesMixed := parseCategoryConfig("DoublesMixed", "elimination")
-	teamsMen := parseCategoryConfig("TeamsMen", "round_robin")
-	teamsWomen := parseCategoryConfig("TeamsWomen", "round_robin")
-	teamsMixed := parseCategoryConfig("TeamsMixed", "round_robin")
-	singlesOpen := parseCategoryConfig("SinglesOpen", "groups_elimination")
+	categories := map[tournament.Category]tournament.CategoryConfig{}
+	for category, defaultFormat := range map[tournament.Category]string{
+		tournament.SinglesMen:   "groups_elimination",
+		tournament.SinglesWomen: "groups_elimination",
+		tournament.DoublesMen:   "elimination",
+		tournament.DoublesWomen: "elimination",
+		tournament.DoublesMixed: "elimination",
+		tournament.TeamsMen:     "round_robin",
+		tournament.TeamsWomen:   "round_robin",
+		tournament.TeamsMixed:   "round_robin",
+		tournament.SinglesOpen:  "groups_elimination",
+	} {
+		categories[category] = parseCategoryConfig(string(category), defaultFormat)
+	}
 
 	// The youth boxes make boys' and girls' singles for each ticked bracket,
 	// empty (players are added from the tournament page) and without an Open
@@ -199,11 +204,13 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 		youth = append(youth, string(raw))
 	}
 	if len(youth) > 0 {
-		for _, cfg := range []*tournament.CategoryConfig{&singlesMen, &singlesWomen} {
+		for _, category := range []tournament.Category{tournament.SinglesMen, tournament.SinglesWomen} {
+			cfg := categories[category]
 			if !cfg.Auto {
 				cfg.Auto, cfg.YouthOnly, cfg.PlayerIDs, cfg.AgeCategories = true, true, nil, nil
 			}
 			cfg.AgeCategories = append(cfg.AgeCategories, youth...)
+			categories[category] = cfg
 		}
 	}
 
@@ -253,11 +260,16 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 		existingTournamentIDs = append(existingTournamentIDs, string(rawId))
 	}
 
-	e, err := h.createUC.Execute(
-		c.Context(), name, divisionIDs, skipElo, startDate, endDate,
-		singlesMen, singlesWomen, doublesMen, doublesWomen, doublesMixed, teamsMen, teamsWomen, teamsMixed, singlesOpen,
-		customSinglesEvents, existingTournamentIDs,
-	)
+	e, err := h.createUC.Execute(c.Context(), tournament.CreateTournamentCommand{
+		Name:             name,
+		DivisionIDs:      divisionIDs,
+		SkipElo:          skipElo,
+		StartDate:        startDate,
+		EndDate:          endDate,
+		Categories:       categories,
+		CustomEvents:     customSinglesEvents,
+		ExistingEventIDs: existingTournamentIDs,
+	})
 	if err != nil {
 		return ErrorHandler(err)
 	}
@@ -278,7 +290,7 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 			<span class="text-xs font-bold uppercase tracking-wider text-white/90">Grand Tournament "%s" initialized successfully!</span>
 		</div>
 	</div>
-</td>`, e.Name)
+</td>`, html.EscapeString(e.Name))
 
 	rowStr := rowBuf.String()
 	if idx := strings.LastIndex(rowStr, "</tr>"); idx != -1 {

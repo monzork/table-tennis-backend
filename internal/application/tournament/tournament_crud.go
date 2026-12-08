@@ -8,6 +8,7 @@ import (
 	"time"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
+	"table-tennis-backend/internal/domain/errs"
 	eventDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
@@ -61,6 +62,52 @@ func ageCategoryLabel(ageCategory string) string {
 	return strings.ToUpper(ageCategory)
 }
 
+// Category names one of the preset competitions. The value is also the suffix
+// of its fields in the creation form.
+type Category string
+
+const (
+	SinglesMen   Category = "SinglesMen"
+	SinglesWomen Category = "SinglesWomen"
+	DoublesMen   Category = "DoublesMen"
+	DoublesWomen Category = "DoublesWomen"
+	DoublesMixed Category = "DoublesMixed"
+	TeamsMen     Category = "TeamsMen"
+	TeamsWomen   Category = "TeamsWomen"
+	TeamsMixed   Category = "TeamsMixed"
+	SinglesOpen  Category = "SinglesOpen"
+)
+
+// categories fixes what each Category creates, in creation order.
+var categories = []struct {
+	key                Category
+	label, typ, gender string
+}{
+	{SinglesMen, "Men's Singles", "singles", "M"},
+	{SinglesWomen, "Women's Singles", "singles", "F"},
+	{DoublesMen, "Men's Doubles", "doubles", "M"},
+	{DoublesWomen, "Women's Doubles", "doubles", "F"},
+	{DoublesMixed, "Mixed Doubles", "doubles", ""},
+	{TeamsMen, "Men's Teams", "teams", "M"},
+	{TeamsWomen, "Women's Teams", "teams", "F"},
+	{TeamsMixed, "Mixed Teams", "teams", ""},
+	{SinglesOpen, "Open Singles", "singles", ""},
+}
+
+// CreateTournamentCommand is everything needed to create a tournament and its
+// events. Categories left out are not created.
+type CreateTournamentCommand struct {
+	Name         string
+	DivisionIDs  []string
+	SkipElo      bool
+	StartDate    string // 2006-01-02
+	EndDate      string // 2006-01-02
+	Categories   map[Category]CategoryConfig
+	CustomEvents []CustomEventConfig
+	// ExistingEventIDs are events to move under the new tournament.
+	ExistingEventIDs []string
+}
+
 // CustomEventConfig defines one manually-named child event with a hand-picked
 // player roster, bypassing gender/division auto-grouping entirely.
 type CustomEventConfig struct {
@@ -93,33 +140,24 @@ func NewCreateEventUseCase(
 	}
 }
 
-func (uc *CreateEventUseCase) Execute(
-	ctx context.Context,
-	name string,
-	divisionIDs []string,
-	skipElo bool,
-	startDateStr, endDateStr string,
-	singlesMen, singlesWomen, doublesMen, doublesWomen, doublesMixed, teamsMen, teamsWomen, teamsMixed, singlesOpen CategoryConfig,
-	customSinglesEvents []CustomEventConfig,
-	existingTournamentIDs []string,
-) (*tournamentDomain.Tournament, error) {
-	start, err := time.Parse("2006-01-02", startDateStr)
+func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentCommand) (*tournamentDomain.Tournament, error) {
+	start, err := time.Parse("2006-01-02", cmd.StartDate)
 	if err != nil {
-		return nil, err
+		return nil, errs.Invalid("invalid start date: %w", err)
 	}
-	end, err := time.Parse("2006-01-02", endDateStr)
+	end, err := time.Parse("2006-01-02", cmd.EndDate)
 	if err != nil {
-		return nil, err
+		return nil, errs.Invalid("invalid end date: %w", err)
 	}
 
-	e, err := tournamentDomain.NewTournament(idgen.Generate(), name, divisionIDs, skipElo, start, end)
+	e, err := tournamentDomain.NewTournament(idgen.Generate(), cmd.Name, cmd.DivisionIDs, cmd.SkipElo, start, end)
 	if err != nil {
 		return nil, err
 	}
 
 	var divs []*divisionDomain.Division
-	if !skipElo && len(divisionIDs) > 0 {
-		for _, did := range divisionIDs {
+	if !cmd.SkipElo && len(cmd.DivisionIDs) > 0 {
+		for _, did := range cmd.DivisionIDs {
 			if did != "" && did != "none" {
 				div, err := uc.divisionRepo.GetById(ctx, did)
 				if err != nil {
@@ -132,7 +170,7 @@ func (uc *CreateEventUseCase) Execute(
 
 	// Collect all unique player IDs across all categories and batch-load them
 	allIDSet := make(map[string]bool)
-	for _, cfg := range []CategoryConfig{singlesMen, singlesWomen, doublesMen, doublesWomen, doublesMixed, teamsMen, teamsWomen, teamsMixed, singlesOpen} {
+	for _, cfg := range cmd.Categories {
 		if !cfg.Auto {
 			continue
 		}
@@ -142,7 +180,7 @@ func (uc *CreateEventUseCase) Execute(
 			}
 		}
 	}
-	for _, cfg := range customSinglesEvents {
+	for _, cfg := range cmd.CustomEvents {
 		for _, idStr := range cfg.PlayerIDs {
 			if idStr != "" {
 				allIDSet[idStr] = true
@@ -156,10 +194,11 @@ func (uc *CreateEventUseCase) Execute(
 	playerCache := make(map[string]*playerDomain.Player)
 	if len(allIDs) > 0 {
 		loaded, err := uc.playerRepo.GetByIDs(ctx, allIDs)
-		if err == nil {
-			for _, p := range loaded {
-				playerCache[p.ID] = p
-			}
+		if err != nil {
+			return nil, fmt.Errorf("failed to load players: %w", err)
+		}
+		for _, p := range loaded {
+			playerCache[p.ID] = p
 		}
 	}
 
@@ -167,10 +206,10 @@ func (uc *CreateEventUseCase) Execute(
 	createSubTourney := func(tName string, tType string, tFormat string, category string, ageCategory string, groupPassCount int, players []*playerDomain.Player, skipDivisionSplit bool, useGenderDivisions bool) error {
 		t, err := eventDomain.NewEvent(idgen.Generate(), tName, tType, tFormat, category, ageCategory, start, end, []eventDomain.Rule{}, groupPassCount, players, false)
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: %w", tName, err)
 		}
 		t.TournamentID = &e.ID
-		t.SkipElo = skipElo
+		t.SkipElo = cmd.SkipElo
 		t.NumTables = e.NumTables
 		t.SkipDivisionSplit = skipDivisionSplit
 		t.UseGenderDivisions = useGenderDivisions
@@ -178,44 +217,20 @@ func (uc *CreateEventUseCase) Execute(
 		return nil
 	}
 
-	// Helper to get qualified players for a category (from cache)
-	getPlayers := func(ids []string, gender string, isDoubles bool, ageCategory string) []*playerDomain.Player {
+	// Resolve picked IDs against the loaded players; unknown IDs are ignored.
+	picked := func(ids []string) []*playerDomain.Player {
 		var players []*playerDomain.Player
-		for _, idStr := range ids {
-			p, ok := playerCache[idStr]
-			if !ok {
-				continue
+		for _, id := range ids {
+			if p, ok := playerCache[id]; ok {
+				players = append(players, p)
 			}
-			if gender != "" && p.Gender != gender {
-				continue
-			}
-			if ageCategory != "" && ageCategory != "open" && !eventDomain.IsAgeEligible(p, ageCategory, start.Year()) {
-				continue
-			}
-			if !skipElo && len(divs) > 0 {
-				eloVal := p.DivisionEloFor(ageCategory, "singles")
-				if isDoubles {
-					eloVal = p.DoublesElo
-				}
-				matched := false
-				for _, div := range divs {
-					if div.ContainsElo(int16(eloVal)) {
-						matched = true
-						break
-					}
-				}
-				if !matched {
-					continue
-				}
-			}
-			players = append(players, p)
 		}
 		return players
 	}
 
-	processCategory := func(cfg CategoryConfig, suffix, tType, categoryGender string, isDoubles bool) {
+	processCategory := func(cfg CategoryConfig, suffix, tType, categoryGender string) error {
 		if !cfg.Auto {
-			return
+			return nil
 		}
 
 		var catArg string
@@ -233,9 +248,11 @@ func (uc *CreateEventUseCase) Execute(
 				ageSuffix = fmt.Sprintf("%s (%s)", suffix, ageCategoryLabel(ageCategory))
 			}
 
-			allCatPlayers := getPlayers(cfg.PlayerIDs, categoryGender, isDoubles, ageCategory)
+			// divs stays empty when Elo is skipped, so no band filter applies then.
+			eligibility := eventDomain.Eligibility{Gender: categoryGender, AgeCategory: ageCategory, Year: start.Year(), Doubles: tType == "doubles"}
+			allCatPlayers := eligibility.Players(picked(cfg.PlayerIDs), divs)
 
-			if skipElo || len(divs) == 0 || len(allCatPlayers) == 0 {
+			if cmd.SkipElo || len(divs) == 0 || len(allCatPlayers) == 0 {
 				// A category with no players selected yet still gets its event
 				// created (empty) rather than being skipped entirely -- an admin
 				// needs an existing event to add players to later via the event
@@ -255,7 +272,9 @@ func (uc *CreateEventUseCase) Execute(
 						}
 					}
 				}
-				_ = createSubTourney(tName, tType, cfg.Format, catArg, ageCategory, cfg.GroupPassCount, allCatPlayers, len(divs) == 0, useGenderDivisions)
+				if err := createSubTourney(tName, tType, cfg.Format, catArg, ageCategory, cfg.GroupPassCount, allCatPlayers, len(divs) == 0, useGenderDivisions); err != nil {
+					return err
+				}
 			} else {
 				// Group by division
 				for _, div := range divs {
@@ -269,52 +288,36 @@ func (uc *CreateEventUseCase) Execute(
 						continue
 					}
 
-					var divPlayers []*playerDomain.Player
-					for _, p := range allCatPlayers {
-						eloVal := p.DivisionEloFor(ageCategory, "singles")
-						if isDoubles {
-							eloVal = p.DoublesElo
-						}
-						if div.ContainsElo(int16(eloVal)) {
-							divPlayers = append(divPlayers, p)
-						}
-					}
+					divPlayers := eligibility.InDivision(allCatPlayers, div)
 
 					if len(divPlayers) > 0 {
 						tName := fmt.Sprintf("%s - %s (%s)", e.Name, ageSuffix, div.Name)
 						useGenderDivisions := div.Gender != "" && !strings.EqualFold(div.Gender, "both")
-						_ = createSubTourney(tName, tType, cfg.Format, catArg, ageCategory, cfg.GroupPassCount, divPlayers, false, useGenderDivisions)
+						if err := createSubTourney(tName, tType, cfg.Format, catArg, ageCategory, cfg.GroupPassCount, divPlayers, false, useGenderDivisions); err != nil {
+							return err
+						}
 					}
 				}
 			}
 		}
+		return nil
 	}
 
-	processCategory(singlesMen, "Men's Singles", "singles", "M", false)
-	processCategory(singlesWomen, "Women's Singles", "singles", "F", false)
-	processCategory(doublesMen, "Men's Doubles", "doubles", "M", true)
-	processCategory(doublesWomen, "Women's Doubles", "doubles", "F", true)
-	processCategory(doublesMixed, "Mixed Doubles", "doubles", "", true)
-	processCategory(teamsMen, "Men's Teams", "teams", "M", false)
-	processCategory(teamsWomen, "Women's Teams", "teams", "F", false)
-	processCategory(teamsMixed, "Mixed Teams", "teams", "", false)
-	processCategory(singlesOpen, "Open Singles", "singles", "", false)
+	for _, c := range categories {
+		if err := processCategory(cmd.Categories[c.key], c.label, c.typ, c.gender); err != nil {
+			return nil, err
+		}
+	}
 
 	var selections []eventDomain.EloSelection
-	for _, cfg := range customSinglesEvents {
+	for _, cfg := range cmd.CustomEvents {
 		if cfg.Name == "" || !cfg.Range.Limited() {
 			continue
 		}
 		if err := cfg.Range.Validate(); err != nil {
 			return nil, fmt.Errorf("%s: %w", cfg.Name, err)
 		}
-		selection := eventDomain.EloSelection{Range: cfg.Range}
-		for _, idStr := range cfg.PlayerIDs {
-			if p, ok := playerCache[idStr]; ok {
-				selection.Pool = append(selection.Pool, p)
-			}
-		}
-		selections = append(selections, selection)
+		selections = append(selections, eventDomain.EloSelection{Range: cfg.Range, Pool: picked(cfg.PlayerIDs)})
 	}
 	if unplaced := eventDomain.UnplacedPlayers(selections); len(unplaced) > 0 {
 		names := make([]string, len(unplaced))
@@ -322,13 +325,13 @@ func (uc *CreateEventUseCase) Execute(
 			names[i] = fmt.Sprintf("%s %s (%d)", p.FirstName, p.LastName, p.SinglesElo)
 		}
 		sort.Strings(names)
-		return nil, fmt.Errorf("these players fit no Elo event: %s", strings.Join(names, ", "))
+		return nil, errs.Invalid("these players fit no Elo event: %s", strings.Join(names, ", "))
 	}
 
-	for _, cfg := range customSinglesEvents {
+	for _, cfg := range cmd.CustomEvents {
 		var players []*playerDomain.Player
-		for _, idStr := range cfg.PlayerIDs {
-			if p, ok := playerCache[idStr]; ok && cfg.Range.Accepts(p) {
+		for _, p := range picked(cfg.PlayerIDs) {
+			if cfg.Range.Accepts(p) {
 				players = append(players, p)
 			}
 		}
@@ -336,9 +339,10 @@ func (uc *CreateEventUseCase) Execute(
 			continue
 		}
 		tName := fmt.Sprintf("%s - %s", e.Name, cfg.Name)
-		if err := createSubTourney(tName, "singles", cfg.Format, "open", "open", cfg.GroupPassCount, players, false, false); err == nil {
-			e.Events[len(e.Events)-1].MarkMixedDivisions()
+		if err := createSubTourney(tName, "singles", cfg.Format, "open", "open", cfg.GroupPassCount, players, false, false); err != nil {
+			return nil, err
 		}
+		e.Events[len(e.Events)-1].MarkMixedDivisions()
 	}
 
 	if err := uc.tournamentRepo.Save(ctx, e); err != nil {
@@ -346,7 +350,7 @@ func (uc *CreateEventUseCase) Execute(
 	}
 
 	var validTournamentIDs []string
-	for _, tID := range existingTournamentIDs {
+	for _, tID := range cmd.ExistingEventIDs {
 		if tID != "" {
 			validTournamentIDs = append(validTournamentIDs, tID)
 		}

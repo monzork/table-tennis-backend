@@ -1,8 +1,7 @@
 package event
 
 import (
-	"fmt"
-
+	"table-tennis-backend/internal/domain/errs"
 	"table-tennis-backend/internal/domain/player"
 )
 
@@ -18,7 +17,7 @@ func (r EloRange) Limited() bool { return r.Min > 0 || r.Max > 0 }
 
 func (r EloRange) Validate() error {
 	if r.Max > 0 && r.Min > r.Max {
-		return fmt.Errorf("minimum Elo %d is above maximum %d", r.Min, r.Max)
+		return errs.Invalid("minimum Elo %d is above maximum %d", r.Min, r.Max)
 	}
 	return nil
 }

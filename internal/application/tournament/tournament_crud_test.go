@@ -34,27 +34,25 @@ func TestCreateEventUseCase_Execute(t *testing.T) {
 	divRepo.divisions["d2"] = div2
 
 	// Test valid
-	res, err := uc.Execute(
-		ctx,
-		"Test Event",
-		[]string{"d1", "d2"},
-		false,
-		"2026-10-01",
-		"2026-10-02",
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"p1"}},
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"p2"}},
-		tournament.CategoryConfig{Auto: true, Format: "doubles", PlayerIDs: []string{"p1", "p2"}},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{Auto: true, Format: "doubles", PlayerIDs: []string{"p1", "p2"}}, // mixed
-		tournament.CategoryConfig{Auto: true, Format: "teams", PlayerIDs: []string{"p1"}},
-		tournament.CategoryConfig{Auto: true, Format: "teams", PlayerIDs: []string{"p2"}},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"p1", "p2"}}, // open singles
-		[]tournament.CustomEventConfig{
+	res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:        "Test Event",
+		DivisionIDs: []string{"d1", "d2"},
+		StartDate:   "2026-10-01",
+		EndDate:     "2026-10-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.SinglesMen:   {Auto: true, Format: "single", PlayerIDs: []string{"p1"}},
+			tournament.SinglesWomen: {Auto: true, Format: "single", PlayerIDs: []string{"p2"}},
+			tournament.DoublesMen:   {Auto: true, Format: "doubles", PlayerIDs: []string{"p1", "p2"}},
+			tournament.DoublesMixed: {Auto: true, Format: "doubles", PlayerIDs: []string{"p1", "p2"}},
+			tournament.TeamsMen:     {Auto: true, Format: "teams", PlayerIDs: []string{"p1"}},
+			tournament.TeamsWomen:   {Auto: true, Format: "teams", PlayerIDs: []string{"p2"}},
+			tournament.SinglesOpen:  {Auto: true, Format: "single", PlayerIDs: []string{"p1", "p2"}},
+		},
+		CustomEvents: []tournament.CustomEventConfig{
 			{Name: "Group A", Format: "elimination", PlayerIDs: []string{"p1", "p2"}},
 		},
-		[]string{},
-	)
+		ExistingEventIDs: []string{},
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -63,23 +61,42 @@ func TestCreateEventUseCase_Execute(t *testing.T) {
 	}
 
 	// Test errors
-	_, err = uc.Execute(ctx, "Test", []string{"invalid_div"}, false, "2026-10-01", "2026-10-02", tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, nil, nil)
+	_, err = uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:        "Test",
+		DivisionIDs: []string{"invalid_div"},
+		StartDate:   "2026-10-01",
+		EndDate:     "2026-10-02",
+	})
 	if err == nil {
 		t.Errorf("expected error for invalid div")
 	}
 
-	_, err = uc.Execute(ctx, "Test", nil, true, "bad-date", "2026-10-02", tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, nil, nil)
+	_, err = uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:      "Test",
+		SkipElo:   true,
+		StartDate: "bad-date",
+		EndDate:   "2026-10-02",
+	})
 	if err == nil {
 		t.Errorf("expected error for bad start date")
 	}
 
-	_, err = uc.Execute(ctx, "Test", nil, true, "2026-10-01", "bad-date", tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, nil, nil)
+	_, err = uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:      "Test",
+		SkipElo:   true,
+		StartDate: "2026-10-01",
+		EndDate:   "bad-date",
+	})
 	if err == nil {
 		t.Errorf("expected error for bad end date")
 	}
 
 	// NewEvent validation error (empty name) with a non-skip-elo division set.
-	_, err = uc.Execute(ctx, "", []string{"d1"}, false, "2026-10-01", "2026-10-02", tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, tournament.CategoryConfig{}, nil, nil)
+	_, err = uc.Execute(ctx, tournament.CreateTournamentCommand{
+		DivisionIDs: []string{"d1"},
+		StartDate:   "2026-10-01",
+		EndDate:     "2026-10-02",
+	})
 	if err == nil {
 		t.Errorf("expected error for empty event name")
 	}
@@ -87,25 +104,16 @@ func TestCreateEventUseCase_Execute(t *testing.T) {
 	// Unknown player ID should be skipped (not resolvable from the cache) and
 	// existingTournamentIDs containing both a real and a blank entry should
 	// still succeed, exercising UpdateEventIDBulk.
-	res2, err := uc.Execute(
-		ctx,
-		"Test Event 2",
-		[]string{"d1", "d2"},
-		false,
-		"2026-10-01",
-		"2026-10-02",
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"p1", "p_unknown"}},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		nil,
-		[]string{"existing1", ""},
-	)
+	res2, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:        "Test Event 2",
+		DivisionIDs: []string{"d1", "d2"},
+		StartDate:   "2026-10-01",
+		EndDate:     "2026-10-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.SinglesMen: {Auto: true, Format: "single", PlayerIDs: []string{"p1", "p_unknown"}},
+		},
+		ExistingEventIDs: []string{"existing1", ""},
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -115,25 +123,17 @@ func TestCreateEventUseCase_Execute(t *testing.T) {
 
 	// skipElo=true (no divisions loaded) exercises the "flat" sub-tournament
 	// branch and its M/F/mixed catArg mapping.
-	res3, err := uc.Execute(
-		ctx,
-		"Test Event 3",
-		nil,
-		true,
-		"2026-10-01",
-		"2026-10-02",
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"p1"}},
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"p2"}},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{Auto: true, Format: "doubles", PlayerIDs: []string{"p1", "p2"}}, // mixed
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		nil,
-		nil,
-	)
+	res3, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:      "Test Event 3",
+		SkipElo:   true,
+		StartDate: "2026-10-01",
+		EndDate:   "2026-10-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.SinglesMen:   {Auto: true, Format: "single", PlayerIDs: []string{"p1"}},
+			tournament.SinglesWomen: {Auto: true, Format: "single", PlayerIDs: []string{"p2"}},
+			tournament.DoublesMixed: {Auto: true, Format: "doubles", PlayerIDs: []string{"p1", "p2"}},
+		},
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -161,25 +161,15 @@ func TestCreateEventUseCase_Execute_TeamsMixed(t *testing.T) {
 	playerRepo.players["pm"] = pMale
 	playerRepo.players["pf"] = pFemale
 
-	res, err := uc.Execute(
-		ctx,
-		"Mixed Teams Tournament",
-		nil,
-		true,
-		"2026-10-01",
-		"2026-10-02",
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{Auto: true, Format: "round_robin", PlayerIDs: []string{"pm", "pf"}}, // teamsMixed
-		tournament.CategoryConfig{},
-		nil,
-		nil,
-	)
+	res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:      "Mixed Teams Tournament",
+		SkipElo:   true,
+		StartDate: "2026-10-01",
+		EndDate:   "2026-10-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.TeamsMixed: {Auto: true, Format: "round_robin", PlayerIDs: []string{"pm", "pf"}},
+		},
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -219,25 +209,16 @@ func TestCreateEventUseCase_Execute_GenderDivisions(t *testing.T) {
 	divRepo.divisions["div-first-male"] = divMale
 	divRepo.divisions["div-first-female"] = divFemale
 
-	res, err := uc.Execute(
-		ctx,
-		"Gendered Tournament",
-		[]string{"div-first-male", "div-first-female"},
-		false,
-		"2026-10-01",
-		"2026-10-02",
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"pm"}},
-		tournament.CategoryConfig{Auto: true, Format: "single", PlayerIDs: []string{"pf"}},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		nil,
-		nil,
-	)
+	res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:        "Gendered Tournament",
+		DivisionIDs: []string{"div-first-male", "div-first-female"},
+		StartDate:   "2026-10-01",
+		EndDate:     "2026-10-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.SinglesMen:   {Auto: true, Format: "single", PlayerIDs: []string{"pm"}},
+			tournament.SinglesWomen: {Auto: true, Format: "single", PlayerIDs: []string{"pf"}},
+		},
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -278,27 +259,18 @@ func TestCreateEventUseCase_Execute_ZeroPlayerCategoryStillCreatesEvent(t *testi
 
 	// singlesMen is enabled but has no player IDs at all -- this used to be
 	// silently skipped, leaving no event to add players to later.
-	res, err := uc.Execute(
-		ctx,
-		"Empty Category Tournament",
-		[]string{"d1"},
-		false,
-		"2026-10-01",
-		"2026-10-02",
-		tournament.CategoryConfig{Auto: true, Format: "elimination", PlayerIDs: nil},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		[]tournament.CustomEventConfig{
+	res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:        "Empty Category Tournament",
+		DivisionIDs: []string{"d1"},
+		StartDate:   "2026-10-01",
+		EndDate:     "2026-10-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.SinglesMen: {Auto: true, Format: "elimination", PlayerIDs: nil},
+		},
+		CustomEvents: []tournament.CustomEventConfig{
 			{Name: "Wildcard Bracket", Format: "elimination", PlayerIDs: nil},
 		},
-		nil,
-	)
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -329,25 +301,15 @@ func TestCreateEventUseCase_Execute_AgeCategories(t *testing.T) {
 
 	// skipElo=true keeps this to the "flat" (no division-split) branch, so
 	// each age tier produces exactly one child event.
-	res, err := uc.Execute(
-		ctx,
-		"Youth Tournament",
-		nil,
-		true,
-		"2026-06-01",
-		"2026-06-02",
-		tournament.CategoryConfig{Auto: true, Format: "elimination", PlayerIDs: []string{"p1", "p2"}, AgeCategories: []string{"u13"}},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		nil,
-		nil,
-	)
+	res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:      "Youth Tournament",
+		SkipElo:   true,
+		StartDate: "2026-06-01",
+		EndDate:   "2026-06-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.SinglesMen: {Auto: true, Format: "elimination", PlayerIDs: []string{"p1", "p2"}, AgeCategories: []string{"u13"}},
+		},
+	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -463,8 +425,24 @@ func TestCreateEventUseCase_EloEventsTakeTheirPlayersFromThePool(t *testing.T) {
 	pool := []string{"hi", "edge", "mid"}
 	create := func(events ...tournament.CustomEventConfig) (map[string]int, error) {
 		var none tournament.CategoryConfig
-		res, err := uc.Execute(context.Background(), "GP", []string{"none"}, false, "2026-12-05", "2026-12-05",
-			none, none, none, none, none, none, none, none, none, events, nil)
+		res, err := uc.Execute(context.Background(), tournament.CreateTournamentCommand{
+			Name:        "GP",
+			DivisionIDs: []string{"none"},
+			StartDate:   "2026-12-05",
+			EndDate:     "2026-12-05",
+			Categories: map[tournament.Category]tournament.CategoryConfig{
+				tournament.SinglesMen:   none,
+				tournament.SinglesWomen: none,
+				tournament.DoublesMen:   none,
+				tournament.DoublesWomen: none,
+				tournament.DoublesMixed: none,
+				tournament.TeamsMen:     none,
+				tournament.TeamsWomen:   none,
+				tournament.TeamsMixed:   none,
+				tournament.SinglesOpen:  none,
+			},
+			CustomEvents: events,
+		})
 		if err != nil {
 			return nil, err
 		}

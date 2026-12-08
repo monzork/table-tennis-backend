@@ -69,25 +69,15 @@ func TestCreateEventUseCase_RealDB_GenderedDivisionsDoNotCrossOver(t *testing.T)
 	}
 
 	uc := tournament.NewCreateEventUseCase(tournamentRepo, eventRepo, playerRepo, divisionRepo)
-	res, err := uc.Execute(
-		ctx,
-		"Gendered Creation Regression",
-		divIDs,
-		false,
-		"2026-10-01",
-		"2026-10-02",
-		tournament.CategoryConfig{Auto: true, Format: "elimination", PlayerIDs: []string{p.ID}}, // singlesMen
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		tournament.CategoryConfig{},
-		nil,
-		nil,
-	)
+	res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
+		Name:        "Gendered Creation Regression",
+		DivisionIDs: divIDs,
+		StartDate:   "2026-10-01",
+		EndDate:     "2026-10-02",
+		Categories: map[tournament.Category]tournament.CategoryConfig{
+			tournament.SinglesMen: {Auto: true, Format: "elimination", PlayerIDs: []string{p.ID}},
+		},
+	})
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
