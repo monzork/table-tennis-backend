@@ -68,13 +68,16 @@ func (r *TournamentRepository) GetByID(ctx context.Context, idStr string) (*tour
 	}
 
 	model := new(TournamentModel)
-	err = ExtractDB(ctx, r.db).NewSelect().Model(model).Where("id = ?", id).Scan(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	tourneys, err := r.tournamentRepo.GetByTournamentID(ctx, id, false)
-	if err != nil {
+	var tourneys []*event.Event
+	if err := together(ctx,
+		func(ctx context.Context) error {
+			return ExtractDB(ctx, r.db).NewSelect().Model(model).Where("id = ?", id).Scan(ctx)
+		},
+		func(ctx context.Context) (err error) {
+			tourneys, err = r.tournamentRepo.GetByTournamentID(ctx, id, false)
+			return err
+		},
+	); err != nil {
 		return nil, err
 	}
 
@@ -100,13 +103,16 @@ func (r *TournamentRepository) GetByIDDeep(ctx context.Context, idStr string) (*
 	}
 
 	model := new(TournamentModel)
-	err = ExtractDB(ctx, r.db).NewSelect().Model(model).Where("id = ?", id).Scan(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	tourneys, err := r.tournamentRepo.GetByTournamentID(ctx, id, true)
-	if err != nil {
+	var tourneys []*event.Event
+	if err := together(ctx,
+		func(ctx context.Context) error {
+			return ExtractDB(ctx, r.db).NewSelect().Model(model).Where("id = ?", id).Scan(ctx)
+		},
+		func(ctx context.Context) (err error) {
+			tourneys, err = r.tournamentRepo.GetByTournamentID(ctx, id, true)
+			return err
+		},
+	); err != nil {
 		return nil, err
 	}
 
@@ -125,84 +131,63 @@ func (r *TournamentRepository) GetByIDDeep(ctx context.Context, idStr string) (*
 	}, nil
 }
 
-func (r *TournamentRepository) GetAll(ctx context.Context) ([]*tournament.Tournament, error) {
+// GetHeaders returns several tournaments without their events.
+func (r *TournamentRepository) GetHeaders(ctx context.Context, ids []string) ([]*tournament.Tournament, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
 	var models []TournamentModel
-	if err := ExtractDB(ctx, r.db).NewSelect().Model(&models).Order("created_at DESC").Scan(ctx); err != nil {
+	if err := ExtractDB(ctx, r.db).NewSelect().Model(&models).Where("id IN (?)", bun.List(ids)).Scan(ctx); err != nil {
 		return nil, err
 	}
+	out := make([]*tournament.Tournament, len(models))
+	for i, m := range models {
+		out[i] = &tournament.Tournament{ID: m.ID.String(), Name: m.Name, StartDate: m.StartDate, EndDate: m.EndDate}
+	}
+	return out, nil
+}
 
+func (r *TournamentRepository) GetAll(ctx context.Context) ([]*tournament.Tournament, error) {
+	var models []TournamentModel
+	var allEventModels []EventModel
+	var allPartModels []EventParticipantModel
+	var allTeamModels []TeamModel
+	var allTPModels []TeamPlayerModel
+	var allPlayers []PlayerModel
+	db := ExtractDB(ctx, r.db)
+	childEvents := db.NewSelect().Model((*EventModel)(nil)).Column("id").Where("tournament_id IS NOT NULL")
+	childTeams := db.NewSelect().Model((*TeamModel)(nil)).Column("id").Where("event_id IN (?)", childEvents)
+	entered := db.NewSelect().Model((*EventParticipantModel)(nil)).Column("player_id").Where("event_id IN (?)", childEvents)
+	inTeams := db.NewSelect().Model((*TeamPlayerModel)(nil)).Column("player_id").Where("team_id IN (?)", childTeams)
+	if err := together(ctx,
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&models).Order("created_at DESC").Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allEventModels).Where("tournament_id IS NOT NULL").Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allPartModels).Where("event_id IN (?)", childEvents).Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allTeamModels).Where("event_id IN (?)", childEvents).Order("name ASC").Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allTPModels).Where("team_id IN (?)", childTeams).Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allPlayers).Where("id IN (?) OR id IN (?)", entered, inTeams).Scan(ctx)
+		},
+	); err != nil {
+		return nil, err
+	}
 	if len(models) == 0 {
 		return nil, nil
 	}
 
-	// Collect all tournament IDs and batch-load all events across all tournaments
-	eventIDs := make([]uuid.UUID, len(models))
-	for i, m := range models {
-		eventIDs[i] = m.ID
-	}
-
-	var allEventModels []EventModel
-	if err := ExtractDB(ctx, r.db).NewSelect().Model(&allEventModels).Where("tournament_id IN (?)", bun.List(eventIDs)).Scan(ctx); err != nil {
-		return nil, err
-	}
-
-	// Collect event IDs for batch loading participants and teams
-	tournamentIDs := make([]uuid.UUID, len(allEventModels))
-	for i, tm := range allEventModels {
-		tournamentIDs[i] = tm.ID
-	}
-
-	// Batch-load participants, teams, team players, and players
-	var allPartModels []EventParticipantModel
-	if len(tournamentIDs) > 0 {
-		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allPartModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Scan(ctx); err != nil {
-			return nil, err
-		}
-	}
-
-	var allTeamModels []TeamModel
-	if len(tournamentIDs) > 0 {
-		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allTeamModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Order("name ASC").Scan(ctx); err != nil {
-			return nil, err
-		}
-	}
-
-	teamIDs := make([]uuid.UUID, len(allTeamModels))
-	for i, tm := range allTeamModels {
-		teamIDs[i] = tm.ID
-	}
-
-	var allTPModels []TeamPlayerModel
-	if len(teamIDs) > 0 {
-		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allTPModels).Where("team_id IN (?)", bun.List(teamIDs)).Scan(ctx); err != nil {
-			return nil, err
-		}
-	}
-
-	// Collect all player IDs
-	playerIDSet := make(map[uuid.UUID]bool)
-	for _, pt := range allPartModels {
-		playerIDSet[pt.PlayerID] = true
-	}
-	for _, tp := range allTPModels {
-		playerIDSet[tp.PlayerID] = true
-	}
-
-	playerIDs := make([]uuid.UUID, 0, len(playerIDSet))
-	for pid := range playerIDSet {
-		playerIDs = append(playerIDs, pid)
-	}
-
-	type playerModel = PlayerModel
-	playerCache := make(map[uuid.UUID]*playerModel)
-	if len(playerIDs) > 0 {
-		var allPlayers []PlayerModel
-		if err := ExtractDB(ctx, r.db).NewSelect().Model(&allPlayers).Where("id IN (?)", bun.List(playerIDs)).Scan(ctx); err != nil {
-			return nil, err
-		}
-		for i := range allPlayers {
-			playerCache[allPlayers[i].ID] = &allPlayers[i]
-		}
+	playerCache := make(map[uuid.UUID]*PlayerModel, len(allPlayers))
+	for i := range allPlayers {
+		playerCache[allPlayers[i].ID] = &allPlayers[i]
 	}
 
 	toPlayer := modelToPlayer

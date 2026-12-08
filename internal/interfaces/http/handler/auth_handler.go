@@ -2,22 +2,22 @@ package handler
 
 import (
 	"log/slog"
+	adminDomain "table-tennis-backend/internal/domain/admin"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/session"
 
 	"table-tennis-backend/internal/domain/security"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 )
 
 type AuthHandler struct {
 	store     *session.Store
-	adminRepo *bun.AdminRepository
+	adminRepo adminDomain.Repository
 	hasher    security.PasswordHasher
 }
 
-func NewAuthHandler(store *session.Store, adminRepo *bun.AdminRepository, hasher security.PasswordHasher) *AuthHandler {
+func NewAuthHandler(store *session.Store, adminRepo adminDomain.Repository, hasher security.PasswordHasher) *AuthHandler {
 	return &AuthHandler{store: store, adminRepo: adminRepo, hasher: hasher}
 }
 

@@ -132,3 +132,34 @@ func TestAdminHandler(t *testing.T) {
 		})
 	})
 }
+
+// The create form lists every player several times, so the list page must not
+// carry it.
+func TestTournamentFormLoadsOnDemand(t *testing.T) {
+	app, _, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	login := httptest.NewRequest("POST", "/admin/login", strings.NewReader("username=admin&password=password"))
+	login.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	loginResp, err := app.Test(login, -1)
+	if err != nil || len(loginResp.Cookies()) == 0 {
+		t.Fatal("login failed", err)
+	}
+	get := func(path string) string {
+		req := httptest.NewRequest("GET", path, nil)
+		req.AddCookie(loginResp.Cookies()[0])
+		resp, err := app.Test(req, -1)
+		if err != nil || resp.StatusCode != 200 {
+			t.Fatal(path, err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		return string(body)
+	}
+	if page := get("/admin/tournaments"); strings.Contains(page, `name="skipElo"`) || !strings.Contains(page, `hx-get="/admin/tournaments/new"`) {
+		t.Error("the list page should fetch the form, not include it")
+	}
+	if form := get("/admin/tournaments/new"); !strings.Contains(form, `hx-post="/tournaments"`) || strings.Contains(form, "<html") {
+		t.Error("the form fragment is wrong")
+	}
+}

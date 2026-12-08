@@ -4,13 +4,14 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"log/slog"
+	"sync"
+	accountDomainPort "table-tennis-backend/internal/domain/account"
 	"time"
 
 	accountApp "table-tennis-backend/internal/application/account"
 	matchApp "table-tennis-backend/internal/application/match"
 	playerApp "table-tennis-backend/internal/application/player"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/infrastructure/oauth"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
 	"github.com/gofiber/fiber/v2"
@@ -23,7 +24,7 @@ import (
 // chrome with the admin panel.
 type AccountHandler struct {
 	store        *session.Store
-	googleClient *oauth.GoogleClient
+	googleClient accountDomainPort.IdentityProvider
 
 	loginUC                     *accountApp.LoginWithGoogleUseCase
 	getAccountByIDUC            *accountApp.GetAccountByIDUseCase
@@ -69,7 +70,7 @@ func (h *AccountHandler) WithGetPlayerStatsUseCase(uc *playerApp.GetPlayerTourna
 
 func NewAccountHandler(
 	store *session.Store,
-	googleClient *oauth.GoogleClient,
+	googleClient accountDomainPort.IdentityProvider,
 	loginUC *accountApp.LoginWithGoogleUseCase,
 	getAccountByIDUC *accountApp.GetAccountByIDUseCase,
 	updateAccountUC *accountApp.UpdateAccountUseCase,
@@ -372,14 +373,16 @@ func (h *AccountHandler) PlayerDetail(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusForbidden, err.Error())
 	}
 
-	pending, err := h.getPlayerPendingMatches.Execute(c.Context(), playerID)
-	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
-	}
-
+	// Only now that the player is known to be theirs.
+	var wg sync.WaitGroup
 	var history []playerApp.PlayerTournamentView
 	if h.getPlayerStatsUC != nil {
-		_, history, _ = h.getPlayerStatsUC.Execute(c.Context(), playerID)
+		wg.Go(func() { _, history, _ = h.getPlayerStatsUC.Execute(c.Context(), playerID) })
+	}
+	pending, err := h.getPlayerPendingMatches.Execute(c.Context(), playerID)
+	wg.Wait()
+	if err != nil {
+		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
 	}
 
 	return c.Render("account/player-detail", merge(tMap(lang), fiber.Map{

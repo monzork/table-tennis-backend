@@ -6,7 +6,6 @@ import (
 
 	"table-tennis-backend/internal/application/notification"
 	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
 	"github.com/gofiber/fiber/v2"
@@ -88,12 +87,12 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid match ID")
 	}
 
-	mModel, err := h.matchRepo.GetModelByID(c.Context(), mUUID)
+	mModel, err := h.matchRepo.GetState(c.Context(), mUUID.String())
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "match not found")
 	}
 
-	t, err := h.tournamentRepo.GetByID(c.Context(), mModel.EventID.String())
+	t, err := h.tournamentRepo.GetByID(c.Context(), mModel.EventID)
 	if err != nil {
 		return ErrorHandler(err)
 	}
@@ -145,16 +144,16 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 		winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameB, nameA)
 	}
 
-	h.broadcastToTournamentOrEvent(c, mModel.EventID.String(), map[string]string{
+	h.broadcastToTournamentOrEvent(c, mModel.EventID, map[string]string{
 		"tournament":   "score_updated",
-		"tournamentId": mModel.EventID.String(),
+		"tournamentId": mModel.EventID,
 		"matchId":      body.MatchID,
 		"matchStatus":  "finished",
 		"message":      fmt.Sprintf(msg(c, "msg.finished_result"), winStr),
 	})
 
 	// Re-fetch event to render updated row
-	t, err = h.tournamentRepo.GetByID(c.Context(), mModel.EventID.String())
+	t, err = h.tournamentRepo.GetByID(c.Context(), mModel.EventID)
 	if err != nil {
 		return ErrorHandler(err)
 	}
@@ -371,7 +370,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 
 	var prevStatus string
 	if mUUID, err := uuid.Parse(matchID); err == nil {
-		if prevMatch, err := h.matchRepo.GetModelByID(c.Context(), mUUID); err == nil {
+		if prevMatch, err := h.matchRepo.GetState(c.Context(), mUUID.String()); err == nil {
 			prevStatus = prevMatch.Status
 		}
 	}
@@ -383,9 +382,9 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 
 	// Broadcast real-time update to all bracket viewers for this event
 	var nameA, nameB string
-	var scored *bun.MatchModel
+	var scored *event.Match
 	if mUUID, err := uuid.Parse(matchID); err == nil {
-		scored, _ = h.matchRepo.GetModelByID(c.Context(), mUUID)
+		scored, _ = h.matchRepo.GetState(c.Context(), mUUID.String())
 	}
 
 	if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
@@ -457,8 +456,8 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 
 	// If this was a sub-match, return to the team matchup form instead of refreshing
 	mUUID, _ := uuid.Parse(matchID)
-	if scored, err := h.matchRepo.GetModelByID(c.Context(), mUUID); err == nil && scored.TeamMatchID != nil {
-		return h.renderTeamMatchForm(c, scored.TeamMatchID.String(), body.EventID, body.Stage)
+	if scored, err := h.matchRepo.GetState(c.Context(), mUUID.String()); err == nil && scored.TeamMatchID != nil {
+		return h.renderTeamMatchForm(c, *scored.TeamMatchID, body.EventID, body.Stage)
 	}
 
 	if c.Get("HX-Request") != "" {
@@ -514,8 +513,8 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 	} else {
 		mUUID, err := uuid.Parse(matchID)
 		if err == nil {
-			if m, err := h.matchRepo.GetModelByID(c.Context(), mUUID); err == nil {
-				tID = m.EventID.String()
+			if m, err := h.matchRepo.GetState(c.Context(), mUUID.String()); err == nil {
+				tID = m.EventID
 				stage = m.Stage
 			}
 		}
@@ -674,7 +673,7 @@ func (h *MatchHandler) Reset(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, "invalid match ID")
 	}
 
-	m, err := h.matchRepo.GetModelByID(c.Context(), mUUID)
+	m, err := h.matchRepo.GetState(c.Context(), mUUID.String())
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "match not found")
 	}
@@ -683,10 +682,10 @@ func (h *MatchHandler) Reset(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	h.broadcastToTournamentOrEvent(c, m.EventID.String(), map[string]string{
+	h.broadcastToTournamentOrEvent(c, m.EventID, map[string]string{
 		"tournament":   "score_updated",
-		"tournamentId": m.EventID.String(),
-		"matchId":      m.ID.String(),
+		"tournamentId": m.EventID,
+		"matchId":      m.ID,
 	})
 
 	c.Set("HX-Trigger", "reload-bracket, reload-matches")

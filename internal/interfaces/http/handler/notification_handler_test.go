@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
 	"testing"
 
 	appNotification "table-tennis-backend/internal/application/notification"
@@ -44,7 +45,7 @@ func (m *mockPushRepo) DeleteByEndpoint(endpoint string) error {
 func TestNotificationHandler_GetVAPIDPublicKey(t *testing.T) {
 	vapidKey := "test-vapid-public-key-12345"
 	mockRepo := &mockPushRepo{}
-	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(mockRepo, vapidKey, "test-private-key")
+	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(mockRepo, webpushInfra.NewSender(vapidKey, "test-private-key"))
 	h := handler.NewNotificationHandler(mockRepo, vapidKey, broadcastUC)
 
 	if got := h.GetVAPIDPublicKey(); got != vapidKey {
@@ -58,7 +59,7 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 		t.Fatalf("failed to setup test db: %v", err)
 	}
 	repo := bunRepo.NewPushSubscriptionRepository(db)
-	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(repo, "pubkey", "privkey")
+	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 	h := handler.NewNotificationHandler(repo, "pubkey", broadcastUC)
 
 	app := fiber.New()
@@ -146,7 +147,7 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 
 func TestNotificationHandler_Broadcast(t *testing.T) {
 	mockRepo := &mockPushRepo{}
-	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(mockRepo, "pubkey", "privkey")
+	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(mockRepo, webpushInfra.NewSender("pubkey", "privkey"))
 	h := handler.NewNotificationHandler(mockRepo, "pubkey", broadcastUC)
 
 	app := fiber.New()
@@ -187,7 +188,7 @@ func TestNotificationHandler_Broadcast(t *testing.T) {
 
 	t.Run("Broadcast use case error returns 500", func(t *testing.T) {
 		errRepo := &mockPushRepo{getAllErr: errors.New("db read error")}
-		errUC := appNotification.NewBroadcastPushNotificationUseCase(errRepo, "pubkey", "privkey")
+		errUC := appNotification.NewBroadcastPushNotificationUseCase(errRepo, webpushInfra.NewSender("pubkey", "privkey"))
 		errHandler := handler.NewNotificationHandler(errRepo, "pubkey", errUC)
 
 		errApp := fiber.New()

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"table-tennis-backend/internal/domain/bracket"
+	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
+	"table-tennis-backend/internal/interfaces/http/views"
 
 	"table-tennis-backend/internal/infrastructure/excel"
 
@@ -115,7 +117,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	getPlayerByIDUC := player.NewGetPlayerByIDUseCase(playerRepo)
 	searchPlayerUC := player.NewSearchPlayersUseCase(playerRepo)
 	searchPlayerSelectionUC := player.NewSearchPlayersForSelectionUseCase(playerRepo)
-	importPlayerUC := player.NewImportPlayersUseCase(playerRepo)
+	importPlayerUC := player.NewImportPlayersUseCase(playerRepo, excel.Rows)
 	tournamentRepoForEnroll := bunRepo.NewEventRepository(db)
 	dispatcher := tournaments.NewInMemoryDispatcher()
 	enrollPlayerUC := event.NewEnrollPlayerUseCase(tournamentRepoForEnroll, playerRepo, dispatcher)
@@ -191,7 +193,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	teamMatchUC := match.NewTeamMatchOrchestratorUseCase(matchRepo)
 	startMatchUC := match.NewStartMatchUseCase(matchRepo, tournamentRepo, eventRepo, createMatchUC)
 	pushSubRepo := bunRepo.NewPushSubscriptionRepository(db)
-	broadcastPushUC := notification.NewBroadcastPushNotificationUseCase(pushSubRepo, "test-pubkey", "test-privkey")
+	broadcastPushUC := notification.NewBroadcastPushNotificationUseCase(pushSubRepo, webpushInfra.NewSender("test-pubkey", "test-privkey"))
 	matchHandler := handler.NewMatchHandler(createMatchUC, finishMatchUC, updateScoreUC, playerRepo, matchRepo, tournamentRepo, eventRepo, finishTournamentUC, broadcastPushUC, teamMatchUC, startMatchUC, divisionRepo)
 
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(svgchartinfra.NewSVGGenerator())
@@ -210,7 +212,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	authHandler := handler.NewAuthHandler(store, adminRepo, securityInfra.NewBcryptHasher())
 	authMiddleware := middleware.Protected(store)
 
-	engine := html.New("../templates", ".html")
+	engine := html.NewFileSystem(views.Templates("../templates"), ".html")
 	type CountryInfo struct {
 		Code string
 		Name string
@@ -425,6 +427,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	admin.Get("/players/export", playerHandler.ExportExcel)
 
 	admin.Get("/tournaments", adminHandler.Tournaments)
+	admin.Get("/tournaments/new", adminHandler.TournamentForm)
 	admin.Get("/tournaments/division-select", adminHandler.DivisionSelect)
 	admin.Get("/tournaments/:id", eventHandler.Detail)
 	admin.Post("/tournaments/:id/auto-enroll", eventHandler.AutoEnroll)

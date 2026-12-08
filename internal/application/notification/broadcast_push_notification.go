@@ -3,23 +3,17 @@ package notification
 import (
 	"encoding/json"
 	"log/slog"
+	"sync"
 	domain "table-tennis-backend/internal/domain/notification"
-
-	"github.com/SherClockHolmes/webpush-go"
 )
 
 type BroadcastPushNotificationUseCase struct {
-	repo      domain.PushSubscriptionRepository
-	vapidPub  string
-	vapidPriv string
+	repo   domain.PushSubscriptionRepository
+	sender domain.Sender
 }
 
-func NewBroadcastPushNotificationUseCase(repo domain.PushSubscriptionRepository, pub, priv string) *BroadcastPushNotificationUseCase {
-	return &BroadcastPushNotificationUseCase{
-		repo:      repo,
-		vapidPub:  pub,
-		vapidPriv: priv,
-	}
+func NewBroadcastPushNotificationUseCase(repo domain.PushSubscriptionRepository, sender domain.Sender) *BroadcastPushNotificationUseCase {
+	return &BroadcastPushNotificationUseCase{repo: repo, sender: sender}
 }
 
 type PushMessage struct {
@@ -39,33 +33,24 @@ func (uc *BroadcastPushNotificationUseCase) Execute(message PushMessage) error {
 		return err
 	}
 
+	// Each send is a request to the browser vendor: do several at once so a
+	// slow one does not hold up everyone behind it.
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, 10)
 	for _, sub := range subs {
-		s := &webpush.Subscription{
-			Endpoint: sub.Endpoint,
-			Keys: webpush.Keys{
-				P256dh: sub.P256dh,
-				Auth:   sub.Auth,
-			},
-		}
-
-		resp, err := webpush.SendNotification(payload, s, &webpush.Options{
-			Subscriber:      "mailto:admin@table-tennis.local",
-			VAPIDPublicKey:  uc.vapidPub,
-			VAPIDPrivateKey: uc.vapidPriv,
-			TTL:             30,
-		})
-
-		if err != nil {
-			slog.Error("Failed to send push notification", "endpoint", sub.Endpoint, "err", err)
-			continue
-		}
-		defer resp.Body.Close()
-
-		if resp.StatusCode == 410 || resp.StatusCode == 404 {
-			// Subscription has expired or is no longer valid
-			_ = uc.repo.DeleteByEndpoint(sub.Endpoint)
-		}
+		wg.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer func() { <-slots; wg.Done() }()
+			gone, err := uc.sender.Send(*sub, payload)
+			if err != nil {
+				slog.Error("Failed to send push notification", "endpoint", sub.Endpoint, "err", err)
+			} else if gone {
+				_ = uc.repo.DeleteByEndpoint(sub.Endpoint)
+			}
+		}()
 	}
+	wg.Wait()
 
 	return nil
 }

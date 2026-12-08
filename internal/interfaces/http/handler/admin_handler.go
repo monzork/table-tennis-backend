@@ -108,23 +108,29 @@ func (h *AdminHandler) Dashboard(c *fiber.Ctx) error {
 }
 
 func (h *AdminHandler) Players(c *fiber.Ctx) error {
-	// For now, get players from leaderboard since it lists them
-	board, err := h.leaderboard.ExecuteSingles(c.Context())
-	if err != nil {
-		return c.Status(500).SendString(err.Error())
-	}
-	events, err := h.getTournaments.Execute(c.Context())
+	// Three independent reads, run together. Players come from the leaderboard,
+	// which already lists them.
+	var wg sync.WaitGroup
 	var activeTournaments []any
-	if err == nil {
+	wg.Go(func() {
+		events, err := h.getTournaments.Execute(c.Context())
+		if err != nil {
+			return
+		}
 		for _, t := range events {
 			if t.Status != "finished" {
 				activeTournaments = append(activeTournaments, t)
 			}
 		}
-	}
+	})
 	var pendingClaims []accountApp.PendingClaim
 	if h.getPendingClaimsUC != nil {
-		pendingClaims, _ = h.getPendingClaimsUC.Execute(c.Context())
+		wg.Go(func() { pendingClaims, _ = h.getPendingClaimsUC.Execute(c.Context()) })
+	}
+	board, err := h.leaderboard.ExecuteSingles(c.Context())
+	wg.Wait()
+	if err != nil {
+		return c.Status(500).SendString(err.Error())
 	}
 
 	lang := getLang(c)
@@ -159,21 +165,23 @@ func (h *AdminHandler) RejectClaim(c *fiber.Ctx) error {
 }
 
 func (h *AdminHandler) Tournaments(c *fiber.Ctx) error {
+	tournaments, _ := h.eventGetAll.Execute(c.Context())
+	return c.Render("admin/tournaments", merge(tMap(getLang(c)), fiber.Map{
+		"Tournaments": tournaments,
+	}), "layouts/admin")
+}
+
+// TournamentForm is the create-tournament form, loaded when its dialog opens.
+func (h *AdminHandler) TournamentForm(c *fiber.Ctx) error {
 	type result struct {
-		tournaments any
-		divisions   any
-		players     any
-		standalone  any
+		divisions  any
+		players    any
+		standalone any
 	}
 	var res result
 	var wg sync.WaitGroup
-	wg.Add(4)
+	wg.Add(3)
 
-	go func() {
-		defer wg.Done()
-		e, _ := h.eventGetAll.Execute(c.Context())
-		res.tournaments = e
-	}()
 	go func() {
 		defer wg.Done()
 		d, _ := h.divisionUC.GetAll(c.Context())
@@ -199,12 +207,11 @@ func (h *AdminHandler) Tournaments(c *fiber.Ctx) error {
 	wg.Wait()
 
 	lang := getLang(c)
-	return c.Render("admin/tournaments", merge(tMap(lang), fiber.Map{
-		"Tournaments": res.tournaments,
-		"Divisions":   res.divisions,
-		"Players":     res.players,
-		"Standalone":  res.standalone,
-	}), "layouts/admin")
+	return c.Render("admin/partials/tournament-create-form", merge(tMap(lang), fiber.Map{
+		"Divisions":  res.divisions,
+		"Players":    res.players,
+		"Standalone": res.standalone,
+	}))
 }
 func (h *AdminHandler) Divisions(c *fiber.Ctx) error {
 	divisions, err := h.divisionUC.GetAll(c.Context())

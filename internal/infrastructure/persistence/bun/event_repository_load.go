@@ -7,7 +7,6 @@ import (
 	"table-tennis-backend/internal/domain/player"
 
 	"github.com/google/uuid"
-	"github.com/uptrace/bun"
 )
 
 func (r *EventRepository) GetAll(ctx context.Context) ([]*event.Event, error) {
@@ -103,45 +102,25 @@ func (r *EventRepository) getWithoutMatches(ctx context.Context, idStr string, w
 	}
 
 	model := new(EventModel)
-	query := ExtractDB(ctx, r.db).NewSelect().
-		Model(model).
-		Relation("StageRules").
-		Where("id = ?", id)
-	if withRoster {
-		query = query.
-			Relation("Participants", func(q *bun.SelectQuery) *bun.SelectQuery {
-				return q.Relation("Player")
-			}).
-			Relation("Teams", func(q *bun.SelectQuery) *bun.SelectQuery {
-				return q.OrderExpr("name ASC")
-			})
+	var participants []EventParticipantModel
+	var teamModels []TeamModel
+	var teamPlayerModels []TeamPlayerModel
+	var stageRules []StageRuleModel
+	db := ExtractDB(ctx, r.db)
+	reads := []readFunc{
+		func(ctx context.Context) error { return db.NewSelect().Model(model).Where("id = ?", id).Scan(ctx) },
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&stageRules).Where("event_id = ?", id).Scan(ctx)
+		},
 	}
-	err = query.Scan(ctx)
-
-	if err != nil {
+	if withRoster {
+		reads = append(reads, rosterReads(db, id, &participants, &teamModels, &teamPlayerModels)...)
+	}
+	if err := together(ctx, reads...); err != nil {
 		return nil, err
 	}
-
-	db := ExtractDB(ctx, r.db)
-
-	// Fetch Team Players
-	if len(model.Teams) > 0 {
-		var teamIDs []uuid.UUID
-		teamMap := make(map[uuid.UUID]*TeamModel)
-		for i := range model.Teams {
-			teamIDs = append(teamIDs, model.Teams[i].ID)
-			teamMap[model.Teams[i].ID] = &model.Teams[i]
-		}
-		var tps []TeamPlayerModel
-		if err := db.NewSelect().Model(&tps).Where("team_id IN (?)", bun.List(teamIDs)).Relation("Player").Scan(ctx); err != nil {
-			return nil, err
-		}
-		for _, tp := range tps {
-			if t, ok := teamMap[tp.TeamID]; ok {
-				t.TeamPlayers = append(t.TeamPlayers, tp)
-			}
-		}
-	}
+	attachTeamPlayers(teamModels, teamPlayerModels)
+	model.Participants, model.Teams, model.StageRules = participants, teamModels, stageRules
 
 	toPlayer := modelToPlayerOrEmpty
 
@@ -231,93 +210,57 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 	}
 
 	model := new(EventModel)
-	err = ExtractDB(ctx, r.db).NewSelect().
-		Model(model).
-		Relation("Participants", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Relation("Player")
-		}).
-		Relation("Groups", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.OrderExpr("name ASC")
-		}).
-		Relation("Teams", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.OrderExpr("name ASC")
-		}).
-		Relation("Matches", func(q *bun.SelectQuery) *bun.SelectQuery {
-			return q.Relation("TeamAPlayer1").
-				Relation("TeamAPlayer2").
-				Relation("TeamBPlayer1").
-				Relation("TeamBPlayer2")
-		}).
-		Relation("StageRules").
-		Where("id = ?", id).
-		Scan(ctx)
-
-	if err != nil {
+	var participants []EventParticipantModel
+	var teamModels []TeamModel
+	var teamPlayerModels []TeamPlayerModel
+	var groupModels []GroupModel
+	var groupParticipants []GroupParticipantModel
+	var matchModels []MatchModel
+	var sets []MatchSetModel
+	var stageRules []StageRuleModel
+	db := ExtractDB(ctx, r.db)
+	groupIDs := db.NewSelect().Model((*GroupModel)(nil)).Column("id").Where("event_id = ?", id)
+	matchIDs := db.NewSelect().Model((*MatchModel)(nil)).Column("id").Where("event_id = ?", id)
+	reads := append(rosterReads(db, id, &participants, &teamModels, &teamPlayerModels),
+		func(ctx context.Context) error { return db.NewSelect().Model(model).Where("id = ?", id).Scan(ctx) },
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&stageRules).Where("event_id = ?", id).Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&groupModels).Where("event_id = ?", id).OrderExpr("name ASC").Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&groupParticipants).Relation("Player").Where("group_participant_model.group_id IN (?)", groupIDs).OrderExpr("position ASC").Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&matchModels).
+				Relation("TeamAPlayer1").Relation("TeamAPlayer2").Relation("TeamBPlayer1").Relation("TeamBPlayer2").
+				Where("?TableAlias.event_id = ?", id).Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&sets).Where("match_id IN (?)", matchIDs).OrderExpr("set_number ASC").Scan(ctx)
+		},
+	)
+	if err := together(ctx, reads...); err != nil {
 		return nil, err
 	}
 
-	db := ExtractDB(ctx, r.db)
-
-	// --- Workaround for Bun nested has-many panics: Manually fetch nested has-many relations ---
-
-	// 1. Fetch Group Participants
-	if len(model.Groups) > 0 {
-		var groupIDs []uuid.UUID
-		groupMap := make(map[uuid.UUID]*GroupModel)
-		for i := range model.Groups {
-			groupIDs = append(groupIDs, model.Groups[i].ID)
-			groupMap[model.Groups[i].ID] = &model.Groups[i]
-		}
-		var gps []GroupParticipantModel
-		if err := db.NewSelect().Model(&gps).Where("group_id IN (?)", bun.List(groupIDs)).Relation("Player").OrderExpr("position ASC").Scan(ctx); err != nil {
-			return nil, err
-		}
-		for _, gp := range gps {
-			if g, ok := groupMap[gp.GroupID]; ok {
-				g.Participants = append(g.Participants, gp)
-			}
-		}
+	attachTeamPlayers(teamModels, teamPlayerModels)
+	gpByGroup := make(map[uuid.UUID][]GroupParticipantModel, len(groupModels))
+	for _, gp := range groupParticipants {
+		gpByGroup[gp.GroupID] = append(gpByGroup[gp.GroupID], gp)
 	}
-
-	// 2. Fetch Team Players
-	if len(model.Teams) > 0 {
-		var teamIDs []uuid.UUID
-		teamMap := make(map[uuid.UUID]*TeamModel)
-		for i := range model.Teams {
-			teamIDs = append(teamIDs, model.Teams[i].ID)
-			teamMap[model.Teams[i].ID] = &model.Teams[i]
-		}
-		var tps []TeamPlayerModel
-		if err := db.NewSelect().Model(&tps).Where("team_id IN (?)", bun.List(teamIDs)).Relation("Player").Scan(ctx); err != nil {
-			return nil, err
-		}
-		for _, tp := range tps {
-			if t, ok := teamMap[tp.TeamID]; ok {
-				t.TeamPlayers = append(t.TeamPlayers, tp)
-			}
-		}
+	for i := range groupModels {
+		groupModels[i].Participants = gpByGroup[groupModels[i].ID]
 	}
-
-	// 3. Fetch Match Sets
-	if len(model.Matches) > 0 {
-		var matchIDs []uuid.UUID
-		matchMap := make(map[uuid.UUID]*MatchModel)
-		for i := range model.Matches {
-			matchIDs = append(matchIDs, model.Matches[i].ID)
-			matchMap[model.Matches[i].ID] = &model.Matches[i]
-		}
-		var sets []MatchSetModel
-		if err := db.NewSelect().Model(&sets).Where("match_id IN (?)", bun.List(matchIDs)).OrderExpr("set_number ASC").Scan(ctx); err != nil {
-			return nil, err
-		}
-		for _, set := range sets {
-			mID, _ := uuid.Parse(set.MatchID)
-			if m, ok := matchMap[mID]; ok {
-				m.Sets = append(m.Sets, set)
-			}
-		}
+	setsByMatch := make(map[string][]MatchSetModel, len(matchModels))
+	for _, set := range sets {
+		setsByMatch[set.MatchID] = append(setsByMatch[set.MatchID], set)
 	}
-	// -----------------------------------------------------------------------------------------
+	for i := range matchModels {
+		matchModels[i].Sets = setsByMatch[matchModels[i].ID.String()]
+	}
+	model.Participants, model.Teams, model.Groups, model.Matches, model.StageRules = participants, teamModels, groupModels, matchModels, stageRules
 
 	// Helper to convert PlayerModel to domain player
 	toPlayer := modelToPlayerOrEmpty

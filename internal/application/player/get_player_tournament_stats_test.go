@@ -26,11 +26,11 @@ func (f *fakeEventRepo) GetByParticipantID(ctx context.Context, playerID string)
 	return f.events, f.eventsErr
 }
 
-func (f *fakeEventRepo) GetParticipantSnapshots(ctx context.Context, eventID string) ([]eventDomain.ParticipantSnapshot, error) {
+func (f *fakeEventRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]eventDomain.ParticipantSnapshot, error) {
 	if f.snapshotsErr != nil {
 		return nil, f.snapshotsErr
 	}
-	return f.snapshots[eventID], nil
+	return f.snapshots, nil
 }
 
 // ─── minimal fake tournament.Repository ────────────────────────────────────
@@ -40,12 +40,14 @@ type fakeTournamentRepo struct {
 	byID map[string]*tournament.Tournament
 }
 
-func (f *fakeTournamentRepo) GetByID(ctx context.Context, id string) (*tournament.Tournament, error) {
-	t, ok := f.byID[id]
-	if !ok {
-		return nil, errors.New("tournament not found")
+func (f *fakeTournamentRepo) GetHeaders(ctx context.Context, ids []string) ([]*tournament.Tournament, error) {
+	var out []*tournament.Tournament
+	for _, id := range ids {
+		if t, ok := f.byID[id]; ok {
+			out = append(out, t)
+		}
 	}
-	return t, nil
+	return out, nil
 }
 
 func TestGetPlayerTournamentStatsUseCase_Execute(t *testing.T) {

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"sync"
 
 	accountApp "table-tennis-backend/internal/application/account"
 	"table-tennis-backend/internal/application/event"
@@ -17,7 +18,6 @@ import (
 	"table-tennis-backend/internal/domain/account"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	pdfinfra "table-tennis-backend/internal/infrastructure/pdf"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/xuri/excelize/v2"
@@ -57,7 +57,8 @@ type PlayerHandler struct {
 	exportPlayersUC *player.ExportPlayersUseCase
 	// uploader is optional: nil in older callers/tests just leaves the
 	// id_front/id_back file inputs silently ignored.
-	uploader Uploader
+	uploader      Uploader
+	sanitizePhoto playerDomain.PhotoSanitizer // set with uploader
 	// idAccessLog records who views ID photos; set by WithIDAccessLog.
 	idAccessLog playerDomain.IDAccessLog
 }
@@ -135,7 +136,8 @@ func (h *PlayerHandler) WithGetPlayerRankUseCase(uc *player.GetPlayerRankUseCase
 // WithUploader wires an Uploader into an already-constructed PlayerHandler,
 // enabling the id_front/id_back photo upload fields on the create/edit
 // player forms. Same rationale as the other With* setters above.
-func (h *PlayerHandler) WithUploader(u Uploader) *PlayerHandler {
+func (h *PlayerHandler) WithUploader(u Uploader, sanitize playerDomain.PhotoSanitizer) *PlayerHandler {
+	h.sanitizePhoto = sanitize
 	h.uploader = u
 	return h
 }
@@ -165,11 +167,11 @@ func (h *PlayerHandler) uploadIDPhoto(c *fiber.Ctx, fieldName string) (string, e
 	}
 	defer f.Close()
 
-	data, err := io.ReadAll(io.LimitReader(f, pdfinfra.MaxIDUploadBytes+1))
+	data, err := io.ReadAll(io.LimitReader(f, playerDomain.MaxIDUploadBytes+1))
 	if err != nil {
 		return "", err
 	}
-	clean, err := pdfinfra.SanitizeIDPhoto(data)
+	clean, err := h.sanitizePhoto(data)
 	if err != nil {
 		return "", err
 	}
@@ -361,13 +363,16 @@ func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusNotFound, "Player not found")
 	}
 
+	var wg sync.WaitGroup
 	var activeTournaments []any
-	events, _ := h.getTournamentsUC.Execute(c.Context())
-	for _, t := range events {
-		if t.Status != "finished" {
-			activeTournaments = append(activeTournaments, t)
+	wg.Go(func() {
+		events, _ := h.getTournamentsUC.Execute(c.Context())
+		for _, t := range events {
+			if t.Status != "finished" {
+				activeTournaments = append(activeTournaments, t)
+			}
 		}
-	}
+	})
 
 	// The browser only ever gets our own admin-only URLs, never a storage link.
 	var idFrontURL, idBackURL string
@@ -380,8 +385,9 @@ func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
 
 	var linkedAccount *account.Account
 	if h.assignPlayerToAccountUC != nil && p.GuardianAccountID != nil {
-		linkedAccount, _ = h.assignPlayerToAccountUC.GetLinkedAccount(c.Context(), id)
+		wg.Go(func() { linkedAccount, _ = h.assignPlayerToAccountUC.GetLinkedAccount(c.Context(), id) })
 	}
+	wg.Wait()
 
 	lang := getLang(c)
 	return c.Render("admin/partials/player-edit-form", merge(tMap(lang), fiber.Map{
@@ -457,8 +463,10 @@ func (h *PlayerHandler) PublicStats(c *fiber.Ctx) error {
 
 	var singlesRank, doublesRank, totalRanked int
 	if h.getPlayerRankUC != nil {
-		singlesRank, totalRanked, _ = h.getPlayerRankUC.Execute(c.Context(), id, "singles")
-		doublesRank, _, _ = h.getPlayerRankUC.Execute(c.Context(), id, "doubles")
+		var wg sync.WaitGroup
+		wg.Go(func() { singlesRank, totalRanked, _ = h.getPlayerRankUC.Execute(c.Context(), id, "singles") })
+		wg.Go(func() { doublesRank, _, _ = h.getPlayerRankUC.Execute(c.Context(), id, "doubles") })
+		wg.Wait()
 	}
 
 	return c.Render("public/player-stats", merge(tMap(lang), fiber.Map{

@@ -28,7 +28,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 			return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.match_not_found") + "</div>")
 		}
 		parentUUID, _ := uuid.Parse(matchID)
-		parent, err := h.matchRepo.GetModelByID(c.Context(), parentUUID)
+		parent, err := h.matchRepo.GetState(c.Context(), parentUUID.String())
 		if err != nil {
 			return inlineError(c, msg(c, "msg.match_not_found")+": ", err)
 		}
@@ -36,16 +36,16 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 			return matchClosed(c)
 		}
 		// Which event this is comes from the stored match, never from the form.
-		eventID := parent.EventID.String()
+		eventID := parent.EventID
 
 		// Validate PIN against event participants and officials if provided (optional)
 		submittedPin := c.FormValue("pin")
 		var updaterPlayerID string
 		if submittedPin != "" {
-			updaterPlayerID, _ = h.tournamentRepo.GetParticipantOrOfficialByPIN(c.Context(), parent.EventID.String(), submittedPin)
+			updaterPlayerID, _ = h.tournamentRepo.GetParticipantOrOfficialByPIN(c.Context(), parent.EventID, submittedPin)
 		}
 
-		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID.String())
+		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID)
 		if err != nil {
 			return inlineError(c, msg(c, "msg.event_not_found")+": ", err)
 		}
@@ -88,10 +88,10 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		} else if updaterPlayerID != "" {
 			refereeStr = &updaterPlayerID
 		} else if parent.RefereeID != nil {
-			s := parent.RefereeID.String()
+			s := *parent.RefereeID
 			refereeStr = &s
 		}
-		_ = h.matchRepo.UpdateMetadata(c.Context(), parent.ID.String(), refereeStr, parent.TableNumber)
+		_ = h.matchRepo.UpdateMetadata(c.Context(), parent.ID, refereeStr, parent.TableNumber)
 
 		// Re-render the team matchup form in-place for public
 		return h.renderTeamMatchFormInternal(c, matchID, eventID, parent.Stage, "public/team-match-score-form")
@@ -144,7 +144,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	if err != nil {
 		return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.invalid_match_id") + "</div>")
 	}
-	m, err := h.matchRepo.GetModelByID(c.Context(), mUUID)
+	m, err := h.matchRepo.GetState(c.Context(), mUUID.String())
 	if err != nil {
 		return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.match_not_found") + "</div>")
 	}
@@ -153,7 +153,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	}
 	// Event and stage decide the scoring rules and Elo, so they come from the
 	// stored match, never from the form.
-	body.EventID, body.Stage = m.EventID.String(), m.Stage
+	body.EventID, body.Stage = m.EventID, m.Stage
 
 	// Update table number if provided. The public singles score form has no
 	// tableNumber field at all (unlike the admin form / team squad form), so
@@ -164,7 +164,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	tableNumberStr := c.FormValue("tableNumber")
 	if tableNumberStr != "" {
 		if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
-			if h.updateScoreUC.TableTaken(c.Context(), m.EventID.String(), matchID, tNum) {
+			if h.updateScoreUC.TableTaken(c.Context(), m.EventID, matchID, tNum) {
 				return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.table_occupied") + "</div>")
 			}
 			m.TableNumber = &tNum
@@ -176,7 +176,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	if refereeIDStr != "" {
 		refereeStr = &refereeIDStr
 	} else if m.RefereeID != nil {
-		s := m.RefereeID.String()
+		s := *m.RefereeID
 		refereeStr = &s
 	}
 	_ = h.matchRepo.UpdateMetadata(c.Context(), matchID, refereeStr, m.TableNumber)
@@ -200,11 +200,11 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	}
 
 	// Fetch updated status to check if finished
-	updatedMatch, err := h.matchRepo.GetModelByID(c.Context(), m.ID)
+	updatedMatch, err := h.matchRepo.GetState(c.Context(), m.ID)
 	if err == nil && m.Status != "finished" && updatedMatch.Status == "finished" {
 		// If it's a referee submission, notify admin
 		if isRefereeSubmission && m.RefereeID != nil {
-			refPlayer, _ := h.playerRepo.GetById(c.Context(), m.RefereeID.String())
+			refPlayer, _ := h.playerRepo.GetById(c.Context(), *m.RefereeID)
 			refName := msg(c, "msg.referee")
 			if refPlayer != nil {
 				refName = refPlayer.FullName()
@@ -212,10 +212,10 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 
 			// Get player/team names for the message
 			var pAName, pBName string
-			if pA, err := h.playerRepo.GetById(c.Context(), m.TeamAPlayer1ID.String()); err == nil {
+			if pA, err := h.playerRepo.GetById(c.Context(), playerIDOrEmpty(m.TeamA)); err == nil {
 				pAName = pA.FullName()
 			}
-			if pB, err := h.playerRepo.GetById(c.Context(), m.TeamBPlayer1ID.String()); err == nil {
+			if pB, err := h.playerRepo.GetById(c.Context(), playerIDOrEmpty(m.TeamB)); err == nil {
 				pBName = pB.FullName()
 			}
 
@@ -224,14 +224,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 				tableInfo = fmt.Sprintf(msg(c, "msg.on_table"), *m.TableNumber)
 			}
 
-			winStr := pAName + " vs " + pBName
-			if updatedMatch.WinnerTeam != nil {
-				if *updatedMatch.WinnerTeam == "A" {
-					winStr = fmt.Sprintf(msg(c, "msg.defeated"), pAName, pBName)
-				} else if *updatedMatch.WinnerTeam == "B" {
-					winStr = fmt.Sprintf(msg(c, "msg.defeated"), pBName, pAName)
-				}
-			}
+			winStr := resultText(c, updatedMatch.WinnerTeam, pAName, pBName, pAName+" vs "+pBName)
 
 			h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{
 				"tournament": "referee_notification",
@@ -245,7 +238,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	if c.Get("HX-Request") != "" {
 		if updatedMatch != nil && updatedMatch.Status == "finished" {
 			// Immediately replace the URL in the browser to prevent users from refreshing and getting the next match on the same table.
-			c.Set("HX-Replace-Url", "/events/"+updatedMatch.EventID.String())
+			c.Set("HX-Replace-Url", "/events/"+updatedMatch.EventID)
 
 			if updatedMatch.TeamMatchID != nil {
 				return c.SendString(`
@@ -273,13 +266,13 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 				</div>
 				<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">` + msg(c, "msg.match_finished") + `</h3>
 				<p class="text-gray-400 text-sm font-mono mb-8">` + msg(c, "msg.match_recorded") + `</p>
-				<button type="button" onclick="window.close(); window.location.replace('/events/` + updatedMatch.EventID.String() + `')" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
+				<button type="button" onclick="window.close(); window.location.replace('/events/` + updatedMatch.EventID + `')" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
 					` + msg(c, "msg.close_return") + `
 				</button>
 				<script>
 					setTimeout(() => {
 						window.close();
-						setTimeout(() => window.location.replace('/events/` + updatedMatch.EventID.String() + `'), 100);
+						setTimeout(() => window.location.replace('/events/` + updatedMatch.EventID + `'), 100);
 					}, 3000);
 				</script>
 			</div>`)

@@ -68,19 +68,3 @@ func (g *CryptoGenerator) GenerateUnique() string {
 		}
 	}
 }
-
-// GenerateUniqueInBatch returns a 4-digit PIN not present in the provided
-// usedPINs map, then marks it as used to prevent duplicates within the same batch.
-// Use this when inserting multiple rows in one transaction (no DB round-trip needed).
-func GenerateUniqueInBatch(usedPINs map[string]bool) string {
-	for {
-		pin, err := generateRaw()
-		if err != nil {
-			continue
-		}
-		if !usedPINs[pin] {
-			usedPINs[pin] = true
-			return pin
-		}
-	}
-}

@@ -331,3 +331,29 @@ ALTER TABLE event_participants ADD COLUMN IF NOT EXISTS pin TEXT NOT NULL DEFAUL
 ALTER TABLE group_participants ADD COLUMN IF NOT EXISTS position INT NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS idx_matches_division_id ON matches(division_id);
 CREATE INDEX IF NOT EXISTS idx_matches_team_match_id ON matches(team_match_id);
+
+-- Indexes the migrations create
+CREATE INDEX IF NOT EXISTS idx_event_participants_event_id ON event_participants (event_id);
+CREATE INDEX IF NOT EXISTS idx_event_participants_player_id ON event_participants (player_id);
+CREATE INDEX IF NOT EXISTS idx_events_tournament_id ON events (tournament_id);
+CREATE INDEX IF NOT EXISTS idx_group_participants_group_id ON group_participants (group_id);
+CREATE INDEX IF NOT EXISTS idx_group_participants_player_id ON group_participants (player_id);
+CREATE INDEX IF NOT EXISTS idx_groups_event_id ON groups (event_id);
+CREATE INDEX IF NOT EXISTS idx_match_sets_match_id ON match_sets (match_id);
+CREATE INDEX IF NOT EXISTS idx_matches_event_id ON matches (event_id);
+CREATE INDEX IF NOT EXISTS idx_matches_pin ON matches (pin);
+CREATE INDEX IF NOT EXISTS idx_matches_referee_id ON matches (referee_id);
+CREATE INDEX IF NOT EXISTS idx_matches_status ON matches (status);
+CREATE INDEX IF NOT EXISTS idx_matches_team_a_1 ON matches (team_a_player_1_id);
+CREATE INDEX IF NOT EXISTS idx_matches_team_b_1 ON matches (team_b_player_1_id);
+CREATE INDEX IF NOT EXISTS idx_matches_tourney_table_status ON matches (event_id, table_number);
+CREATE INDEX IF NOT EXISTS idx_player_fname_trgm ON players USING gin (LOWER(first_name) gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_player_lname_trgm ON players USING gin (LOWER(last_name) gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_player_slname_trgm ON players USING gin (LOWER(second_last_name) gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_player_sname_trgm ON players USING gin (LOWER(second_name) gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_players_doubles_elo ON players (doubles_elo DESC);
+CREATE INDEX IF NOT EXISTS idx_players_first_name ON players (first_name);
+CREATE INDEX IF NOT EXISTS idx_players_last_name ON players (last_name);
+CREATE INDEX IF NOT EXISTS idx_players_singles_elo ON players (singles_elo DESC);
+CREATE INDEX IF NOT EXISTS idx_team_players_team_id ON team_players (team_id);
+CREATE INDEX IF NOT EXISTS idx_teams_event_id ON teams (event_id);

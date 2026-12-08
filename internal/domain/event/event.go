@@ -545,6 +545,8 @@ type ParticipantRepository interface {
 	AddParticipant(ctx context.Context, eventID string, playerID string, singlesElo, doublesElo int16) error
 	RemoveParticipant(ctx context.Context, eventID string, playerID string) error
 	GetParticipantSnapshots(ctx context.Context, eventID string) ([]ParticipantSnapshot, error)
+	// GetSnapshotsByEvents is GetParticipantSnapshots for several events at once.
+	GetSnapshotsByEvents(ctx context.Context, eventIDs []string) (map[string][]ParticipantSnapshot, error)
 	GetParticipantOrOfficialByPIN(ctx context.Context, eventID string, pin string) (string, error)
 	// GetPreviousEloSnapshots returns, for every player who has at least one
 	// finished event, the Elo ("singles" or "doubles") they held immediately
@@ -591,11 +593,18 @@ type Repository interface {
 }
 
 type MatchRepository interface {
+	// SaveAll writes several matches at once.
+	SaveAll(ctx context.Context, matches []*Match) error
 	Save(ctx context.Context, m *Match) error
 	CountUnfinishedMatches(ctx context.Context, eventID string) (int, error)
 	CountFinishedMatches(ctx context.Context, eventID string) (int, error)
 	GetAll(ctx context.Context) ([]*Match, error)
 	GetByID(ctx context.Context, id string) (*Match, error)
+	// GetState reads only the match itself, in one query: TeamA and TeamB carry
+	// just player IDs, and Sets is empty. For callers that need its status,
+	// table or event rather than the players.
+	GetState(ctx context.Context, id string) (*Match, error)
+	GetSets(ctx context.Context, matchID string) ([]MatchSet, error)
 	GetSubMatches(ctx context.Context, parentMatchID string) ([]*Match, error)
 	GetMatchByParticipants(ctx context.Context, eventID, p1ID, p2ID, stage string) (*Match, error)
 	GetInProgressMatchOnTable(ctx context.Context, tableNumber int, eventID, tournamentID string) (*Match, error)

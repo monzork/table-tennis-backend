@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	excelInfra "table-tennis-backend/internal/infrastructure/excel"
 	"testing"
 	"time"
 
@@ -368,7 +369,7 @@ func TestSearchPlayersUseCases(t *testing.T) {
 
 func TestImportPlayersUseCase(t *testing.T) {
 	repo := newMockPlayerRepo()
-	uc := player.NewImportPlayersUseCase(repo)
+	uc := player.NewImportPlayersUseCase(repo, excelInfra.Rows)
 	ctx := context.Background()
 
 	t.Run("unsupported file extension", func(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"table-tennis-backend/internal/domain/bracket"
+	"table-tennis-backend/internal/interfaces/http/views"
 
 	"html/template"
 	"table-tennis-backend/internal/interfaces/http/handler"
@@ -49,7 +50,7 @@ var countriesList = []CountryInfo{
 }
 
 func SetupTemplateEngine() *html.Engine {
-	engine := html.New("./internal/interfaces/http/templates", ".html")
+	engine := html.NewFileSystem(views.Templates("./internal/interfaces/http/templates"), ".html")
 	engine.Reload(os.Getenv("DATABASE_URL") == "")
 	engine.AddFunc("countries", func() []CountryInfo {
 		return countriesList

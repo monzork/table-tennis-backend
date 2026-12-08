@@ -162,7 +162,7 @@ func (h *MatchHandler) UpdateLiveScore(c *fiber.Ctx) error {
 
 	if changed {
 		if id, err := uuid.Parse(matchID); err == nil {
-			if model, err := h.matchRepo.GetModelByID(c.Context(), id); err == nil {
+			if model, err := h.matchRepo.GetState(c.Context(), id.String()); err == nil {
 				h.publishScoreUpdate(c, updated.EventID, matchID, false, model)
 			}
 		}

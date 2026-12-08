@@ -9,8 +9,6 @@ import (
 	"table-tennis-backend/internal/domain/pdf"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	eventDomain "table-tennis-backend/internal/domain/tournament"
-
-	"golang.org/x/sync/errgroup"
 )
 
 type ExportEventPdfUseCase struct {
@@ -46,16 +44,15 @@ func (uc *ExportEventPdfUseCase) Execute(ctx context.Context, eventID string, la
 		return nil, err
 	}
 
-	// Fetch each child event's participant Elo snapshots concurrently, since
-	// they're independent per-event reads.
-	eg, egCtx := errgroup.WithContext(ctx)
-	for _, childEvent := range e.Events {
-		eg.Go(func() error {
-			childEvent.ParticipantSnapshots, _ = uc.subEventRepo.GetParticipantSnapshots(egCtx, childEvent.ID)
-			return nil
-		})
+	// Elo snapshots are best-effort: the report is still useful without them.
+	eventIDs := make([]string, len(e.Events))
+	for i, childEvent := range e.Events {
+		eventIDs[i] = childEvent.ID
 	}
-	_ = eg.Wait()
+	snapshots, _ := uc.subEventRepo.GetSnapshotsByEvents(ctx, eventIDs)
+	for _, childEvent := range e.Events {
+		childEvent.ParticipantSnapshots = snapshots[childEvent.ID]
+	}
 
 	// Logged before generating: no log entry, no document.
 	if e.IncludeIDPhotosInReport && uc.idAccessLog != nil {

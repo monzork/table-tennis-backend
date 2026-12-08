@@ -219,3 +219,13 @@ func TestMovePlayerUseCase_Execute(t *testing.T) {
 		}
 	})
 }
+
+func (m *mockMovePlayerRepository) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]tournamentDomain.ParticipantSnapshot, error) {
+	out := map[string][]tournamentDomain.ParticipantSnapshot{}
+	for _, id := range ids {
+		if snaps, err := m.GetParticipantSnapshots(ctx, id); err == nil {
+			out[id] = snaps
+		}
+	}
+	return out, nil
+}

@@ -3,6 +3,7 @@ package tournament
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -157,14 +158,19 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 
 	var divs []*divisionDomain.Division
 	if !cmd.SkipElo && len(cmd.DivisionIDs) > 0 {
+		all, err := uc.divisionRepo.GetAll(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch divisions: %w", err)
+		}
 		for _, did := range cmd.DivisionIDs {
-			if did != "" && did != "none" {
-				div, err := uc.divisionRepo.GetById(ctx, did)
-				if err != nil {
-					return nil, fmt.Errorf("failed to fetch division: %w", err)
-				}
-				divs = append(divs, div)
+			if did == "" || did == "none" {
+				continue
 			}
+			i := slices.IndexFunc(all, func(d *divisionDomain.Division) bool { return d.ID == did })
+			if i < 0 {
+				return nil, fmt.Errorf("failed to fetch division: %s not found", did)
+			}
+			divs = append(divs, all[i])
 		}
 	}
 

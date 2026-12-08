@@ -70,26 +70,6 @@ func TestCryptoGenerator_GenerateUnique_CheckerErrorRetry(t *testing.T) {
 	}
 }
 
-func TestGenerateUniqueInBatch(t *testing.T) {
-	used := make(map[string]bool)
-
-	p1 := pin.GenerateUniqueInBatch(used)
-	if len(p1) != 4 {
-		t.Errorf("expected 4-digit PIN, got %q", p1)
-	}
-	if !used[p1] {
-		t.Errorf("expected PIN %s to be marked in used map", p1)
-	}
-
-	p2 := pin.GenerateUniqueInBatch(used)
-	if p1 == p2 {
-		t.Errorf("expected distinct PINs in batch, got duplicate %s", p1)
-	}
-	if !used[p2] {
-		t.Errorf("expected PIN %s to be marked in used map", p2)
-	}
-}
-
 // generateRaw's crypto/rand error branch is not covered here: as of Go 1.24,
 // crypto/rand.Read treats any read failure (including from a swapped-in
 // rand.Reader mock) as fatal and crashes the process instead of returning an

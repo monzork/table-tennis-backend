@@ -3,6 +3,7 @@ package match
 import (
 	"context"
 	"log/slog"
+	"sync"
 
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
@@ -83,24 +84,25 @@ func (uc *GetScoreFormViewUseCase) Execute(
 	refereeIDStr := ""
 	var matchTableNumber *int
 	var matchPin string
-	if isValidID(matchID) {
-		if em, err := uc.matchRepo.GetByID(ctx, matchID); err == nil {
-			existingMatch = em
-			matchPin = em.Pin
-			if em.RefereeID != nil {
-				refereeIDStr = *em.RefereeID
-			}
-			matchTableNumber = em.TableNumber
-			matchStatus = em.Status
-		}
-	}
-
-	// Fetch tournament (lite — no heavy Matches relation)
+	// The match and the event (lite: no Matches relation) are independent reads.
 	var tourney *event.Event
+	var found *event.Match
+	var wg sync.WaitGroup
+	if isValidID(matchID) {
+		wg.Go(func() { found, _ = uc.matchRepo.GetByID(ctx, matchID) })
+	}
 	if tID != "" {
-		if t, err := uc.tournamentRepo.GetByIDLite(ctx, tID); err == nil {
-			tourney = t
+		wg.Go(func() { tourney, _ = uc.tournamentRepo.GetByIDLite(ctx, tID) })
+	}
+	wg.Wait()
+	if found != nil {
+		existingMatch = found
+		matchPin = found.Pin
+		if found.RefereeID != nil {
+			refereeIDStr = *found.RefereeID
 		}
+		matchTableNumber = found.TableNumber
+		matchStatus = found.Status
 	}
 
 	pointsToWin, pointsMargin := 11, 2

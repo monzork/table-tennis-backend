@@ -8,10 +8,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
-
-	"github.com/xuri/excelize/v2"
 	"table-tennis-backend/internal/domain/idgen"
+	"time"
 
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
@@ -26,10 +24,14 @@ type ImportResult struct {
 // ImportPlayersUseCase reads a CSV or Excel file and bulk-inserts players.
 type ImportPlayersUseCase struct {
 	playerRepo playerDomain.Repository
+	sheetRows  SheetReader
 }
 
-func NewImportPlayersUseCase(repo playerDomain.Repository) *ImportPlayersUseCase {
-	return &ImportPlayersUseCase{playerRepo: repo}
+// SheetReader reads the first sheet of a spreadsheet as text cells.
+type SheetReader func(io.Reader) ([][]string, error)
+
+func NewImportPlayersUseCase(repo playerDomain.Repository, sheetRows SheetReader) *ImportPlayersUseCase {
+	return &ImportPlayersUseCase{playerRepo: repo, sheetRows: sheetRows}
 }
 
 // Execute reads records from r (CSV or XLSX determined by filename extension)
@@ -83,31 +85,9 @@ func (uc *ImportPlayersUseCase) importCSV(ctx context.Context, r io.Reader) (*Im
 // ─── Excel ───────────────────────────────────────────────────────────────────
 
 func (uc *ImportPlayersUseCase) importExcel(ctx context.Context, filename string, r io.Reader) (*ImportResult, error) {
-	// excelize needs a ReadSeeker; buffer into memory
-	data, err := io.ReadAll(r)
+	rows, err := uc.sheetRows(r)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read file: %w", err)
-	}
-
-	f, err := excelize.OpenReader(strings.NewReader(string(data)))
-	if err != nil {
-		// Try again with raw bytes via a temp approach
-		f2, err2 := excelize.OpenReader(newBytesReader(data))
-		if err2 != nil {
-			return nil, fmt.Errorf("failed to parse Excel file: %w", err)
-		}
-		f = f2
-	}
-	defer f.Close()
-
-	sheets := f.GetSheetList()
-	if len(sheets) == 0 {
-		return nil, fmt.Errorf("Excel file has no sheets")
-	}
-
-	rows, err := f.GetRows(sheets[0])
-	if err != nil {
-		return nil, fmt.Errorf("failed to read sheet rows: %w", err)
+		return nil, err
 	}
 	if len(rows) < 2 {
 		return &ImportResult{}, nil // empty or header-only
@@ -215,8 +195,3 @@ func (uc *ImportPlayersUseCase) insertRow(ctx context.Context, row []string, col
 	result.Imported++
 	return nil
 }
-
-// newBytesReader wraps a []byte as an io.Reader (used for excelize).
-type bytesReader struct{ *strings.Reader }
-
-func newBytesReader(b []byte) io.Reader { return strings.NewReader(string(b)) }

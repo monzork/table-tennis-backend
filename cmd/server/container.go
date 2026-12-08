@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"table-tennis-backend/internal/infrastructure/excel"
+	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
 
 	accountApp "table-tennis-backend/internal/application/account"
 	"table-tennis-backend/internal/application/dashboard"
@@ -54,7 +55,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	playerUC := player.NewRegisterPlayerUseCase(playerRepo)
 	updatePlayerUC := player.NewUpdatePlayerUseCase(playerRepo)
 	deletePlayerUC := player.NewDeletePlayerUseCase(playerRepo)
-	importPlayerUC := player.NewImportPlayersUseCase(playerRepo)
+	importPlayerUC := player.NewImportPlayersUseCase(playerRepo, excel.Rows)
 	getPlayerByIDUC := player.NewGetPlayerByIDUseCase(playerRepo)
 	searchPlayerUC := player.NewSearchPlayersUseCase(playerRepo)
 	searchPlayerSelectionUC := player.NewSearchPlayersForSelectionUseCase(playerRepo)
@@ -103,7 +104,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	idAccessLog := bun.NewIDAccessLogRepository(bun.DB)
 	if cfg.SupabaseURL != "" && cfg.SupabaseKey != "" {
 		supabaseStorage := storageinfra.NewSupabaseStorage(cfg.SupabaseURL, cfg.SupabaseKey, cfg.SupabaseBucket)
-		playerHandler = playerHandler.WithUploader(supabaseStorage).WithIDAccessLog(idAccessLog)
+		playerHandler = playerHandler.WithUploader(supabaseStorage, pdfinfra.SanitizeIDPhoto).WithIDAccessLog(idAccessLog)
 		updatePlayerUC.WithPhotoRemover(supabaseStorage)
 		deletePlayerUC.WithPhotoRemover(supabaseStorage)
 		storageKeepAlive = storageinfra.NewKeepAlive(supabaseStorage.Ping)
@@ -164,7 +165,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	startMatchUC := match.NewStartMatchUseCase(matchRepo, eventRepo, tournamentRepo, createMatchUC)
 
 	notificationRepo := bun.NewPushSubscriptionRepository(bun.DB)
-	broadcastNotificationUC := notification.NewBroadcastPushNotificationUseCase(notificationRepo, cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey)
+	broadcastNotificationUC := notification.NewBroadcastPushNotificationUseCase(notificationRepo, webpushInfra.NewSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey))
 
 	tournamentHandler = tournamentHandler.WithForfeitParticipant(event.NewForfeitParticipantUseCase(eventRepo, matchRepo, updateScoreUC))
 	matchHandler := handler.NewMatchHandler(createMatchUC, finishMatchUC, updateScoreUC, playerRepo, matchRepo, eventRepo, tournamentRepo, finishTournamentUC, broadcastNotificationUC, teamMatchUC, startMatchUC, divisionRepo)

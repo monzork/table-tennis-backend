@@ -7,6 +7,8 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"slices"
+	"table-tennis-backend/internal/domain/pin"
 
 	"time"
 
@@ -109,31 +111,94 @@ func (r *MatchRepository) GenerateUniquePin(ctx context.Context) string {
 }
 
 func (r *MatchRepository) Save(ctx context.Context, m *event.Match) error {
+	return r.SaveAll(ctx, []*event.Match{m})
+}
+
+// SaveAll writes several matches in one statement, giving a PIN to each that has
+// none.
+func (r *MatchRepository) SaveAll(ctx context.Context, matches []*event.Match) error {
+	if len(matches) == 0 {
+		return nil
+	}
+	models := make([]*MatchModel, len(matches))
+	var unpinned []int
+	for i, m := range matches {
+		model, err := matchToModel(m)
+		if err != nil {
+			return err
+		}
+		models[i] = model
+		if m.Pin == "" {
+			unpinned = append(unpinned, i)
+		}
+	}
+	for i, p := range r.freePins(ctx, len(unpinned)) {
+		matches[unpinned[i]].Pin, models[unpinned[i]].Pin = p, p
+	}
+
+	_, err := ExtractDB(ctx, r.db).NewInsert().Model(&models).
+		On("CONFLICT (id) DO UPDATE").
+		Set("status = EXCLUDED.status, winner_team = EXCLUDED.winner_team, referee_id = EXCLUDED.referee_id, table_number = EXCLUDED.table_number, pin = EXCLUDED.pin, team_a_player_1_id = EXCLUDED.team_a_player_1_id, team_b_player_1_id = EXCLUDED.team_b_player_1_id, team_a_player_2_id = EXCLUDED.team_a_player_2_id, team_b_player_2_id = EXCLUDED.team_b_player_2_id").
+		Exec(ctx)
+	return err
+}
+
+// freePins returns n different PINs that no unfinished match is using, checking
+// them all with one query.
+func (r *MatchRepository) freePins(ctx context.Context, n int) []string {
+	tried := map[string]bool{}
+	var free []string
+	for failures := 0; len(free) < n; {
+		batch := make([]string, n-len(free))
+		for i := range batch {
+			batch[i] = pin.UniqueInBatch(tried)
+		}
+		var taken []string
+		err := ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Column("pin").
+			Where("pin IN (?)", bun.List(batch)).Where("status != 'finished'").Scan(ctx, &taken)
+		// A lasting query error must not spin forever; the write that
+		// follows reports it.
+		if err != nil {
+			if failures++; failures >= 5 {
+				return append(free, batch...)
+			}
+			continue
+		}
+		for _, p := range batch {
+			if !slices.Contains(taken, p) {
+				free = append(free, p)
+			}
+		}
+	}
+	return free
+}
+
+func matchToModel(m *event.Match) (*MatchModel, error) {
 	mID, err := uuid.Parse(m.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	tID, err := uuid.Parse(m.EventID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(m.TeamA) == 0 || len(m.TeamB) == 0 {
-		return fmt.Errorf("match %s is missing its players", m.ID)
+		return nil, fmt.Errorf("match %s is missing its players", m.ID)
 	}
 	pA1, err := uuid.Parse(m.TeamA[0].ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	pB1, err := uuid.Parse(m.TeamB[0].ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	var teamMatchIDPtr *uuid.UUID
 	if m.TeamMatchID != nil {
 		uid, err := uuid.Parse(*m.TeamMatchID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		teamMatchIDPtr = &uid
 	}
@@ -142,7 +207,7 @@ func (r *MatchRepository) Save(ctx context.Context, m *event.Match) error {
 	if m.RefereeID != nil {
 		uid, err := uuid.Parse(*m.RefereeID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		refereeIDPtr = &uid
 	}
@@ -151,10 +216,6 @@ func (r *MatchRepository) Save(ctx context.Context, m *event.Match) error {
 	if stage == "" {
 		stage = "group"
 	}
-	if m.Pin == "" {
-		m.Pin = r.GenerateUniquePin(ctx)
-	}
-
 	model := &MatchModel{
 		ID:             mID,
 		EventID:        tID,
@@ -174,14 +235,14 @@ func (r *MatchRepository) Save(ctx context.Context, m *event.Match) error {
 	if len(m.TeamA) == 2 {
 		pA2, err := uuid.Parse(m.TeamA[1].ID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		model.TeamAPlayer2ID = &pA2
 	}
 	if len(m.TeamB) == 2 {
 		pB2, err := uuid.Parse(m.TeamB[1].ID)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		model.TeamBPlayer2ID = &pB2
 	}
@@ -190,11 +251,7 @@ func (r *MatchRepository) Save(ctx context.Context, m *event.Match) error {
 		model.WinnerTeam = &m.WinnerTeam
 	}
 
-	_, err = ExtractDB(ctx, r.db).NewInsert().Model(model).
-		On("CONFLICT (id) DO UPDATE").
-		Set("status = EXCLUDED.status, winner_team = EXCLUDED.winner_team, referee_id = EXCLUDED.referee_id, table_number = EXCLUDED.table_number, pin = EXCLUDED.pin, team_a_player_1_id = EXCLUDED.team_a_player_1_id, team_b_player_1_id = EXCLUDED.team_b_player_1_id, team_a_player_2_id = EXCLUDED.team_a_player_2_id, team_b_player_2_id = EXCLUDED.team_b_player_2_id").
-		Exec(ctx)
-	return err
+	return model, nil
 }
 
 // GetByID fetches a match model (without player resolution) for score updates.
@@ -206,12 +263,52 @@ func (r *MatchRepository) GetModelByID(ctx context.Context, id uuid.UUID) (*Matc
 	return m, nil
 }
 
-func (r *MatchRepository) GetSets(ctx context.Context, matchID string) ([]MatchSetModel, error) {
-	var sets []MatchSetModel
-	if err := ExtractDB(ctx, r.db).NewSelect().Model(&sets).Where("match_id = ?", matchID).Order("set_number ASC").Scan(ctx); err != nil {
+func (r *MatchRepository) GetSets(ctx context.Context, matchID string) ([]event.MatchSet, error) {
+	var models []MatchSetModel
+	if err := ExtractDB(ctx, r.db).NewSelect().Model(&models).Where("match_id = ?", matchID).Order("set_number ASC").Scan(ctx); err != nil {
 		return nil, err
 	}
+	sets := make([]event.MatchSet, len(models))
+	for i, m := range models {
+		sets[i] = event.MatchSet{Number: m.SetNumber, ScoreA: m.ScoreA, ScoreB: m.ScoreB}
+	}
 	return sets, nil
+}
+
+func (r *MatchRepository) GetState(ctx context.Context, matchID string) (*event.Match, error) {
+	id, err := uuid.Parse(matchID)
+	if err != nil {
+		return nil, err
+	}
+	m, err := r.GetModelByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	team := func(first uuid.UUID, second *uuid.UUID) []*player.Player {
+		players := []*player.Player{{ID: first.String()}}
+		if second != nil {
+			players = append(players, &player.Player{ID: second.String()})
+		}
+		return players
+	}
+	text := func(u *uuid.UUID) *string {
+		if u == nil {
+			return nil
+		}
+		s := u.String()
+		return &s
+	}
+	state := &event.Match{
+		ID: m.ID.String(), EventID: m.EventID.String(), MatchType: m.MatchType,
+		TeamA: team(m.TeamAPlayer1ID, m.TeamAPlayer2ID), TeamB: team(m.TeamBPlayer1ID, m.TeamBPlayer2ID),
+		Status: m.Status, IsForfeit: m.IsForfeit, Stage: m.Stage,
+		TeamMatchID: text(m.TeamMatchID), RefereeID: text(m.RefereeID), TableNumber: m.TableNumber,
+		UpdatedAt: m.UpdatedAt, DivisionID: m.DivisionID, Pin: m.Pin, RoundNumber: m.RoundNumber,
+	}
+	if m.WinnerTeam != nil {
+		state.WinnerTeam = *m.WinnerTeam
+	}
+	return state, nil
 }
 
 // ProposeScore stages a player-submitted score on the match without

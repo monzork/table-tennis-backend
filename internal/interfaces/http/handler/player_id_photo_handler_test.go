@@ -10,6 +10,7 @@ import (
 	"mime/multipart"
 	"net/http/httptest"
 	"strings"
+	pdfInfra "table-tennis-backend/internal/infrastructure/pdf"
 	"testing"
 	"time"
 
@@ -58,7 +59,7 @@ func TestPlayerIDPhotoUploadAndView(t *testing.T) {
 	repo := bunRepo.NewPlayerRepository(db)
 	up, log := &fakeUploader{}, &viewLog{}
 	h := handler.NewPlayerHandler(playerApp.NewRegisterPlayerUseCase(repo), nil, nil, playerApp.NewGetPlayerByIDUseCase(repo), nil, nil, nil, nil, nil, nil, nil).
-		WithUploader(up).WithIDAccessLog(log)
+		WithUploader(up, pdfInfra.SanitizeIDPhoto).WithIDAccessLog(log)
 	app := fiber.New()
 	app.Post("/players", h.Register)
 	app.Get("/players/:id/id-photo/:side", func(c *fiber.Ctx) error { c.Locals("AdminUsername", "boss"); return c.Next() }, h.IDPhoto)

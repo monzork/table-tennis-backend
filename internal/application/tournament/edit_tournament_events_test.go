@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,11 +24,10 @@ import (
 )
 
 // failNth fails the n-th query after being armed.
-type failNth struct{ left int }
+type failNth struct{ left atomic.Int64 }
 
 func (f *failNth) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.Context {
-	f.left--
-	if f.left == 0 {
+	if f.left.Add(-1) == 0 {
 		c, cancel := context.WithCancel(ctx)
 		cancel()
 		return c
@@ -133,9 +133,9 @@ func TestEditTournamentEventsUseCase(t *testing.T) {
 	change.Changes = []tournament.EventChange{{ID: boys.ID, Format: "round_robin", GroupPassCount: 3}, {ID: got["doubles men open"].ID, Remove: true}}
 	// Every failed query must surface rather than be taken as success.
 	for n := 1; n <= 12; n++ {
-		hook.left = n
+		hook.left.Store(int64(n))
 		_ = uc.Execute(ctx, change)
-		hook.left = 0
+		hook.left.Store(int64(0))
 	}
 	if err := uc.Execute(ctx, change); err != nil {
 		t.Fatal(err)

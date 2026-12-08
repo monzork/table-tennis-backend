@@ -2,9 +2,10 @@ package handler
 
 import (
 	"strconv"
+	"sync"
+	tournamentDomain "table-tennis-backend/internal/domain/event"
 
 	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
 	"github.com/gofiber/fiber/v2"
@@ -23,25 +24,35 @@ func (h *MatchHandler) ShowMatchScorePage(c *fiber.Ctx) error {
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, "Invalid match ID")
 	}
-	m, err := h.matchRepo.GetModelByID(c.Context(), mUUID)
+	m, err := h.matchRepo.GetState(c.Context(), mUUID.String())
 	if err != nil {
 		return fiber.NewError(fiber.StatusNotFound, "Match not found")
 	}
 
-	// Load player names
+	// Names, event rules and sets are independent: fetch them together, and
+	// both players in one query.
+	idA, idB := playerIDOrEmpty(m.TeamA), playerIDOrEmpty(m.TeamB)
+	var players []*player.Player
+	var t *tournamentDomain.Event
+	var savedSets []tournamentDomain.MatchSet
+	var wg sync.WaitGroup
+	wg.Go(func() { players, _ = h.playerRepo.GetByIDs(c.Context(), []string{idA, idB}) })
+	wg.Go(func() { t, _ = h.tournamentRepo.GetMeta(c.Context(), m.EventID) })
+	wg.Go(func() { savedSets, _ = h.matchRepo.GetSets(c.Context(), matchIDStr) })
+	wg.Wait()
+
 	playerAName, playerBName := "Player A", "Player B"
-	if p, err := h.playerRepo.GetById(c.Context(), m.TeamAPlayer1ID.String()); err == nil {
-		playerAName = p.FullName()
-	}
-	if p, err := h.playerRepo.GetById(c.Context(), m.TeamBPlayer1ID.String()); err == nil {
-		playerBName = p.FullName()
+	for _, p := range players {
+		switch p.ID {
+		case idA:
+			playerAName = p.FullName()
+		case idB:
+			playerBName = p.FullName()
+		}
 	}
 
 	lang := getLang(c)
 	tMap := i18n.PrecomputedMaps[lang]
-
-	// Load full match data for score form
-	t, _ := h.tournamentRepo.GetMeta(c.Context(), m.EventID.String())
 	bestOf := 5
 	if t != nil {
 		bestOf = t.GetEffectiveStageRule(m.Stage).BestOf
@@ -53,11 +64,9 @@ func (h *MatchHandler) ShowMatchScorePage(c *fiber.Ctx) error {
 		ScoreB interface{}
 	}
 	var sets []setVM
-	existingScores := make(map[int]bun.MatchSetModel)
-	if s, err := h.matchRepo.GetSets(c.Context(), matchIDStr); err == nil {
-		for _, sm := range s {
-			existingScores[sm.SetNumber] = sm
-		}
+	existingScores := make(map[int]tournamentDomain.MatchSet)
+	for _, sm := range savedSets {
+		existingScores[sm.Number] = sm
 	}
 	for i := 1; i <= bestOf; i++ {
 		valA, valB := interface{}(""), interface{}("")
@@ -81,8 +90,8 @@ func (h *MatchHandler) ShowMatchScorePage(c *fiber.Ctx) error {
 		"PlayerA":     playerAName,
 		"PlayerB":     playerBName,
 		"Sets":        sets,
-		"P1Id":        m.TeamAPlayer1ID.String(),
-		"P2Id":        m.TeamBPlayer1ID.String(),
+		"P1Id":        playerIDOrEmpty(m.TeamA),
+		"P2Id":        playerIDOrEmpty(m.TeamB),
 		"IsDoubles":   m.MatchType == "doubles",
 		"TableNumber": m.TableNumber,
 		"T":           tMap,
@@ -159,10 +168,10 @@ func (h *MatchHandler) ShowTableScorePage(c *fiber.Ctx) error {
 		ScoreB interface{}
 	}
 	var sets []setVM
-	existingScores := make(map[int]bun.MatchSetModel)
+	existingScores := make(map[int]tournamentDomain.MatchSet)
 	if s, err := h.matchRepo.GetSets(c.Context(), matchIDStr); err == nil {
 		for _, sm := range s {
-			existingScores[sm.SetNumber] = sm
+			existingScores[sm.Number] = sm
 		}
 	}
 	for i := 1; i <= bestOf; i++ {

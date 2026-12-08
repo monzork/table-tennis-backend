@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
-	"golang.org/x/sync/errgroup"
 )
 
 // hydrateEvents batch-loads all relations (participants, teams, groups,
@@ -25,75 +24,50 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 		tournamentIDs[i] = m.ID
 	}
 
-	// Use errgroup for concurrent loading
-	eg, egCtx := errgroup.WithContext(ctx)
-
 	var allPartModels []EventParticipantModel
 	var allTeamModels []TeamModel
 	var allTPModels []TeamPlayerModel
-
 	var allGroupModels []GroupModel
 	var allGPModels []GroupParticipantModel
-
 	var matchModels []MatchModel
 	var allSetModels []MatchSetModel
 
-	eg.Go(func() error {
-		return ExtractDB(ctx, r.db).NewSelect().Model(&allPartModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Scan(egCtx)
-	})
-
-	eg.Go(func() error {
-		err := ExtractDB(ctx, r.db).NewSelect().Model(&allTeamModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Order("name ASC").Scan(egCtx)
-		if err != nil {
-			return err
-		}
-		if len(allTeamModels) > 0 {
-			teamIDs := make([]uuid.UUID, len(allTeamModels))
-			for i, tm := range allTeamModels {
-				teamIDs[i] = tm.ID
-			}
-			return ExtractDB(ctx, r.db).NewSelect().Model(&allTPModels).Where("team_id IN (?)", bun.List(teamIDs)).Scan(egCtx)
-		}
-		return nil
-	})
-
-	eg.Go(func() error {
-		err := ExtractDB(ctx, r.db).NewSelect().Model(&allGroupModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Order("name ASC").Scan(egCtx)
-		if err != nil {
-			return err
-		}
-		if len(allGroupModels) > 0 {
-			groupIDs := make([]uuid.UUID, len(allGroupModels))
-			for i, gm := range allGroupModels {
-				groupIDs[i] = gm.ID
-			}
-			return ExtractDB(ctx, r.db).NewSelect().Model(&allGPModels).Where("group_id IN (?)", bun.List(groupIDs)).Relation("Player").OrderExpr("position ASC").Scan(egCtx)
-		}
-		return nil
-	})
-
-	if deep {
-		eg.Go(func() error {
-			if len(tournamentIDs) > 0 {
-				if err := ExtractDB(ctx, r.db).NewSelect().Model(&matchModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Scan(egCtx); err != nil {
-					return err
-				}
-				matchIDs := make([]uuid.UUID, len(matchModels))
-				for i, mm := range matchModels {
-					matchIDs[i] = mm.ID
-				}
-				if len(matchIDs) > 0 {
-					return ExtractDB(ctx, r.db).NewSelect().Model(&allSetModels).Where("match_id IN (?)", bun.List(matchIDs)).Order("match_id", "set_number ASC").Scan(egCtx)
-				}
-			}
-			return nil
-		})
+	// Grandchildren are filtered through subqueries, so nothing waits for the
+	// query before it.
+	db := ExtractDB(ctx, r.db)
+	ofEvents := func(model any) *bun.SelectQuery {
+		return db.NewSelect().Model(model).Column("id").Where("event_id IN (?)", bun.List(tournamentIDs))
 	}
-
-	if err := eg.Wait(); err != nil {
+	reads := []readFunc{
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allPartModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allTeamModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Order("name ASC").Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allTPModels).Where("team_id IN (?)", ofEvents((*TeamModel)(nil))).Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allGroupModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Order("name ASC").Scan(ctx)
+		},
+		func(ctx context.Context) error {
+			return db.NewSelect().Model(&allGPModels).Where("group_participant_model.group_id IN (?)", ofEvents((*GroupModel)(nil))).Relation("Player").OrderExpr("position ASC").Scan(ctx)
+		},
+	}
+	if deep {
+		reads = append(reads,
+			func(ctx context.Context) error {
+				return db.NewSelect().Model(&matchModels).Where("event_id IN (?)", bun.List(tournamentIDs)).Scan(ctx)
+			},
+			func(ctx context.Context) error {
+				return db.NewSelect().Model(&allSetModels).Where("match_id IN (?)", ofEvents((*MatchModel)(nil))).Order("match_id", "set_number ASC").Scan(ctx)
+			},
+		)
+	}
+	if err := together(ctx, reads...); err != nil {
 		return nil, err
 	}
-
 	// Collect all player IDs needed
 	playerIDSet := make(map[uuid.UUID]bool)
 	for _, pt := range allPartModels {

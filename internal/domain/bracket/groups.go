@@ -4,9 +4,8 @@ import (
 	"fmt"
 	"math"
 	"strings"
-
-	"github.com/google/uuid"
 	"table-tennis-backend/internal/domain/event"
+	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/player"
 )
 
@@ -185,7 +184,7 @@ func buildGroupEliminationGroups(t *event.Event, divID string, divisionName stri
 		}
 
 		gv := Group{
-			ID:        uuid.New().String(),
+			ID:        idgen.Generate(),
 			Name:      fmt.Sprintf("Group %c", 'A'+i),
 			Players:   gp,
 			Standings: buildStandings(gp, t.Matches),

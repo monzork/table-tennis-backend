@@ -19,6 +19,8 @@ type Repository interface {
 	GetByID(ctx context.Context, id string) (*Tournament, error)
 	GetByIDDeep(ctx context.Context, id string) (*Tournament, error)
 	GetAll(ctx context.Context) ([]*Tournament, error)
+	// GetHeaders returns several tournaments without their events.
+	GetHeaders(ctx context.Context, ids []string) ([]*Tournament, error)
 	Delete(ctx context.Context, id string) error
 	DeleteEvents(ctx context.Context, ids []string) error
 }

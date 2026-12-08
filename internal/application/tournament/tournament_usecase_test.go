@@ -440,3 +440,23 @@ func TestGetBoardDataUseCase(t *testing.T) {
 	_ = inProg
 	_ = fin
 }
+
+func (m *mockEventRepo) GetHeaders(ctx context.Context, ids []string) ([]*tournamentDomain.Tournament, error) {
+	var out []*tournamentDomain.Tournament
+	for _, id := range ids {
+		if t, err := m.GetByID(ctx, id); err == nil && t != nil {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
+func (m *mockSubTourneyRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]subTourneyDomain.ParticipantSnapshot, error) {
+	out := map[string][]subTourneyDomain.ParticipantSnapshot{}
+	for _, id := range ids {
+		if snaps, err := m.GetParticipantSnapshots(ctx, id); err == nil {
+			out[id] = snaps
+		}
+	}
+	return out, nil
+}

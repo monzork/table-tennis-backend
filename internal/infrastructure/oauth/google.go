@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"table-tennis-backend/internal/domain/account"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
@@ -60,7 +61,7 @@ func (g *GoogleClient) AuthCodeURL(state string) string {
 // Exchange trades an authorization code for an access token, then resolves
 // that token against the userinfo endpoint to get the signed-in user's
 // Google identity.
-func (g *GoogleClient) Exchange(ctx context.Context, code string) (*GoogleUserInfo, error) {
+func (g *GoogleClient) Exchange(ctx context.Context, code string) (*account.Identity, error) {
 	token, err := g.cfg.Exchange(ctx, code)
 	if err != nil {
 		return nil, fmt.Errorf("exchange code: %w", err)
@@ -86,5 +87,5 @@ func (g *GoogleClient) Exchange(ctx context.Context, code string) (*GoogleUserIn
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return nil, fmt.Errorf("decode userinfo: %w", err)
 	}
-	return &info, nil
+	return &account.Identity{Sub: info.Sub, Email: info.Email, Name: info.Name, Picture: info.Picture}, nil
 }

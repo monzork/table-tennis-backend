@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
 	"testing"
 
 	"table-tennis-backend/internal/application/notification"
@@ -11,6 +13,7 @@ import (
 )
 
 type mockPushSubRepo struct {
+	mu              sync.Mutex
 	subs            []*domain.PushSubscription
 	getAllErr       error
 	deletedEndpoint string
@@ -29,6 +32,8 @@ func (m *mockPushSubRepo) GetAll() ([]*domain.PushSubscription, error) {
 }
 
 func (m *mockPushSubRepo) DeleteByEndpoint(endpoint string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.deletedEndpoint = endpoint
 	var updated []*domain.PushSubscription
 	for _, s := range m.subs {
@@ -44,7 +49,7 @@ func TestBroadcastPushNotification_GetAllError(t *testing.T) {
 	repo := &mockPushSubRepo{
 		getAllErr: errors.New("db error"),
 	}
-	uc := notification.NewBroadcastPushNotificationUseCase(repo, "pubkey", "privkey")
+	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 
 	err := uc.Execute(notification.PushMessage{
 		Title: "Test",
@@ -60,7 +65,7 @@ func TestBroadcastPushNotification_EmptySubs(t *testing.T) {
 	repo := &mockPushSubRepo{
 		subs: []*domain.PushSubscription{},
 	}
-	uc := notification.NewBroadcastPushNotificationUseCase(repo, "pubkey", "privkey")
+	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 
 	err := uc.Execute(notification.PushMessage{
 		Title: "Test",
@@ -83,7 +88,7 @@ func TestBroadcastPushNotification_WithSubs(t *testing.T) {
 			},
 		},
 	}
-	uc := notification.NewBroadcastPushNotificationUseCase(repo, "pubkey", "privkey")
+	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 
 	// webpush.SendNotification will fail with mock keys/endpoint, but Execute handles errors and continues
 	err := uc.Execute(notification.PushMessage{
@@ -132,7 +137,7 @@ func TestBroadcastPushNotification_SuccessAndExpired(t *testing.T) {
 			},
 		},
 	}
-	uc := notification.NewBroadcastPushNotificationUseCase(repo, "BOt8myi-n2seelwPVbG7qiCV-v79nvUXeHaBloLSWWEPYXTlKoiknq_crCMZfJ2H5683DeNeUFFsF6nBfGJ1zIo", "vTIcZmYZmWNcCHGqkppnEWI4i43_unbMj5xBIXBQzhY")
+	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("BOt8myi-n2seelwPVbG7qiCV-v79nvUXeHaBloLSWWEPYXTlKoiknq_crCMZfJ2H5683DeNeUFFsF6nBfGJ1zIo", "vTIcZmYZmWNcCHGqkppnEWI4i43_unbMj5xBIXBQzhY"))
 
 	err := uc.Execute(notification.PushMessage{
 		Title: "Test",

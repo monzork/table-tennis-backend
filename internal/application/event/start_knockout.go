@@ -81,6 +81,7 @@ func (uc *StartKnockoutStageUseCase) Execute(ctx context.Context, eventID, divID
 	}
 
 	// Insert all the first round matches that don't already exist
+	var created []*event.Match
 	for _, m := range firstRoundMatches {
 		exists := false
 		for _, exM := range t.Matches {
@@ -95,13 +96,11 @@ func (uc *StartKnockoutStageUseCase) Execute(ctx context.Context, eventID, divID
 				m.ID = idgen.Generate()
 			}
 			m.Status = "scheduled"
-			if err := uc.matchRepo.Save(ctx, &m); err != nil {
-				return err
-			}
+			created = append(created, &m)
 		}
 	}
 
-	return nil
+	return uc.matchRepo.SaveAll(ctx, created)
 }
 
 func sameTeams(m1, m2 event.Match) bool {

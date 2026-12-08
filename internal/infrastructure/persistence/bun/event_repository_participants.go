@@ -333,16 +333,38 @@ func (r *EventRepository) GetParticipantSnapshots(ctx context.Context, tournamen
 
 	domainSnaps := make([]event.ParticipantSnapshot, len(snapshots))
 	for i, s := range snapshots {
-		domainSnaps[i] = event.ParticipantSnapshot{
-			PlayerID:          s.PlayerID.String(),
-			Pin:               s.Pin,
-			EloBeforeSingles:  s.EloBeforeSingles,
-			EloAfterSingles:   s.EloAfterSingles,
-			EloBeforeDoubles:  s.EloBeforeDoubles,
-			EloAfterDoubles:   s.EloAfterDoubles,
-			Placement:         s.Placement,
-			PlacementBonusElo: s.PlacementBonusElo,
-		}
+		domainSnaps[i] = snapshotToDomain(s)
 	}
 	return domainSnaps, nil
+}
+
+func snapshotToDomain(s EventParticipantModel) event.ParticipantSnapshot {
+	return event.ParticipantSnapshot{
+		PlayerID:          s.PlayerID.String(),
+		Pin:               s.Pin,
+		EloBeforeSingles:  s.EloBeforeSingles,
+		EloAfterSingles:   s.EloAfterSingles,
+		EloBeforeDoubles:  s.EloBeforeDoubles,
+		EloAfterDoubles:   s.EloAfterDoubles,
+		Placement:         s.Placement,
+		PlacementBonusElo: s.PlacementBonusElo,
+	}
+}
+
+// GetSnapshotsByEvents returns the participant snapshots of several events,
+// keyed by event ID.
+func (r *EventRepository) GetSnapshotsByEvents(ctx context.Context, eventIDs []string) (map[string][]event.ParticipantSnapshot, error) {
+	out := make(map[string][]event.ParticipantSnapshot, len(eventIDs))
+	if len(eventIDs) == 0 {
+		return out, nil
+	}
+	var rows []EventParticipantModel
+	if err := ExtractDB(ctx, r.db).NewSelect().Model(&rows).Where("event_id IN (?)", bun.List(eventIDs)).Scan(ctx); err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		id := row.EventID.String()
+		out[id] = append(out[id], snapshotToDomain(row))
+	}
+	return out, nil
 }

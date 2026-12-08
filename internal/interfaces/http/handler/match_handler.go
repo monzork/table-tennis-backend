@@ -6,23 +6,31 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	divisionDomain "table-tennis-backend/internal/domain/division"
+	playerDomain "table-tennis-backend/internal/domain/player"
+	containerDomain "table-tennis-backend/internal/domain/tournament"
 
 	appTournament "table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/match"
 	"table-tennis-backend/internal/application/notification"
 	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
 
+// eventReader is the event repository plus the listing the public score pages use.
+type eventReader interface {
+	event.Repository
+	GetByTournamentID(ctx context.Context, tournamentID uuid.UUID, deep bool) ([]*event.Event, error)
+}
+
 type MatchHandler struct {
-	playerRepo          *bun.PlayerRepository
-	matchRepo           *bun.MatchRepository
-	tournamentRepo      *bun.EventRepository
-	containerRepo       *bun.TournamentRepository
+	playerRepo          playerDomain.Repository
+	matchRepo           event.MatchRepository
+	tournamentRepo      eventReader
+	containerRepo       containerDomain.Repository
 	createUC            *match.CreateMatchUseCase
 	finishUC            *match.FinishMatchUseCase
 	updateScoreUC       *match.UpdateMatchScoreUseCase
@@ -32,7 +40,7 @@ type MatchHandler struct {
 	startMatchUC        *match.StartMatchUseCase
 	scoreFormViewUC     *match.GetScoreFormViewUseCase
 	teamMatchFormViewUC *match.GetTeamMatchFormViewUseCase
-	divisionRepo        *bun.DivisionRepository
+	divisionRepo        divisionDomain.Repository
 	// confirmScoreUC is optional (wired via WithConfirmMatchScoreUseCase):
 	// nil in older callers/tests just leaves the admin proposal-confirm
 	// banner/action unavailable, the rest of the handler is unaffected.
@@ -43,15 +51,15 @@ func NewMatchHandler(
 	createUC *match.CreateMatchUseCase,
 	finishUC *match.FinishMatchUseCase,
 	updateScoreUC *match.UpdateMatchScoreUseCase,
-	playerRepo *bun.PlayerRepository,
-	matchRepo *bun.MatchRepository,
-	tournamentRepo *bun.EventRepository,
-	containerRepo *bun.TournamentRepository,
+	playerRepo playerDomain.Repository,
+	matchRepo event.MatchRepository,
+	tournamentRepo eventReader,
+	containerRepo containerDomain.Repository,
 	finishTournamentUC *appTournament.FinishTournamentUseCase,
 	broadcastPushUC *notification.BroadcastPushNotificationUseCase,
 	teamMatchUC *match.TeamMatchOrchestratorUseCase,
 	startMatchUC *match.StartMatchUseCase,
-	divisionRepo *bun.DivisionRepository,
+	divisionRepo divisionDomain.Repository,
 ) *MatchHandler {
 	return &MatchHandler{
 		createUC:            createUC,
@@ -259,7 +267,7 @@ func (h *MatchHandler) resolveOrCreateMatch(c *fiber.Ctx, matchID, eventID, stag
 
 // publishScoreUpdate tells viewers about a saved score and, when it has just
 // finished the match, announces the result.
-func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string, wasFinished bool, updatedMatch *bun.MatchModel) {
+func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string, wasFinished bool, updatedMatch *event.Match) {
 	// Broadcast real-time update to all bracket viewers for this event
 	var nameA, nameB string
 	if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
@@ -299,14 +307,7 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 	}
 	if updatedMatch != nil && updatedMatch.Status == "finished" {
 		broadcastData["matchStatus"] = "finished"
-		winStr := matchName
-		if updatedMatch.WinnerTeam != nil {
-			if *updatedMatch.WinnerTeam == "A" {
-				winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameA, nameB)
-			} else if *updatedMatch.WinnerTeam == "B" {
-				winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameB, nameA)
-			}
-		}
+		winStr := resultText(c, updatedMatch.WinnerTeam, nameA, nameB, matchName)
 		if !wasFinished {
 			broadcastData["message"] = fmt.Sprintf(msg(c, "msg.finished_result"), winStr)
 		}

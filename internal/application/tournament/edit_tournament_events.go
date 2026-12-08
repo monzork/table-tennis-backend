@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"golang.org/x/sync/errgroup"
 	"slices"
 	"strings"
 	"time"
@@ -117,11 +118,19 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 
 	var save, redraw []*eventDomain.Event
 	var remove []string
-	for _, shallow := range parent.Events {
-		e, err := uc.eventRepo.GetByID(ctx, shallow.ID)
-		if err != nil {
+	loaded := make([]*eventDomain.Event, len(parent.Events))
+	reads, readCtx := errgroup.WithContext(ctx)
+	reads.SetLimit(4) // each event is itself several queries at once
+	for i, shallow := range parent.Events {
+		reads.Go(func() (err error) {
+			loaded[i], err = uc.eventRepo.GetByID(readCtx, shallow.ID)
 			return err
-		}
+		})
+	}
+	if err := reads.Wait(); err != nil {
+		return err
+	}
+	for _, e := range loaded {
 		empty := len(e.Participants) == 0 && len(e.Teams) == 0 && len(e.Matches) == 0
 		c, listed := changes[e.ID]
 		unticked := e.Type == "singles" && had[e.AgeCategory] && !slices.Contains(cmd.Youth, e.AgeCategory)

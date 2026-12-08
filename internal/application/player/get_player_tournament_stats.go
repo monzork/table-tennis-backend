@@ -2,6 +2,7 @@ package player
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"sync"
 
@@ -81,50 +82,35 @@ func (uc *GetPlayerTournamentStatsUseCase) Execute(ctx context.Context, playerID
 		return nil, nil, err
 	}
 
-	// Fetch each event's Elo snapshot and each distinct parent tournament
-	// concurrently, since these are independent per-event/per-tournament reads.
-	tournamentIDs := make(map[string]struct{})
+	// One query for every event's Elo snapshots and one for the parent
+	// tournaments, run together. Both are best-effort.
+	var eventIDs, tournamentIDs []string
 	for _, ev := range events {
-		if ev.TournamentID != nil && *ev.TournamentID != "" {
-			tournamentIDs[*ev.TournamentID] = struct{}{}
+		eventIDs = append(eventIDs, ev.ID)
+		if ev.TournamentID != nil && *ev.TournamentID != "" && !slices.Contains(tournamentIDs, *ev.TournamentID) {
+			tournamentIDs = append(tournamentIDs, *ev.TournamentID)
 		}
 	}
 
-	var mu sync.Mutex
-	snapshotsByEvent := make(map[string]tournamentEvent.ParticipantSnapshot, len(events))
-	tournamentsByID := make(map[string]*tournament.Tournament, len(tournamentIDs))
+	var snapshots map[string][]tournamentEvent.ParticipantSnapshot
+	var parents []*tournament.Tournament
+	var wg sync.WaitGroup
+	wg.Go(func() { snapshots, _ = uc.eventRepo.GetSnapshotsByEvents(ctx, eventIDs) })
+	wg.Go(func() { parents, _ = uc.tournamentRepo.GetHeaders(ctx, tournamentIDs) })
+	wg.Wait()
 
-	fg, fgCtx := errgroup.WithContext(ctx)
-	for _, ev := range events {
-		fg.Go(func() error {
-			snapshots, err := uc.eventRepo.GetParticipantSnapshots(fgCtx, ev.ID)
-			if err != nil {
-				return nil // best-effort: missing snapshot just omits Elo info
+	snapshotsByEvent := make(map[string]tournamentEvent.ParticipantSnapshot, len(events))
+	for eventID, rows := range snapshots {
+		for _, snap := range rows {
+			if snap.PlayerID == playerID {
+				snapshotsByEvent[eventID] = snap
 			}
-			for _, snap := range snapshots {
-				if snap.PlayerID == playerID {
-					mu.Lock()
-					snapshotsByEvent[ev.ID] = snap
-					mu.Unlock()
-					break
-				}
-			}
-			return nil
-		})
+		}
 	}
-	for tid := range tournamentIDs {
-		fg.Go(func() error {
-			t, err := uc.tournamentRepo.GetByID(fgCtx, tid)
-			if err != nil {
-				return nil // best-effort: skip tournaments that fail to load
-			}
-			mu.Lock()
-			tournamentsByID[tid] = t
-			mu.Unlock()
-			return nil
-		})
+	tournamentsByID := make(map[string]*tournament.Tournament, len(parents))
+	for _, t := range parents {
+		tournamentsByID[t.ID] = t
 	}
-	_ = fg.Wait()
 
 	grouped := make(map[string][]PlayerEventStatsView)
 	var order []string

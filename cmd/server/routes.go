@@ -179,6 +179,7 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	admin.Get("/players/export", c.PlayerHandler.ExportExcel)
 
 	admin.Get("/tournaments", c.AdminHandler.Tournaments)
+	admin.Get("/tournaments/new", c.AdminHandler.TournamentForm) // before /tournaments/:id
 	admin.Get("/divisions", c.AdminHandler.Divisions)
 	admin.Get("/player-field", c.AdminHandler.NewPlayerField)
 

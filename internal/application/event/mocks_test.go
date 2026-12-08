@@ -605,3 +605,39 @@ func (m *mockSingleTournamentRepo) Delete(ctx context.Context, id string) error 
 func (m *mockSingleTournamentRepo) DeleteEvents(ctx context.Context, ids []string) error {
 	return nil
 }
+
+func (m *mockMatchRepo) GetState(ctx context.Context, id string) (*tournamentDomain.Match, error) {
+	return m.GetByID(ctx, id)
+}
+func (m *mockMatchRepo) GetSets(ctx context.Context, matchID string) ([]tournamentDomain.MatchSet, error) {
+	return nil, nil
+}
+
+func (m *mockRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]tournamentDomain.ParticipantSnapshot, error) {
+	out := map[string][]tournamentDomain.ParticipantSnapshot{}
+	for _, id := range ids {
+		if snaps, err := m.GetParticipantSnapshots(ctx, id); err == nil {
+			out[id] = snaps
+		}
+	}
+	return out, nil
+}
+
+func (m *mockSingleTournamentRepo) GetHeaders(ctx context.Context, ids []string) ([]*singleTournamentDomain.Tournament, error) {
+	var out []*singleTournamentDomain.Tournament
+	for _, id := range ids {
+		if t, err := m.GetByID(ctx, id); err == nil && t != nil {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
+func (m *mockMatchRepo) SaveAll(ctx context.Context, matches []*tournamentDomain.Match) error {
+	for _, match := range matches {
+		if err := m.Save(ctx, match); err != nil {
+			return err
+		}
+	}
+	return nil
+}

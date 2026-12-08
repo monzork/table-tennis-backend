@@ -99,8 +99,8 @@ func encodeIDPhoto(img image.Image, maxDim, quality int) ([]byte, error) {
 }
 
 const (
-	// MaxIDUploadBytes caps an uploaded ID photo's file size.
-	MaxIDUploadBytes = 4 << 20
+	// MaxIDUploadBytes is the domain's upload limit.
+	MaxIDUploadBytes = player.MaxIDUploadBytes
 	// maxIDUploadPixels rejects small files that decode into huge bitmaps.
 	maxIDUploadPixels   = 40_000_000
 	storedIDDimension   = 2000

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"strconv"
 
 	"table-tennis-backend/internal/interfaces/http/i18n"
@@ -22,4 +23,16 @@ func toastTrigger(text, kind string, events ...string) string {
 		out += `, "` + e + `": true`
 	}
 	return out + `}`
+}
+
+// resultText is "A defeated B" in the requester's language, or fallback when
+// the match has no winner.
+func resultText(c *fiber.Ctx, winner, a, b, fallback string) string {
+	switch winner {
+	case "A":
+		return fmt.Sprintf(msg(c, "msg.defeated"), a, b)
+	case "B":
+		return fmt.Sprintf(msg(c, "msg.defeated"), b, a)
+	}
+	return fallback
 }

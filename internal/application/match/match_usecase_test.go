@@ -1242,3 +1242,39 @@ func TestGetSubMatchAlignments(t *testing.T) {
 		}
 	}
 }
+
+func (m *mockMatchRepo) GetState(ctx context.Context, id string) (*eventDomain.Match, error) {
+	return m.GetByID(ctx, id)
+}
+func (m *mockMatchRepo) GetSets(ctx context.Context, matchID string) ([]eventDomain.MatchSet, error) {
+	return nil, nil
+}
+
+func (m *mockEventRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]eventDomain.ParticipantSnapshot, error) {
+	out := map[string][]eventDomain.ParticipantSnapshot{}
+	for _, id := range ids {
+		if snaps, err := m.GetParticipantSnapshots(ctx, id); err == nil {
+			out[id] = snaps
+		}
+	}
+	return out, nil
+}
+
+func (m *mockGrandRepo) GetHeaders(ctx context.Context, ids []string) ([]*grandDomain.Tournament, error) {
+	var out []*grandDomain.Tournament
+	for _, id := range ids {
+		if t, err := m.GetByID(ctx, id); err == nil && t != nil {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
+
+func (m *mockMatchRepo) SaveAll(ctx context.Context, matches []*eventDomain.Match) error {
+	for _, match := range matches {
+		if err := m.Save(ctx, match); err != nil {
+			return err
+		}
+	}
+	return nil
+}

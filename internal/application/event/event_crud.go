@@ -7,8 +7,8 @@ import (
 
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
+	"table-tennis-backend/internal/domain/pin"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/infrastructure/pin"
 )
 
 // ─── Get By ID ───────────────────────────────────────────────────────────────
@@ -74,7 +74,7 @@ func (uc *GetTournamentByIDUseCase) AddOfficial(ctx context.Context, eventID str
 		usedPINs[o.Pin] = true
 	}
 
-	pinStr := pin.GenerateUniqueInBatch(usedPINs)
+	pinStr := pin.UniqueInBatch(usedPINs)
 	return uc.repo.AddOfficial(ctx, eventID, playerID, pinStr)
 }
 
