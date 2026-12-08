@@ -1,18 +1,19 @@
 package handler
 
 import (
-	"strconv"
-
 	"context"
+	"errors"
 	"fmt"
-
+	"strconv"
 	"strings"
 	"sync"
+
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/leaderboard"
 	tournamentApp "table-tennis-backend/internal/application/tournament"
 	divisionDomain "table-tennis-backend/internal/domain/division"
+	"table-tennis-backend/internal/domain/errs"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
@@ -298,6 +299,10 @@ func (h *EventHandler) Finish(c *fiber.Ctx) error {
 	idStr := c.Params("id")
 	if err := h.finishUC.Execute(c.Context(), idStr); err != nil {
 		fmt.Println(err)
+		var unplayed *event.UnplayedMatchError
+		if errors.As(err, &unplayed) {
+			err = errs.Invalid("%s: %s vs %s", msg(c, "msg.unplayed_match"), unplayed.PlayerA, unplayed.PlayerB)
+		}
 		return ErrorHandler(err)
 	}
 	if h.inactivityDecayUC != nil {

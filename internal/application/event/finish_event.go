@@ -2,13 +2,24 @@ package event
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"table-tennis-backend/internal/domain/errs"
 
+	"table-tennis-backend/internal/domain/bracket"
 	"table-tennis-backend/internal/domain/division"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
+
+// UnplayedMatchError stops an event being finished with a knockout match still
+// to play, which would leave it without a champion.
+type UnplayedMatchError struct{ PlayerA, PlayerB string }
+
+func (e *UnplayedMatchError) Error() string {
+	return fmt.Sprintf("cannot finish event: %s vs %s has not been played", e.PlayerA, e.PlayerB)
+}
 
 type FinishTournamentUseCase struct {
 	tournamentRepo tournamentDomain.Repository
@@ -62,6 +73,17 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 
 	if participantCount > 1 && finishedCount < participantCount-1 {
 		return errs.Invalid("cannot finish event: not all rounds have been played")
+	}
+
+	divisions, err := uc.divisionRepo.GetAll(ctx)
+	if err != nil {
+		return err
+	}
+	if m := bracket.UnplayedMatch(bracket.BuildBracket(t, divisions, nil)); m != nil {
+		return &UnplayedMatchError{
+			PlayerA: strings.TrimSpace(m.Player1.Player.FirstName + " " + m.Player1.Player.LastName),
+			PlayerB: strings.TrimSpace(m.Player2.Player.FirstName + " " + m.Player2.Player.LastName),
+		}
 	}
 
 	// Rate the event unless it is exempt

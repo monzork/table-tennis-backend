@@ -372,7 +372,11 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		repo.events["t1"] = &tournamentDomain.Event{
 			ID: "t1", Status: "in_progress", Format: "elimination",
 			Participants: []*playerDomain.Player{p1, p2, p3},
-			Matches:      []tournamentDomain.Match{m1, m2},
+			// p2 and p3 meet in the knockout; neither turned up.
+			Matches: []tournamentDomain.Match{m1, m2, {
+				ID: "m3", MatchType: "singles", Stage: "semifinal", Status: "double_forfeit",
+				TeamA: []*playerDomain.Player{p2}, TeamB: []*playerDomain.Player{p3},
+			}},
 		}
 		matchRepo.finishedCount = 2
 
