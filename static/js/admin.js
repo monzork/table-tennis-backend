@@ -316,6 +316,19 @@ function showToast(message, type = 'success') {
     }
 })();
 
+// htmx drops 4xx responses, which lost the error toasts the server sends with
+// them. Let those through, leaving the request's own target untouched.
+document.body.addEventListener('htmx:beforeSwap', function(evt) {
+    if (evt.detail.xhr.status === 400 && evt.detail.serverResponse.includes('beforeend:#toast-container')) {
+        evt.detail.shouldSwap = true;
+        evt.detail.swapOverride = 'none';
+    }
+});
+// Sent by the server in the HX-Trigger header (e.g. "table is occupied").
+document.body.addEventListener('show-toast', function(evt) {
+    showToast(evt.detail.message, evt.detail.type);
+});
+
 // Clear pending toast if HTMX returns a response error
 document.body.addEventListener('htmx:responseError', function() {
     sessionStorage.removeItem('pending_toast');

@@ -602,11 +602,32 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	// Broadcast WS
+	tblNum := ""
+	if res.TableNumber > 0 {
+		tblNum = fmt.Sprintf("%d", res.TableNumber)
+	}
+	divisionID := ""
+	if t != nil {
+		for i := range t.Matches {
+			if t.Matches[i].ID == matchID {
+				divisionID = t.Matches[i].DivisionID
+				break
+			}
+		}
+	}
+	divisionName := h.divisionName(c.Context(), divisionID)
+
+	// Broadcast WS. "event" makes the TV screen announce the call.
 	h.broadcastToTournamentOrEvent(c, tID, map[string]string{
 		"tournament":   "score_updated",
 		"tournamentId": tID,
 		"matchId":      matchID,
+		"event":        "start_match",
+		"p1":           res.PlayerAName,
+		"p2":           res.PlayerBName,
+		"tableNumber":  tblNum,
+		"stage":        stage,
+		"division":     divisionName,
 	})
 
 	if h.broadcastPushUC != nil {
@@ -622,21 +643,8 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 			})
 		}()
 
-		tblNum := ""
-		if res.TableNumber > 0 {
-			tblNum = fmt.Sprintf("%d", res.TableNumber)
-		}
-		divisionID := ""
-		if t != nil {
-			for i := range t.Matches {
-				if t.Matches[i].ID == matchID {
-					divisionID = t.Matches[i].DivisionID
-					break
-				}
-			}
-		}
 		c.Append("HX-Trigger", fmt.Sprintf(`{"match-started": {"p1": %q, "p2": %q, "table": %q, "stage": %q, "division": %q}}`,
-			res.PlayerAName, res.PlayerBName, tblNum, stage, h.divisionName(c.Context(), divisionID)))
+			res.PlayerAName, res.PlayerBName, tblNum, stage, divisionName))
 	}
 
 	t, err = h.tournamentRepo.GetByID(c.Context(), tID)

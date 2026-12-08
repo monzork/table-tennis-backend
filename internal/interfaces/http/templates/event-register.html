@@ -201,7 +201,7 @@
 function selectTournament(id, name) {
     // Highlight selected card
     document.querySelectorAll('.event-card').forEach(c => c.classList.remove('ring-2','ring-white/60'));
-    tournament.currentTarget.classList.add('ring-2','ring-white/60');
+    event.currentTarget.classList.add('ring-2','ring-white/60');
 
     // Update hidden input and label
     document.getElementById('form-tourney-id').value = id;

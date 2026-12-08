@@ -3,6 +3,7 @@ package handler
 import (
 	"fmt"
 	"strconv"
+	"table-tennis-backend/internal/interfaces/http/i18n"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
@@ -12,7 +13,8 @@ func (h *MatchHandler) ShowPublicScoreForm(c *fiber.Ctx) error {
 	return h.renderScoreFormInternal(c, "public/match-score-form")
 }
 
-// UpdatePublicScore accepts set scores via public form, validates PIN, and persists them, notifying admin if finished by referee.
+// UpdatePublicScore accepts set scores from the public form (no login or PIN, so
+// players can score by QR code; finished matches are admin-only) and persists them, notifying admin if finished by referee.
 func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	refereeIDStr := c.FormValue("refereeId")
 	isRefereeSubmission := refereeIDStr != ""
@@ -30,6 +32,11 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		if err != nil {
 			return inlineError(c, "Match not found: ", err)
 		}
+		if closedToPublic(c, parent.Status) {
+			return matchClosed(c)
+		}
+		// Which event this is comes from the stored match, never from the form.
+		eventID := parent.EventID.String()
 
 		// Validate PIN against event participants and officials if provided (optional)
 		submittedPin := c.FormValue("pin")
@@ -60,9 +67,9 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		}
 
 		// Line-up changed who plays whom: refresh boards
-		h.broadcastToTournamentOrEvent(c, c.FormValue("tournamentId"), map[string]string{
+		h.broadcastToTournamentOrEvent(c, eventID, map[string]string{
 			"tournament":   "score_updated",
-			"tournamentId": c.FormValue("tournamentId"),
+			"tournamentId": eventID,
 			"matchId":      matchID,
 		})
 
@@ -87,7 +94,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		_ = h.matchRepo.UpdateMetadata(c.Context(), parent.ID.String(), refereeStr, parent.TableNumber)
 
 		// Re-render the team matchup form in-place for public
-		return h.renderTeamMatchFormInternal(c, matchID, c.FormValue("tournamentId"), parent.Stage, "public/team-match-score-form")
+		return h.renderTeamMatchFormInternal(c, matchID, eventID, parent.Stage, "public/team-match-score-form")
 	}
 
 	matchID := c.Params("id")
@@ -141,6 +148,12 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	if err != nil {
 		return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found</div>")
 	}
+	if closedToPublic(c, m.Status) {
+		return matchClosed(c)
+	}
+	// Event and stage decide the scoring rules and Elo, so they come from the
+	// stored match, never from the form.
+	body.EventID, body.Stage = m.EventID.String(), m.Stage
 
 	// Update table number if provided. The public singles score form has no
 	// tableNumber field at all (unlike the admin form / team squad form), so
@@ -179,9 +192,6 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 				body.Scores = append(body.Scores, aStr+"-"+bStr)
 			}
 		}
-	}
-	if body.Stage == "" {
-		body.Stage = "group"
 	}
 
 	isForfeit := c.FormValue("forfeit") == "true"
@@ -280,4 +290,14 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		}
 	}
 	return c.SendStatus(fiber.StatusOK)
+}
+
+// closedToPublic reports whether only an admin may still change the match.
+func closedToPublic(c *fiber.Ctx, status string) bool {
+	isAdmin, _ := c.Locals("IsAdminSession").(bool)
+	return status == "finished" && !isAdmin
+}
+
+func matchClosed(c *fiber.Ctx) error {
+	return c.SendString("<div class='text-red-400 font-mono text-sm'>" + i18n.PrecomputedMaps[getLang(c)]["score_pub.match_closed"] + "</div>")
 }

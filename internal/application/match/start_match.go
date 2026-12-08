@@ -31,6 +31,10 @@ func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCo
 	if err != nil {
 		return nil, errs.NotFound("Match not found")
 	}
+	// Restarting would reopen a recorded result; the admin resets it instead.
+	if m.Status == "finished" {
+		return nil, errs.Invalid("match is already finished")
+	}
 
 	t, err := uc.eventRepo.GetMeta(ctx, m.EventID)
 	if err != nil {
