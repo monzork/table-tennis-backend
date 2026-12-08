@@ -129,12 +129,7 @@ func (r *EventRepository) getWithoutMatches(ctx context.Context, idStr string, w
 		if pt.Player != nil {
 			p := toPlayer(pt.Player)
 			p.ApplyEntryHold(pt.DivisionFloor)
-			if pt.EloBeforeSingles != nil {
-				p.SinglesElo = *pt.EloBeforeSingles
-			}
-			if pt.EloBeforeDoubles != nil {
-				p.DoublesElo = *pt.EloBeforeDoubles
-			}
+			p.UseEntryRatings(pt.EloBeforeSingles, pt.EloBeforeDoubles)
 			participantPlayers = append(participantPlayers, p)
 		}
 	}
@@ -274,18 +269,8 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 		if pt.Player != nil {
 			p := toPlayer(pt.Player)
 			p.ApplyEntryHold(pt.DivisionFloor)
-			if pt.EloBeforeSingles != nil {
-				p.SinglesElo = *pt.EloBeforeSingles
-				snapshotSinglesElo[pt.PlayerID] = *pt.EloBeforeSingles
-			} else {
-				snapshotSinglesElo[pt.PlayerID] = pt.Player.SinglesElo
-			}
-			if pt.EloBeforeDoubles != nil {
-				p.DoublesElo = *pt.EloBeforeDoubles
-				snapshotDoublesElo[pt.PlayerID] = *pt.EloBeforeDoubles
-			} else {
-				snapshotDoublesElo[pt.PlayerID] = pt.Player.DoublesElo
-			}
+			p.UseEntryRatings(pt.EloBeforeSingles, pt.EloBeforeDoubles)
+			snapshotSinglesElo[pt.PlayerID], snapshotDoublesElo[pt.PlayerID] = p.SinglesElo, p.DoublesElo
 			participantPlayers = append(participantPlayers, p)
 		}
 	}
@@ -311,7 +296,7 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 	}
 
 	// ── 3. Assemble groups ──────────────────────────────────────────────────
-	isTeamType := model.Type == "doubles" || model.Type == "mixed_doubles" || model.Type == "teams"
+	isTeamType := event.PlaysAsTeams(model.Type)
 
 	var groups []event.Group
 	for _, gm := range model.Groups {
@@ -331,27 +316,18 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 				// For doubles/teams, group participants use team IDs.
 				// Avg Elo is computed from each team member's snapshot Elo.
 				if tm, ok := teamMapDomain[gp.PlayerID]; ok {
-					avgElo := int16(1000)
-					tps := tm.Players
-					if len(tps) > 0 {
-						sum := int32(0)
-						for _, tp := range tps {
-							if model.Type == "doubles" || model.Type == "mixed_doubles" {
-								if e, ok := snapshotDoublesElo[uuid.MustParse(tp.ID)]; ok {
-									sum += int32(e)
-								} else {
-									sum += int32(tp.DoublesElo)
-								}
-							} else {
-								if e, ok := snapshotSinglesElo[uuid.MustParse(tp.ID)]; ok {
-									sum += int32(e)
-								} else {
-									sum += int32(tp.SinglesElo)
-								}
-							}
+					entered := make([]*player.Player, len(tm.Players))
+					for i, tp := range tm.Players {
+						member := *tp
+						if e, ok := snapshotSinglesElo[uuid.MustParse(tp.ID)]; ok {
+							member.SinglesElo = e
 						}
-						avgElo = int16(sum / int32(len(tps)))
+						if e, ok := snapshotDoublesElo[uuid.MustParse(tp.ID)]; ok {
+							member.DoublesElo = e
+						}
+						entered[i] = &member
 					}
+					avgElo := (&event.Team{Players: entered}).AverageElo(model.Type)
 					groupPlayers = append(groupPlayers, &player.Player{
 						ID:         tm.ID,
 						FirstName:  tm.Name,
@@ -487,20 +463,8 @@ func (r *EventRepository) GetByID(ctx context.Context, idStr string) (*event.Eve
 
 		// For parent team matches (MatchType=teams, no TeamMatchID), compute sub-match wins
 		// and store them as a single virtual set so ScoreA()/ScoreB() reflect team scores correctly.
-		if mm.MatchType == "teams" && mm.TeamMatchID == nil {
-			subWinsA, subWinsB := 0, 0
-			for _, other := range model.Matches {
-				if other.TeamMatchID == nil || other.TeamMatchID.String() != mm.ID.String() {
-					continue
-				}
-				if other.Status == "finished" && other.WinnerTeam != nil {
-					if *other.WinnerTeam == "A" {
-						subWinsA++
-					} else if *other.WinnerTeam == "B" {
-						subWinsB++
-					}
-				}
-			}
+		if m.IsTeamTie() {
+			subWinsA, subWinsB := tieWins(model.Matches, mm.ID.String())
 			// Inject a virtual set that encodes sub-match wins so ScoreA/B work in templates
 			m.Sets = []event.MatchSet{{Number: 1, ScoreA: subWinsA, ScoreB: subWinsB}}
 		}

@@ -167,6 +167,10 @@ func (uc *UpdateMatchScoreUseCase) ExecuteDoubleForfeit(
 
 // DeclareWinner finishes a match for winner ("A" or "B") without set scores.
 func (uc *UpdateMatchScoreUseCase) DeclareWinner(ctx context.Context, m *event.Match, winner string) error {
+	// Anything else would finish the match and still advance side A.
+	if winner != "A" && winner != "B" {
+		return errs.Invalid("winner must be A or B")
+	}
 	if err := uc.matchRepo.FinishMatch(ctx, event.FinishMatchCommand{MatchID: m.ID, WinnerTeam: winner}); err != nil {
 		return err
 	}

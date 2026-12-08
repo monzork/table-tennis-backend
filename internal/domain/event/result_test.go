@@ -1,0 +1,110 @@
+package event_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"testing"
+
+	"table-tennis-backend/internal/domain/event"
+)
+
+// recorder is a ResultStore that notes what it was asked to do.
+type recorder struct {
+	rubbers []event.Rubber
+	tie     *event.MatchLinks
+	log     []string
+	failAt  int // 1-based call that fails
+	calls   int
+}
+
+func (r *recorder) note(format string, args ...any) error {
+	r.calls++
+	if r.calls == r.failAt {
+		return errors.New("storage failed")
+	}
+	r.log = append(r.log, fmt.Sprintf(format, args...))
+	return nil
+}
+
+func (r *recorder) SaveOutcome(_ context.Context, id string, o event.Outcome) error {
+	return r.note("save %s %s %s", id, o.Status, o.Winner)
+}
+func (r *recorder) SeatWinner(_ context.Context, id, slot, player string) error {
+	return r.note("seat %s in %s %s", player, id, slot)
+}
+func (r *recorder) Rubbers(context.Context, string) ([]event.Rubber, error) {
+	return slices.Clone(r.rubbers), r.note("rubbers")
+}
+func (r *recorder) TeamMatch(context.Context, string) (*event.MatchLinks, error) {
+	return r.tie, r.note("tie")
+}
+func (r *recorder) StandDownRubbers(_ context.Context, tie, except string) error {
+	return r.note("stand down %s except %s", tie, except)
+}
+
+func TestStageRuleOutcome(t *testing.T) {
+	rule := event.StageRule{BestOf: 3, PointsToWin: 11, PointsMargin: 2}
+	win, loss := event.MatchSet{ScoreA: 11, ScoreB: 5}, event.MatchSet{ScoreA: 5, ScoreB: 11}
+	for want, sets := range map[event.Outcome][]event.MatchSet{
+		{Status: "finished", Winner: "A"}: {win, win},
+		{Status: "finished", Winner: "B"}: {loss, win, loss},
+		{Status: "in_progress"}:           {win},
+	} {
+		if got := rule.Outcome(sets); got != want {
+			t.Errorf("%v: got %v want %v", sets, got, want)
+		}
+	}
+}
+
+func TestRecordResult(t *testing.T) {
+	won := func(side string) event.Outcome { return event.Outcome{Status: "finished", Winner: side} }
+	run := func(store *recorder, match event.MatchLinks, o event.Outcome) []string {
+		if err := event.RecordResult(context.Background(), store, match, o); err != nil {
+			t.Fatal(err)
+		}
+		return store.log
+	}
+	check := func(name string, got []string, want ...string) {
+		if !slices.Equal(got, want) {
+			t.Errorf("%s:\n got %q\nwant %q", name, got, want)
+		}
+	}
+	knockout := event.MatchLinks{ID: "m", SideA: "ana", SideB: "bea", NextMatchID: "final", NextSlot: "B"}
+	check("winner advances", run(&recorder{}, knockout, won("B")), "save m finished B", "seat bea in final B")
+	check("unfinished stays", run(&recorder{}, knockout, event.Outcome{Status: "in_progress"}), "save m in_progress ")
+
+	rubber := event.MatchLinks{ID: "r3", SideA: "ana", SideB: "bea", TeamMatchID: "tie"}
+	tie := &event.MatchLinks{ID: "tie", SideA: "reds", SideB: "blues", NextMatchID: "final", NextSlot: "A"}
+	store := &recorder{tie: tie, rubbers: []event.Rubber{{ID: "r1", Outcome: won("A")}, {ID: "r2", Outcome: won("A")}, {ID: "r3"}}}
+	check("third rubber decides the tie", run(store, rubber, won("A")),
+		"save r3 finished A", "rubbers", "tie", "save tie finished A", "stand down tie except r3", "seat reds in final A")
+
+	store = &recorder{tie: tie, rubbers: []event.Rubber{{ID: "r1", Outcome: won("A")}, {ID: "r3"}}}
+	check("tie still open", run(store, rubber, won("B")), "save r3 finished B", "rubbers", "tie", "save tie in_progress ")
+	check("tie gone", run(&recorder{}, rubber, won("A")), "save r3 finished A", "rubbers", "tie")
+
+	// Any failure stops the rest, so the transaction can be rolled back.
+	rubber.NextMatchID = "x"
+	for failAt := 1; failAt <= 7; failAt++ {
+		store := &recorder{failAt: failAt, tie: tie, rubbers: []event.Rubber{{ID: "r1", Outcome: won("A")}, {ID: "r2", Outcome: won("A")}, {ID: "r3"}}}
+		if err := event.RecordResult(context.Background(), store, rubber, won("A")); err == nil || store.calls != failAt {
+			t.Errorf("failure at call %d: err=%v after %d calls", failAt, err, store.calls)
+		}
+	}
+}
+
+func TestRubberType(t *testing.T) {
+	for format, doubles := range map[string]int{"": 1, "olympic": 1, "corbillon": 3} {
+		for order := 1; order <= event.RubbersPerTie; order++ {
+			want := "singles"
+			if order == doubles {
+				want = "doubles"
+			}
+			if got := event.RubberType(format, order); got != want {
+				t.Errorf("%q rubber %d: %s", format, order, got)
+			}
+		}
+	}
+}

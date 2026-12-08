@@ -24,13 +24,16 @@ var (
 )
 
 // EventCategories are the open-age categories a tournament can be given.
-var EventCategories = []struct{ Key, Type, Category, Name string }{
+// OfferedEvent is an event a tournament can add from the edit form.
+type OfferedEvent struct{ Key, Type, Category, Name string }
+
+var EventCategories = []OfferedEvent{
 	{"singlesMen", "singles", "men", "Men's Singles"},
 	{"singlesWomen", "singles", "women", "Women's Singles"},
 	{"singlesOpen", "singles", "open", "Open Singles"},
 	{"doublesMen", "doubles", "men", "Men's Doubles"},
 	{"doublesWomen", "doubles", "women", "Women's Doubles"},
-	{"doublesMixed", "doubles", "open", "Mixed Doubles"},
+	{"doublesMixed", "doubles", "mixed", "Mixed Doubles"},
 	{"teamsMen", "teams", "men", "Men's Teams"},
 	{"teamsWomen", "teams", "women", "Women's Teams"},
 	{"teamsMixed", "teams", "open", "Mixed Teams"},
@@ -45,6 +48,28 @@ func YouthAges(t *tournamentDomain.Tournament) map[string]bool {
 		}
 	}
 	return ages
+}
+
+// MissingCategories lists the adult events the tournament could still add.
+func MissingCategories(t *tournamentDomain.Tournament) []OfferedEvent {
+	existing := map[string]bool{}
+	for _, e := range t.Events {
+		if e.AgeCategory != "" && e.AgeCategory != "open" {
+			continue
+		}
+		existing[e.Type+":"+e.EventCategory] = true
+		// Mixed doubles used to be stored as "open".
+		if e.Type == "doubles" && e.EventCategory == "open" {
+			existing["doubles:mixed"] = true
+		}
+	}
+	var missing []OfferedEvent
+	for _, c := range EventCategories {
+		if !existing[c.Type+":"+c.Category] {
+			missing = append(missing, c)
+		}
+	}
+	return missing
 }
 
 type EventChange struct {

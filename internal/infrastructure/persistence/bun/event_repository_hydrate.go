@@ -162,7 +162,7 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 					break
 				}
 			}
-			isTeamType := tType == "doubles" || tType == "mixed_doubles" || tType == "teams"
+			isTeamType := event.PlaysAsTeams(tType)
 
 			if isTeamType && mm.TeamMatchID == nil {
 				if tid, ok := playerToTeam[mm.EventID][mm.TeamAPlayer1ID]; ok {
@@ -256,20 +256,8 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 			}
 
 			// Virtual set for parent team matches
-			if mm.MatchType == "teams" && mm.TeamMatchID == nil {
-				subWinsA, subWinsB := 0, 0
-				for _, other := range matchModels {
-					if other.TeamMatchID == nil || other.TeamMatchID.String() != mm.ID.String() {
-						continue
-					}
-					if other.Status == "finished" && other.WinnerTeam != nil {
-						if *other.WinnerTeam == "A" {
-							subWinsA++
-						} else if *other.WinnerTeam == "B" {
-							subWinsB++
-						}
-					}
-				}
+			if m.IsTeamTie() {
+				subWinsA, subWinsB := tieWins(matchModels, mm.ID.String())
 				m.Sets = []event.MatchSet{{Number: 1, ScoreA: subWinsA, ScoreB: subWinsB}}
 			}
 			matchesByTournament[mm.EventID] = append(matchesByTournament[mm.EventID], m)
@@ -362,7 +350,7 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 		}
 
 		var groups []event.Group
-		isTeamType := m.Type == "doubles" || m.Type == "mixed_doubles" || m.Type == "teams"
+		isTeamType := event.PlaysAsTeams(m.Type)
 		for _, gm := range groupsByTournament[m.ID] {
 			var groupPlayers []*player.Player
 			for _, gp := range gpByGroup[gm.ID] {
@@ -381,36 +369,8 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 					groupPlayers = append(groupPlayers, p)
 				} else if isTeamType {
 					if tm, ok := teamMapDomain[gp.PlayerID]; ok {
-						avgElo := int16(1000)
-						tps := tm.Players
-						if len(tps) > 0 {
-							sum := int32(0)
-							for _, tp := range tps {
-								tpUID := uuid.MustParse(tp.ID)
-								if m.Type == "doubles" || m.Type == "mixed_doubles" {
-									if snapMap, ok := snapshotDoublesElo[m.ID]; ok {
-										if e, ok := snapMap[tpUID]; ok {
-											sum += int32(e)
-										} else {
-											sum += int32(tp.DoublesElo)
-										}
-									} else {
-										sum += int32(tp.DoublesElo)
-									}
-								} else {
-									if snapMap, ok := snapshotSinglesElo[m.ID]; ok {
-										if e, ok := snapMap[tpUID]; ok {
-											sum += int32(e)
-										} else {
-											sum += int32(tp.SinglesElo)
-										}
-									} else {
-										sum += int32(tp.SinglesElo)
-									}
-								}
-							}
-							avgElo = int16(sum / int32(len(tps)))
-						}
+						// tm's players already carry their entry-time ratings.
+						avgElo := tm.AverageElo(m.Type)
 						groupPlayers = append(groupPlayers, &player.Player{
 							ID:         tm.ID,
 							FirstName:  tm.Name,

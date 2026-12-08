@@ -274,26 +274,8 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 		for i := range t.Matches {
 			if t.Matches[i].ID == matchID {
 				matched := &t.Matches[i]
-				if len(matched.TeamA) > 0 {
-					p := matched.TeamA[0]
-					if len(matched.TeamA) > 1 {
-						nameA = p.FirstName + " / " + matched.TeamA[1].FirstName
-					} else {
-						nameA = p.FirstName + " " + p.LastName
-					}
-				} else {
-					nameA = "TBD"
-				}
-				if len(matched.TeamB) > 0 {
-					p := matched.TeamB[0]
-					if len(matched.TeamB) > 1 {
-						nameB = p.FirstName + " / " + matched.TeamB[1].FirstName
-					} else {
-						nameB = p.FirstName + " " + p.LastName
-					}
-				} else {
-					nameB = "TBD"
-				}
+				nameA = noticeName(matched.TeamA)
+				nameB = noticeName(matched.TeamB)
 				break
 			}
 		}
@@ -317,23 +299,10 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 
 	if !wasFinished && updatedMatch != nil && updatedMatch.Status == "finished" {
 		if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
-			if updatedMatch.Stage == "group" {
-				allDone := true
-				hasGroup := false
-				for _, tm := range t.Matches {
-					if tm.Stage == "group" && tm.TeamMatchID == nil {
-						hasGroup = true
-						if tm.Status != "finished" {
-							allDone = false
-							break
-						}
-					}
-				}
-				if hasGroup && allDone {
-					h.broadcastToTournamentOrEvent(c, eventID, map[string]string{
-						"event": "group_stage_finished",
-					})
-				}
+			if updatedMatch.Stage == "group" && event.GroupStageFinished(t.Matches) {
+				h.broadcastToTournamentOrEvent(c, eventID, map[string]string{
+					"event": "group_stage_finished",
+				})
 			}
 		}
 	}

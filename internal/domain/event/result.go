@@ -1,0 +1,139 @@
+package event
+
+import "context"
+
+// What happens when a match is scored: who has won, who moves on in the
+// bracket, and what that does to the team tie the match belongs to. Storage is
+// reached through ResultStore, whose calls share one transaction.
+
+// Outcome is where a score leaves a match. Winner is "A" or "B" once decided.
+type Outcome struct {
+	Status string
+	Winner string
+}
+
+// Outcome of a match played to these sets under the stage's rule.
+func (r StageRule) Outcome(sets []MatchSet) Outcome {
+	needed, winsA, winsB := r.SetWins(sets)
+	switch {
+	case winsB >= needed:
+		return Outcome{Status: "finished", Winner: "B"}
+	case winsA >= needed:
+		return Outcome{Status: "finished", Winner: "A"}
+	}
+	return Outcome{Status: "in_progress"}
+}
+
+// MatchLinks is how a match connects to others.
+type MatchLinks struct {
+	ID           string
+	SideA, SideB string // who plays each side
+	TeamMatchID  string // the team tie this rubber belongs to, if any
+	NextMatchID  string // where the winner goes next, if anywhere
+	NextSlot     string // the side they take there: "A" or "B"
+}
+
+// Rubber is one match of a team tie.
+type Rubber struct {
+	ID string
+	Outcome
+}
+
+// ResultStore is what recording a result needs from storage.
+type ResultStore interface {
+	// SaveOutcome stores a match's status, and its winner when there is one.
+	SaveOutcome(ctx context.Context, matchID string, outcome Outcome) error
+	// SeatWinner puts a player into a side of a match that has not started.
+	SeatWinner(ctx context.Context, matchID, slot, playerID string) error
+	Rubbers(ctx context.Context, teamMatchID string) ([]Rubber, error)
+	// TeamMatch returns nil when the tie no longer exists.
+	TeamMatch(ctx context.Context, matchID string) (*MatchLinks, error)
+	// StandDownRubbers puts the other rubbers still in progress back to scheduled.
+	StandDownRubbers(ctx context.Context, teamMatchID, exceptID string) error
+}
+
+// RecordResult applies an outcome to a match and everything that follows.
+func RecordResult(ctx context.Context, store ResultStore, match MatchLinks, outcome Outcome) error {
+	if err := store.SaveOutcome(ctx, match.ID, outcome); err != nil {
+		return err
+	}
+	if err := advance(ctx, store, match, outcome); err != nil {
+		return err
+	}
+	if match.TeamMatchID == "" {
+		return nil
+	}
+
+	rubbers, err := store.Rubbers(ctx, match.TeamMatchID)
+	if err != nil {
+		return err
+	}
+	for i := range rubbers {
+		if rubbers[i].ID == match.ID {
+			rubbers[i].Outcome = outcome
+		}
+	}
+	tie, err := store.TeamMatch(ctx, match.TeamMatchID)
+	if err != nil || tie == nil {
+		return err
+	}
+	tieOutcome := Outcome{Status: "in_progress"}
+	if winner := TeamMatchWinner(RubberWins(rubbers)); winner != "" {
+		tieOutcome = Outcome{Status: "finished", Winner: winner}
+	}
+	if err := store.SaveOutcome(ctx, tie.ID, tieOutcome); err != nil {
+		return err
+	}
+	if tieOutcome.Status != "finished" {
+		return nil
+	}
+	// The tie is decided: unplayed rubbers must not look like they are running.
+	if err := store.StandDownRubbers(ctx, tie.ID, match.ID); err != nil {
+		return err
+	}
+	return advance(ctx, store, *tie, tieOutcome)
+}
+
+// advance moves a decided match's winner into their next match.
+func advance(ctx context.Context, store ResultStore, match MatchLinks, outcome Outcome) error {
+	if outcome.Status != "finished" || match.NextMatchID == "" {
+		return nil
+	}
+	winner := match.SideA
+	if outcome.Winner == "B" {
+		winner = match.SideB
+	}
+	return store.SeatWinner(ctx, match.NextMatchID, match.NextSlot, winner)
+}
+
+// RubberWins counts the finished rubbers each side of a tie has won.
+func RubberWins(rubbers []Rubber) (winsA, winsB int) {
+	for _, r := range rubbers {
+		if r.Status != "finished" {
+			continue
+		}
+		switch r.Winner {
+		case "A":
+			winsA++
+		case "B":
+			winsB++
+		}
+	}
+	return winsA, winsB
+}
+
+// RubbersPerTie is how many matches a team tie is made of.
+const RubbersPerTie = 5
+
+// RubberType says whether the rubber at this position (from 1) is singles or
+// doubles. The Olympic format opens with the doubles; the Corbillon format
+// plays it third. An empty format means Olympic.
+func RubberType(teamFormat string, order int) string {
+	if teamFormat == "" {
+		teamFormat = "olympic"
+	}
+	if (teamFormat == "olympic" && order == 1) || (teamFormat == "corbillon" && order == 3) {
+		return "doubles"
+	}
+	return "singles"
+}

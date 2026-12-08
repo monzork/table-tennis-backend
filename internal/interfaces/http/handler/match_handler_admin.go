@@ -117,26 +117,8 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 	_ = h.finishUC.Execute(matched, body.WinnerTeam)
 
 	var nameA, nameB string
-	if len(matched.TeamA) > 0 {
-		p := matched.TeamA[0]
-		if len(matched.TeamA) > 1 {
-			nameA = p.FirstName + " / " + matched.TeamA[1].FirstName
-		} else {
-			nameA = p.FirstName + " " + p.LastName
-		}
-	} else {
-		nameA = "TBD"
-	}
-	if len(matched.TeamB) > 0 {
-		p := matched.TeamB[0]
-		if len(matched.TeamB) > 1 {
-			nameB = p.FirstName + " / " + matched.TeamB[1].FirstName
-		} else {
-			nameB = p.FirstName + " " + p.LastName
-		}
-	} else {
-		nameB = "TBD"
-	}
+	nameA = noticeName(matched.TeamA)
+	nameB = noticeName(matched.TeamB)
 	winStr := nameA + " vs " + nameB
 	if body.WinnerTeam == "A" {
 		winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameA, nameB)
@@ -391,26 +373,8 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		for i := range t.Matches {
 			if t.Matches[i].ID == matchID {
 				matched := &t.Matches[i]
-				if len(matched.TeamA) > 0 {
-					p := matched.TeamA[0]
-					if len(matched.TeamA) > 1 {
-						nameA = p.FirstName + " / " + matched.TeamA[1].FirstName
-					} else {
-						nameA = p.FirstName + " " + p.LastName
-					}
-				} else {
-					nameA = "TBD"
-				}
-				if len(matched.TeamB) > 0 {
-					p := matched.TeamB[0]
-					if len(matched.TeamB) > 1 {
-						nameB = p.FirstName + " / " + matched.TeamB[1].FirstName
-					} else {
-						nameB = p.FirstName + " " + p.LastName
-					}
-				} else {
-					nameB = "TBD"
-				}
+				nameA = noticeName(matched.TeamA)
+				nameB = noticeName(matched.TeamB)
 				break
 			}
 		}
@@ -425,7 +389,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 	if scored != nil && scored.Status == "finished" {
 		broadcastData["matchStatus"] = "finished"
 		if prevStatus != "finished" {
-			broadcastData["message"] = fmt.Sprintf("Match finished: %s", matchName)
+			broadcastData["message"] = fmt.Sprintf(msg(c, "msg.finished_result"), matchName)
 		}
 	}
 
@@ -433,23 +397,10 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 
 	if scored != nil && scored.Status == "finished" && prevStatus != "finished" {
 		if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
-			if scored.Stage == "group" {
-				allDone := true
-				hasGroup := false
-				for _, tm := range t.Matches {
-					if tm.Stage == "group" && tm.TeamMatchID == nil {
-						hasGroup = true
-						if tm.Status != "finished" {
-							allDone = false
-							break
-						}
-					}
-				}
-				if hasGroup && allDone {
-					h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{
-						"event": "group_stage_finished",
-					})
-				}
+			if scored.Stage == "group" && event.GroupStageFinished(t.Matches) {
+				h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{
+					"event": "group_stage_finished",
+				})
 			}
 		}
 	}

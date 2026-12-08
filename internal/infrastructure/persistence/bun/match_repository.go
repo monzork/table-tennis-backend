@@ -2,9 +2,7 @@ package bun
 
 import (
 	"context"
-	cryptorand "crypto/rand"
 	"database/sql"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"slices"
@@ -88,11 +86,7 @@ func (r *MatchRepository) DB() *bun.DB { return r.db }
 func (r *MatchRepository) GenerateUniquePin(ctx context.Context) string {
 	failures := 0
 	for {
-		var b [4]byte
-		_, _ = cryptorand.Read(b[:])
-		// Generate a 4-digit PIN (1000–9999) using crypto/rand
-		pinVal := int(binary.BigEndian.Uint32(b[:]))%9000 + 1000
-		pinStr := fmt.Sprintf("%d", pinVal)
+		pinStr := pin.New()
 		count, err := countRows(ctx, ExtractDB(ctx, r.db).NewSelect().
 			Model((*MatchModel)(nil)).
 			Where("pin = ?", pinStr).
@@ -325,8 +319,7 @@ func (r *MatchRepository) ProposeScore(ctx context.Context, matchID string, sets
 		return err
 	}
 
-	needed, winsA, winsB := stageRule.SetWins(sets)
-	if winsA < needed && winsB < needed {
+	if stageRule.Outcome(sets).Winner == "" {
 		return fmt.Errorf("proposed sets do not resolve to a winner")
 	}
 
@@ -359,8 +352,8 @@ func (r *MatchRepository) ClearScoreProposal(ctx context.Context, matchID string
 	return err
 }
 
-// UpdateScore replaces all set scores, resolves winner, persists, updates players' Elo,
-// and advances the winner into the next match if configured.
+// UpdateScore replaces all set scores and records the result they give (see
+// event.RecordResult).
 func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []event.MatchSet, stageRule event.StageRule, isForfeit bool) error {
 	id, err := uuid.Parse(idStr)
 	if err != nil {
@@ -371,11 +364,6 @@ func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []
 	if err != nil {
 		return err
 	}
-
-	m.IsForfeit = isForfeit
-
-	// Resolve winner count
-	needed, winsA, winsB := stageRule.SetWins(sets)
 
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
 		// Replace sets. A forfeit's 11-0 sets only exist to pick a winner
@@ -403,129 +391,8 @@ func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []
 			}
 		}
 
-		// Determine if match is finished
-		if winsA >= needed || winsB >= needed {
-			winner := "A"
-			if winsB >= needed {
-				winner = "B"
-			}
-			m.WinnerTeam = &winner
-			m.Status = "finished"
-
-			// Advance winner to next match slot if configured
-			if m.NextMatchID != nil {
-				nextID, _ := uuid.Parse(*m.NextMatchID)
-				winnedPlayerID := m.TeamAPlayer1ID
-				if winner == "B" {
-					winnedPlayerID = m.TeamBPlayer1ID
-				}
-				if m.NextMatchSlot == "A" {
-					if _, err := tx.NewUpdate().TableExpr("matches").Set("team_a_player_1_id = ?, status = 'scheduled'", winnedPlayerID).Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-						return err
-					}
-				} else {
-					if _, err := tx.NewUpdate().TableExpr("matches").Set("team_b_player_1_id = ?, status = 'scheduled'", winnedPlayerID).Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-						return err
-					}
-				}
-			}
-		} else {
-			m.Status = "in_progress"
-		}
-
-		now := time.Now()
-		m.UpdatedAt = &now
-		_, err = tx.NewUpdate().Model(m).WherePK().Column("status", "winner_team", "is_forfeit", "updated_at").Exec(ctx)
-		if err != nil {
-			return err
-		}
-
-		// Update team match status if this was a sub-match
-		if m.TeamMatchID != nil {
-			var siblingMatches []MatchModel
-			if err := tx.NewSelect().Model(&siblingMatches).Where("team_match_id = ?", m.TeamMatchID).Scan(ctx); err != nil {
-				return err
-			}
-
-			subWinsA, subWinsB := 0, 0
-			for _, sm := range siblingMatches {
-				if sm.ID == m.ID {
-					// Always use in-memory state for current match (transaction may not reflect update yet)
-					if m.Status == "finished" && m.WinnerTeam != nil {
-						if *m.WinnerTeam == "A" {
-							subWinsA++
-						} else if *m.WinnerTeam == "B" {
-							subWinsB++
-						}
-					}
-					continue
-				}
-				if sm.Status == "finished" && sm.WinnerTeam != nil {
-					if *sm.WinnerTeam == "A" {
-						subWinsA++
-					} else if *sm.WinnerTeam == "B" {
-						subWinsB++
-					}
-				}
-			}
-			// If current match wasn't in sibling list at all, count it
-			if len(siblingMatches) == 0 || !containsMatch(siblingMatches, m.ID) {
-				if m.Status == "finished" && m.WinnerTeam != nil {
-					if *m.WinnerTeam == "A" {
-						subWinsA++
-					} else if *m.WinnerTeam == "B" {
-						subWinsB++
-					}
-				}
-			}
-
-			parentMatch := new(MatchModel)
-			if err := tx.NewSelect().Model(parentMatch).Where("id = ?", m.TeamMatchID).Scan(ctx); err == nil {
-				parentMatch.Status = "in_progress"
-				if w := event.TeamMatchWinner(subWinsA, subWinsB); w != "" {
-					parentMatch.WinnerTeam = &w
-					parentMatch.Status = "finished"
-				}
-				pNow := time.Now()
-				parentMatch.UpdatedAt = &pNow
-				if _, err := tx.NewUpdate().Model(parentMatch).WherePK().Column("status", "winner_team", "updated_at").Exec(ctx); err != nil {
-					return err
-				}
-
-				// When the team match is decided, reset remaining unplayed sub-matches to 'scheduled'
-				// so they don't appear as "in_progress" in the bracket
-				if parentMatch.Status == "finished" {
-					if _, err := tx.NewUpdate().TableExpr("matches").
-						Set("status = 'scheduled'").
-						Where("team_match_id = ? AND status = 'in_progress' AND id != ?", m.TeamMatchID, m.ID).
-						Exec(ctx); err != nil {
-						return err
-					}
-				}
-
-				// Advance winner of the team matchup
-				if parentMatch.Status == "finished" && parentMatch.NextMatchID != nil {
-					nextID, _ := uuid.Parse(*parentMatch.NextMatchID)
-					winnedTeamID := parentMatch.TeamAPlayer1ID
-					if *parentMatch.WinnerTeam == "B" {
-						winnedTeamID = parentMatch.TeamBPlayer1ID
-					}
-					if parentMatch.NextMatchSlot == "A" {
-						if _, err := tx.NewUpdate().TableExpr("matches").Set("team_a_player_1_id = ?, status = 'scheduled'", winnedTeamID).Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-							return err
-						}
-					} else {
-						if _, err := tx.NewUpdate().TableExpr("matches").Set("team_b_player_1_id = ?, status = 'scheduled'", winnedTeamID).Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-							return err
-						}
-					}
-				}
-			} else if !errors.Is(err, sql.ErrNoRows) {
-				return err
-			}
-		}
-
-		return nil
+		store := resultStore{tx: tx, matchID: m.ID.String(), forfeit: &isForfeit}
+		return event.RecordResult(ctx, store, matchLinks(m), stageRule.Outcome(sets))
 	})
 }
 
@@ -558,15 +425,6 @@ func (r *MatchRepository) DoubleForfeit(ctx context.Context, idStr string) error
 		_, err = tx.NewUpdate().Model(m).WherePK().Column("status", "winner_team", "updated_at").Exec(ctx)
 		return err
 	})
-}
-
-func containsMatch(matches []MatchModel, id uuid.UUID) bool {
-	for _, m := range matches {
-		if m.ID == id {
-			return true
-		}
-	}
-	return false
 }
 
 // CountUnfinishedMatches counts matches still needing a result. A
@@ -1084,114 +942,9 @@ func (r *MatchRepository) FinishMatch(ctx context.Context, cmd event.FinishMatch
 		return err
 	}
 
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }() // no-op once committed
-
-	now := time.Now()
-	mModel.Status = "finished"
-	mModel.WinnerTeam = &cmd.WinnerTeam
-	mModel.UpdatedAt = &now
-
-	if _, err = tx.NewUpdate().Model(mModel).WherePK().Column("status", "winner_team", "updated_at").Exec(ctx); err != nil {
-		return err
-	}
-
-	// Advance winner to next bracket slot
-	if mModel.NextMatchID != nil {
-		nextID, _ := uuid.Parse(*mModel.NextMatchID)
-		winnerPlayerID := mModel.TeamAPlayer1ID
-		if cmd.WinnerTeam == "B" {
-			winnerPlayerID = mModel.TeamBPlayer1ID
-		}
-		if mModel.NextMatchSlot == "A" {
-			if _, err := tx.NewUpdate().TableExpr("matches").
-				Set("team_a_player_1_id = ?, status = 'scheduled'", winnerPlayerID).
-				Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-				return err
-			}
-		} else {
-			if _, err := tx.NewUpdate().TableExpr("matches").
-				Set("team_b_player_1_id = ?, status = 'scheduled'", winnerPlayerID).
-				Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-				return err
-			}
-		}
-	}
-
-	// Aggregate team-match sub-wins
-	if mModel.TeamMatchID != nil {
-		var siblingMatches []MatchModel
-		if err := tx.NewSelect().Model(&siblingMatches).Where("team_match_id = ?", mModel.TeamMatchID).Scan(ctx); err != nil {
-			return err
-		}
-
-		subWinsA, subWinsB := 0, 0
-		for _, sm := range siblingMatches {
-			winner := cmd.WinnerTeam
-			if sm.ID != mModel.ID {
-				if sm.Status != "finished" || sm.WinnerTeam == nil {
-					continue
-				}
-				winner = *sm.WinnerTeam
-			}
-			if winner == "A" {
-				subWinsA++
-			} else {
-				subWinsB++
-			}
-		}
-
-		parentMatch := new(MatchModel)
-		if err := tx.NewSelect().Model(parentMatch).Where("id = ?", mModel.TeamMatchID).Scan(ctx); err == nil {
-			pNow := time.Now()
-			parentMatch.Status = "in_progress"
-			if w := event.TeamMatchWinner(subWinsA, subWinsB); w != "" {
-				parentMatch.WinnerTeam = &w
-				parentMatch.Status = "finished"
-			}
-			parentMatch.UpdatedAt = &pNow
-			if _, err := tx.NewUpdate().Model(parentMatch).WherePK().Column("status", "winner_team", "updated_at").Exec(ctx); err != nil {
-				return err
-			}
-
-			if parentMatch.Status == "finished" {
-				if _, err := tx.NewUpdate().TableExpr("matches").
-					Set("status = 'scheduled'").
-					Where("team_match_id = ? AND status = 'in_progress' AND id != ?", mModel.TeamMatchID, mModel.ID).
-					Exec(ctx); err != nil {
-					return err
-				}
-
-				if parentMatch.NextMatchID != nil {
-					nextID, _ := uuid.Parse(*parentMatch.NextMatchID)
-					winnerTeamID := parentMatch.TeamAPlayer1ID
-					if *parentMatch.WinnerTeam == "B" {
-						winnerTeamID = parentMatch.TeamBPlayer1ID
-					}
-					if parentMatch.NextMatchSlot == "A" {
-						if _, err := tx.NewUpdate().TableExpr("matches").
-							Set("team_a_player_1_id = ?, status = 'scheduled'", winnerTeamID).
-							Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-							return err
-						}
-					} else {
-						if _, err := tx.NewUpdate().TableExpr("matches").
-							Set("team_b_player_1_id = ?, status = 'scheduled'", winnerTeamID).
-							Where("id = ? AND status = 'scheduled'", nextID).Exec(ctx); err != nil {
-							return err
-						}
-					}
-				}
-			}
-		} else if !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-	}
-
-	return tx.Commit()
+	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		return event.RecordResult(ctx, resultStore{tx: tx}, matchLinks(mModel), event.Outcome{Status: "finished", Winner: cmd.WinnerTeam})
+	})
 }
 
 // UpdateEloDeltas persists the per-match Elo points gained/lost by each
@@ -1392,20 +1145,12 @@ func (r *MatchRepository) CreateSubMatches(ctx context.Context, cmd event.Create
 		return fmt.Errorf("both teams must have players to create sub-matches")
 	}
 
-	teamFormat := cmd.TeamFormat
-	if teamFormat == "" {
-		teamFormat = "olympic"
-	}
-
 	p1A, _ := uuid.Parse(cmd.TeamAPlayers[0])
 	p1B, _ := uuid.Parse(cmd.TeamBPlayers[0])
 
-	models := make([]MatchModel, 5)
-	for order := 1; order <= 5; order++ {
-		matchType := "singles"
-		if (teamFormat == "olympic" && order == 1) || (teamFormat == "corbillon" && order == 3) {
-			matchType = "doubles"
-		}
+	models := make([]MatchModel, event.RubbersPerTie)
+	for order := 1; order <= event.RubbersPerTie; order++ {
+		matchType := event.RubberType(cmd.TeamFormat, order)
 		pin := r.GenerateUniquePin(ctx)
 		models[order-1] = MatchModel{
 			ID:             uuid.New(),

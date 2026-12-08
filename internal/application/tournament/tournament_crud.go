@@ -118,6 +118,16 @@ type CustomEventConfig struct {
 	PlayerIDs      []string
 	// Range, when limited, turns PlayerIDs into a pool the event takes from.
 	Range eventDomain.EloRange
+	// SharedPool, when given, is that pool: a limited range takes from the
+	// tournament's players instead of those picked for this event.
+	SharedPool []string
+}
+
+func (c CustomEventConfig) withPool() CustomEventConfig {
+	if c.Range.Limited() && c.SharedPool != nil {
+		c.PlayerIDs = c.SharedPool
+	}
+	return c
 }
 
 type CreateEventUseCase struct {
@@ -172,6 +182,10 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 			}
 			divs = append(divs, all[i])
 		}
+	}
+
+	for i := range cmd.CustomEvents {
+		cmd.CustomEvents[i] = cmd.CustomEvents[i].withPool()
 	}
 
 	// Collect all unique player IDs across all categories and batch-load them
@@ -246,6 +260,9 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 			catArg = "women"
 		} else {
 			catArg = "open"
+			if tType == "doubles" {
+				catArg = "mixed"
+			}
 		}
 
 		for _, ageCategory := range normalizedAgeCategories(cfg) {

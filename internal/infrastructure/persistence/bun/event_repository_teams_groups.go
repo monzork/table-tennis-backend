@@ -136,18 +136,8 @@ func (r *EventRepository) AddPlayerToTeam(ctx context.Context, teamIDStr string,
 		}
 	}
 
-	if t.Type == "doubles" || t.Type == "mixed_doubles" {
-		if currentTeam != nil && len(currentTeam.Players) >= 2 {
-			return errs.Invalid("doubles teams can only have a maximum of two players")
-		}
-	}
-
-	if t.Type == "mixed_doubles" {
-		if currentTeam != nil && len(currentTeam.Players) == 1 {
-			if currentTeam.Players[0].Gender == pm.Gender {
-				return errs.Invalid("mixed doubles teams must consist of one male and one female player")
-			}
-		}
+	if err := event.CheckTeamEntry(t.Type, t.EventCategory, currentTeam, pm.Gender); err != nil {
+		return err
 	}
 
 	tpModel := &TeamPlayerModel{

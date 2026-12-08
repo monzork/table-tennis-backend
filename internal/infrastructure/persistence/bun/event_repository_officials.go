@@ -2,47 +2,28 @@ package bun
 
 import (
 	"context"
-	cryptorand "crypto/rand"
-	"encoding/binary"
 	"fmt"
+	"table-tennis-backend/internal/domain/pin"
 
 	"table-tennis-backend/internal/domain/event"
 
 	"github.com/google/uuid"
 )
 
-// generateUniqueTournamentPIN generates a 4-digit PIN (1000-9999) using crypto/rand,
-// not already in usedPINs, then adds it to the set to prevent future collisions.
-func generateUniqueTournamentPIN(usedPINs map[string]bool) string {
-	var b [4]byte
-	for {
-		_, _ = cryptorand.Read(b[:])
-		pinVal := int(binary.BigEndian.Uint32(b[:]))%9000 + 1000
-		pin := fmt.Sprintf("%04d", pinVal)
-		if !usedPINs[pin] {
-			usedPINs[pin] = true
-			return pin
-		}
-	}
-}
-
 // generateUniqueParticipantPIN draws PINs until one is free in the event. A
 // failed lookup is returned: retrying it forever would pin a CPU core.
 func (r *EventRepository) generateUniqueParticipantPIN(ctx context.Context, tournamentID uuid.UUID) (string, error) {
 	for {
-		var b [4]byte
-		_, _ = cryptorand.Read(b[:])
-		pinVal := int(binary.BigEndian.Uint32(b[:]))%9000 + 1000
-		pin := fmt.Sprintf("%04d", pinVal)
+		code := pin.New()
 		count, err := ExtractDB(ctx, r.db).NewSelect().
 			Model((*EventParticipantModel)(nil)).
-			Where("event_id = ? AND pin = ?", tournamentID, pin).
+			Where("event_id = ? AND pin = ?", tournamentID, code).
 			Count(ctx)
 		if err != nil {
 			return "", fmt.Errorf("check participant PIN: %w", err)
 		}
 		if count == 0 {
-			return pin, nil
+			return code, nil
 		}
 	}
 }

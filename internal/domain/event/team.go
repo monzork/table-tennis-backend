@@ -39,3 +39,19 @@ func (t *Team) AverageElo(tournamentType string) int16 {
 	}
 	return avgElo
 }
+
+// CheckTeamEntry says whether a player of this gender may join team in an event
+// of this type and category. A nil team has no members yet.
+func CheckTeamEntry(eventType, category string, team *Team, gender string) error {
+	if team == nil || (eventType != "doubles" && eventType != "mixed_doubles") {
+		return nil
+	}
+	if len(team.Players) >= 2 {
+		return errs.Invalid("doubles teams can only have a maximum of two players")
+	}
+	mixed := eventType == "mixed_doubles" || category == "mixed"
+	if mixed && len(team.Players) == 1 && team.Players[0].Gender == gender {
+		return errs.Invalid("mixed doubles teams must consist of one male and one female player")
+	}
+	return nil
+}

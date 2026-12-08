@@ -6,7 +6,6 @@ import (
 	"html"
 	"log/slog"
 	"regexp"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -259,12 +258,9 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 			return int16(v)
 		}
 		minElo, maxElo := parseElo("customEventMinElo_"), parseElo("customEventMaxElo_")
-		// With a range, the event draws from the tournament's shared pool.
-		if minElo > 0 || maxElo > 0 {
-			ids = nil
-			for _, rawId := range c.Request().PostArgs().PeekMulti("customEventPool[]") {
-				ids = append(ids, string(rawId))
-			}
+		pool := []string{}
+		for _, rawId := range c.Request().PostArgs().PeekMulti("customEventPool[]") {
+			pool = append(pool, string(rawId))
 		}
 		customSinglesEvents = append(customSinglesEvents, tournament.CustomEventConfig{
 			Range:          domainEvent.EloRange{Min: minElo, Max: maxElo, Gender: c.FormValue("customEventGender_" + suffix)},
@@ -272,6 +268,7 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 			Format:         format,
 			GroupPassCount: passCount,
 			PlayerIDs:      ids,
+			SharedPool:     pool,
 		})
 	}
 
@@ -364,11 +361,7 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 		youthCategories, enrollEvents, candidates = event.EnrollOptions(t, players)
 	}
 	if okT {
-		for _, age := range domainEvent.OrderedAgeCategories {
-			if slices.ContainsFunc(t.Events, func(e *domainEvent.Event) bool { return e.AgeCategory == age }) {
-				eventAges = append(eventAges, age)
-			}
-		}
+		eventAges = t.AgeCategories()
 	}
 
 	return c.Render("admin/tournament-detail", merge(tMap(lang), fiber.Map{
@@ -818,19 +811,11 @@ func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain
 			choices = append(choices, d)
 		}
 	}
-	existing := map[string]bool{}
-	for _, e := range t.Events {
-		if e.AgeCategory == "" || e.AgeCategory == "open" {
-			existing[e.Type+":"+e.EventCategory] = true
-		}
-	}
 	type category struct{ Key, Label string }
 	var missing []category
-	for _, c := range tournament.EventCategories {
-		if !existing[c.Type+":"+c.Category] {
-			kind := c.Key[len(c.Type):]
-			missing = append(missing, category{c.Key, i18n.T(lang, "admin.tournaments."+c.Type) + " " + i18n.T(lang, "admin.tournaments."+strings.ToLower(kind))})
-		}
+	for _, c := range tournament.MissingCategories(t) {
+		kind := c.Key[len(c.Type):]
+		missing = append(missing, category{c.Key, i18n.T(lang, "admin.tournaments."+c.Type) + " " + i18n.T(lang, "admin.tournaments."+strings.ToLower(kind))})
 	}
 	return merge(tMap(lang), fiber.Map{
 		"Tournament":    t,

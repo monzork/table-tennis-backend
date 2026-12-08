@@ -83,7 +83,7 @@ func (h *MatchHandler) ShowTableLiveScorePage(c *fiber.Ctx) error {
 
 func (h *MatchHandler) renderLiveScorePage(c *fiber.Ctx, m *event.Match) error {
 	// A team tie has no points of its own; the existing form picks the rubber.
-	if m.MatchType == "teams" && m.TeamMatchID == nil {
+	if m.IsTeamTie() {
 		return c.Redirect("/score/" + m.ID)
 	}
 	t, err := h.tournamentRepo.GetMeta(c.Context(), m.EventID)

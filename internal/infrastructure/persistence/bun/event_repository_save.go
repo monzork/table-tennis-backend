@@ -2,6 +2,7 @@ package bun
 
 import (
 	"context"
+	"table-tennis-backend/internal/domain/pin"
 
 	"table-tennis-backend/internal/domain/event"
 
@@ -89,7 +90,7 @@ func (r *EventRepository) saveTx(ctx context.Context, tx bun.IDB, t *event.Event
 			partModels[i] = EventParticipantModel{
 				EventID:          tID,
 				PlayerID:         pID,
-				Pin:              generateUniqueTournamentPIN(usedPINs),
+				Pin:              pin.UniqueInBatch(usedPINs),
 				EloBeforeSingles: &eloBeforeSingles,
 				EloBeforeDoubles: &eloBeforeDoubles,
 				DivisionFloor:    p.EntryDivisionFloor(t.AgeCategory),
@@ -290,9 +291,9 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 				if err != nil {
 					return err
 				}
-				pin := existingPINs[p.ID]
-				if pin == "" || pin == "0000" {
-					pin = generateUniqueTournamentPIN(usedPINs)
+				code := existingPINs[p.ID]
+				if code == "" || code == "0000" {
+					code = pin.UniqueInBatch(usedPINs)
 				}
 
 				// Preserve existing Elo Before/After if present in DB; fallback
@@ -319,7 +320,7 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 					DivisionFloor:     divisionFloor,
 					EventID:           tID,
 					PlayerID:          pID,
-					Pin:               pin,
+					Pin:               code,
 					EloBeforeSingles:  eloBeforeS,
 					EloBeforeDoubles:  eloBeforeD,
 					EloAfterSingles:   existingEloAfterSingles[p.ID],
