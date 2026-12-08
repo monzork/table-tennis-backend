@@ -280,3 +280,10 @@ CREATE TABLE IF NOT EXISTS id_access_log (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS id_access_log_player_idx ON id_access_log (player_id, created_at);
+
+-- Login sessions (created by the server at startup if missing)
+CREATE TABLE IF NOT EXISTS sessions (
+    key        VARCHAR PRIMARY KEY,
+    value      BYTEA NOT NULL,
+    expires_at BIGINT NOT NULL
+);

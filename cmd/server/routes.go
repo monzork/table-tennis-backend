@@ -2,6 +2,7 @@ package main
 
 import (
 	"table-tennis-backend/internal/interfaces/http/handler"
+	"table-tennis-backend/internal/interfaces/http/middleware"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -70,8 +71,10 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	app.Get("/public/matches/score/form", c.MatchHandler.ShowPublicScoreForm)
 	app.Post("/public/matches/score/form", c.MatchHandler.ShowPublicScoreForm)
 	app.Post("/public/matches/score/update", c.MatchHandler.UpdatePublicScore)
-	app.Post("/public/matches/start", c.MatchHandler.Start)
-	app.Post("/public/matches/:id/start", c.MatchHandler.Start)
+	// Players start matches from their own phones; the limit only stops abuse.
+	startLimit := middleware.RateLimit(30)
+	app.Post("/public/matches/start", startLimit, c.MatchHandler.Start)
+	app.Post("/public/matches/:id/start", startLimit, c.MatchHandler.Start)
 
 	// QR-code score entry — shareable per-match URL
 	app.Get("/score/:matchId", c.MatchHandler.ShowMatchScorePage)

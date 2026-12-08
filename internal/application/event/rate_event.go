@@ -3,15 +3,14 @@ package event
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"table-tennis-backend/internal/domain/division"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 )
 
 // rateEvent runs the rating domain service and stores the per-match deltas and
-// podium record. Both are best effort: a failure there doesn't undo the event.
-// The caller persists the returned rating changes.
+// podium record. The caller persists the returned rating changes, so a failure
+// here stops it before any rating is touched and the admin can simply retry.
 func rateEvent(
 	ctx context.Context,
 	tournamentRepo tournamentDomain.Repository,
@@ -27,10 +26,10 @@ func rateEvent(
 	result := tournamentDomain.RatePeriod(t, snapshots, divisions)
 
 	if err := matchRepo.UpdateEloDeltas(ctx, result.MatchDeltas); err != nil {
-		slog.Warn("failed to persist match Elo deltas", "eventID", t.ID, "error", err)
+		return nil, fmt.Errorf("save match Elo deltas: %w", err)
 	}
 	if err := tournamentRepo.SavePlacementResults(ctx, t.ID, result.Placements); err != nil {
-		slog.Warn("failed to persist placement results", "eventID", t.ID, "error", err)
+		return nil, fmt.Errorf("save placement results: %w", err)
 	}
 	return result.Changes, nil
 }

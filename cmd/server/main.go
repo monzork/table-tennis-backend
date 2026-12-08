@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -38,7 +39,16 @@ func main() {
 
 	bun.Connect()
 
+	// Sessions live in the database so a restart doesn't log everyone out.
+	var sessionStorage fiber.Storage // nil falls back to memory
+	if s, err := bun.NewSessionStorage(context.Background(), bun.DB); err != nil {
+		slog.Error("sessions will not survive a restart", "err", err)
+	} else {
+		sessionStorage = s
+	}
+
 	store := session.New(session.Config{
+		Storage:        sessionStorage,
 		Expiration:     24 * time.Hour,
 		KeyLookup:      "cookie:session_id",
 		CookieSecure:   os.Getenv("DATABASE_URL") != "", // secure in production (PostgreSQL = prod)
