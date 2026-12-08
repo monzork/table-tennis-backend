@@ -119,11 +119,8 @@ func (r *EventRepository) AddPlayerToTeam(ctx context.Context, teamIDStr string,
 		return err
 	}
 
-	if t.EventCategory == "women" && pm.Gender != "F" {
+	if !event.GenderAllowed(t.EventCategory, pm.Gender) {
 		return errs.Invalid("Only female athletes are allowed in women's events")
-	}
-	if t.EventCategory == "men" && pm.Gender != "M" {
-		return errs.Invalid("Only male athletes are allowed in men's events")
 	}
 
 	var currentTeam *event.Team

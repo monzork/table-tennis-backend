@@ -48,12 +48,12 @@ func TestNewTournament_CategoryValidation(t *testing.T) {
 	start := time.Now()
 	end := start.Add(24 * time.Hour)
 	participants := []*player.Player{
-		{ID: "p1", Gender: "F"}, // Female in a men's event
+		{ID: "p1", Gender: "F"}, // women may play in a men's event
 	}
 
 	_, err := event.NewEvent("t1", "Test Tourn", "singles", "elimination", "men", "", start, end, nil, 2, participants, false)
-	if err == nil {
-		t.Fatalf("expected error for gender mismatch, got nil")
+	if err != nil {
+		t.Fatalf("a woman should be allowed in a men's event: %v", err)
 	}
 }
 

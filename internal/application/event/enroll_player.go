@@ -31,6 +31,9 @@ func (uc *EnrollPlayerUseCase) Execute(ctx context.Context, eventID, playerID st
 	if err != nil {
 		return err
 	}
+	if !tournamentDomain.GenderAllowed(ev.EventCategory, p.Gender) {
+		return errs.Invalid("Only female athletes are allowed in women's events")
+	}
 	if !tournamentDomain.IsAgeEligible(p, ev.AgeCategory, ev.StartDate.Year()) {
 		return errs.Invalid("restricted: %s %s does not meet the %s age requirement", p.FirstName, p.LastName, ev.AgeCategory)
 	}

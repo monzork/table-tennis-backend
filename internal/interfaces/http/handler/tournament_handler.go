@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"table-tennis-backend/internal/domain/bracket"
 
 	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/division"
@@ -59,18 +60,28 @@ func (h *TournamentHandler) AutoEnroll(c *fiber.Ctx) error {
 	if len(ids) == 0 {
 		return c.Type("html").SendString(html.EscapeString(i18n.T(lang, "admin.auto_enroll.none")))
 	}
-	results, err := h.autoEnrollUC.Execute(c.Context(), c.Params("id"), ids)
+	var results []event.AutoEnrollResult
+	var err error
+	if eventID := c.FormValue("eventId"); eventID != "" {
+		results, err = h.autoEnrollUC.ExecuteInto(c.Context(), c.Params("id"), eventID, ids)
+	} else {
+		results, err = h.autoEnrollUC.Execute(c.Context(), c.Params("id"), ids)
+	}
 	if err != nil {
 		slog.Error("auto enroll failed", "tournamentID", c.Params("id"), "err", err)
 		return c.Type("html").SendString(html.EscapeString(i18n.T(lang, "admin.auto_enroll.failed")))
 	}
-	lines := make([]string, 0, len(results))
-	added := 0
+	// Sign-ups go in a toast; whatever needs attention stays on the page.
+	var added, problems []string
 	for _, r := range results {
 		var key string
 		switch {
 		case r.Err == nil:
-			key, added = "admin.auto_enroll.done", added+1
+			key = "admin.auto_enroll.done"
+		case errors.Is(r.Err, event.ErrWomenOnly):
+			key = "admin.auto_enroll.women_only"
+		case errors.Is(r.Err, event.ErrAgeNotEligible):
+			key = "admin.auto_enroll.too_old"
 		case errors.Is(r.Err, event.ErrSuspectBirthdate):
 			key = "admin.auto_enroll.bad_birthdate"
 		case errors.Is(r.Err, event.ErrNoMatchingEvent):
@@ -86,17 +97,26 @@ func (h *TournamentHandler) AutoEnroll(c *fiber.Ctx) error {
 			msg = r.Player.FirstName + " " + r.Player.LastName + ": " + msg
 		}
 		if r.Err == nil || errors.Is(r.Err, event.ErrAlreadyEnrolled) {
-			msg += " " + r.Event.Name
+			msg += " " + bracket.DisplayName(lang, r.Event.Name)
 		}
 		if r.NotDrawn {
 			msg += " " + i18n.T(lang, "admin.auto_enroll.not_drawn")
 		}
-		lines = append(lines, html.EscapeString(msg))
+		if r.Err == nil {
+			added = append(added, msg)
+		}
+		if r.Err != nil || r.NotDrawn {
+			problems = append(problems, html.EscapeString(msg))
+		}
 	}
-	if added > 0 {
-		c.Set("HX-Trigger", "youth-enrolled")
+	if len(added) > 0 {
+		text := strings.Join(added, "\n")
+		if len(added) > 5 { // a longer list would run off the screen
+			text = fmt.Sprintf("%d %s", len(added), i18n.T(lang, "admin.auto_enroll.count"))
+		}
+		c.Set("HX-Trigger", toastTrigger(text, "success", "youth-enrolled"))
 	}
-	return c.Type("html").SendString(strings.Join(lines, "<br>"))
+	return c.Type("html").SendString(strings.Join(problems, "<br>"))
 }
 
 func NewTournamentHandler(
@@ -335,12 +355,13 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 		return ErrorHandler(res.err)
 	}
 
-	var youth []event.YouthCandidate
+	var candidates []event.EnrollCandidate
+	var enrollEvents []*domainEvent.Event
 	var youthCategories, eventAges []string
 	t, okT := res.tournament.(*eventDomain.Tournament)
 	players, okP := res.players.([]*playerDomain.Player)
 	if okT && okP {
-		youthCategories, youth = event.YouthCandidates(t, players)
+		youthCategories, enrollEvents, candidates = event.EnrollOptions(t, players)
 	}
 	if okT {
 		for _, age := range domainEvent.OrderedAgeCategories {
@@ -351,7 +372,8 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 	}
 
 	return c.Render("admin/tournament-detail", merge(tMap(lang), fiber.Map{
-		"Youth":           youth,
+		"Candidates":      candidates,
+		"EnrollEvents":    enrollEvents,
 		"YouthCategories": youthCategories,
 		"EventAges":       eventAges,
 		"Tournament":      res.tournament,

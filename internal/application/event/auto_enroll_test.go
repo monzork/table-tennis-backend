@@ -69,7 +69,7 @@ func TestAutoEnrollUseCase(t *testing.T) {
 	}
 }
 
-func TestYouthCandidates(t *testing.T) {
+func TestEnrollOptions(t *testing.T) {
 	p := func(name, gender string, year int) *playerDomain.Player {
 		return &playerDomain.Player{FirstName: name, Gender: gender, Birthdate: time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)}
 	}
@@ -84,14 +84,72 @@ func TestYouthCandidates(t *testing.T) {
 	inEvent := p("InU17", "F", 2016)
 	inEvent.ID = "in"
 	parent.Events[0].Participants = []*playerDomain.Player{inEvent}
-	categories, got := YouthCandidates(parent, []*playerDomain.Player{
+	categories, events, all := EnrollOptions(parent, []*playerDomain.Player{
 		p("Zoe", "M", 2010), p("Adult", "M", 1990), p("Ana", "F", 2016), p("NoGirlsU17", "F", 2010), p("U13Done", "M", 2014), p("Newborn", "M", 2026), inEvent,
 	})
+	// Everyone is listed; only some can be placed without picking an event.
+	var got []EnrollCandidate
+	for _, c := range all {
+		if c.Auto {
+			got = append(got, c)
+		}
+	}
+	if len(events) != 4 || len(all) != 7 {
+		t.Errorf("events %d, players %d", len(events), len(all))
+	}
 	if len(categories) != 2 || categories[0] != "u11" || categories[1] != "u17" {
 		t.Errorf("categories: %v", categories)
 	}
 	if len(got) != 3 || got[0].FirstName != "Ana" || got[0].Category != "u11" || got[0].EnrolledIn != "" || got[1].EnrolledIn != "u17" || got[2].FirstName != "Zoe" {
 		t.Errorf("unexpected candidates: %+v", got)
+	}
+}
+
+func TestAutoEnrollIntoChosenEvent(t *testing.T) {
+	players := newMockPlayerRepo()
+	born := func(y int) time.Time { return time.Date(y, 1, 1, 0, 0, 0, 0, time.UTC) }
+	players.players["woman"] = &playerDomain.Player{ID: "woman", Gender: "F", Birthdate: born(2000)}
+	players.players["man"] = &playerDomain.Player{ID: "man", Gender: "M", Birthdate: born(1980)}
+	start := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	events := newMockRepo()
+	parent := &singleTournamentDomain.Tournament{ID: "t", StartDate: start}
+	for id, category := range map[string][2]string{"men": {"men", "open"}, "women": {"women", "open"}, "u13": {"men", "u13"}} {
+		e := &subEventDomain.Event{ID: id, Type: "singles", EventCategory: category[0], AgeCategory: category[1], StartDate: start}
+		events.events[id] = e
+		parent.Events = append(parent.Events, e)
+	}
+	parents := newMockSingleTournamentRepo()
+	parents.tournaments["t"] = parent
+	uc := NewAutoEnrollUseCase(parents, players, NewEnrollPlayerUseCase(events, players, nil))
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		event, player string
+		want          error
+	}{
+		{"men", "woman", nil},
+		{"men", "woman", ErrAlreadyEnrolled},
+		{"women", "woman", nil}, // she may play both
+		{"women", "man", ErrWomenOnly},
+		{"u13", "man", ErrAgeNotEligible},
+	} {
+		res, err := uc.ExecuteInto(ctx, "t", tc.event, []string{tc.player})
+		if err != nil || !errors.Is(res[0].Err, tc.want) {
+			t.Errorf("%s into %s: %v %v", tc.player, tc.event, res, err)
+		}
+	}
+	if res, err := uc.ExecuteInto(ctx, "t", "men", []string{"nobody"}); err != nil || res[0].Err == nil {
+		t.Error("expected unknown player error")
+	}
+	if _, err := uc.ExecuteInto(ctx, "t", "elsewhere", []string{"man"}); !errors.Is(err, ErrNoMatchingEvent) {
+		t.Errorf("event of another tournament: %v", err)
+	}
+	if err := NewEnrollPlayerUseCase(events, players, nil).Execute(ctx, "women", "man"); err == nil {
+		t.Error("enroll must keep men out of women's events")
+	}
+	parents.getByIDDeepErr = errors.New("db")
+	if _, err := uc.ExecuteInto(ctx, "t", "men", []string{"man"}); err == nil {
+		t.Error("expected tournament error")
 	}
 }
 

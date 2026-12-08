@@ -15,6 +15,12 @@ type Eligibility struct {
 	Doubles     bool   // places players by their doubles rating
 }
 
+// GenderAllowed reports whether a player may enter an event of the category.
+// Women may play in men's events; women's events take only women.
+func GenderAllowed(category, gender string) bool {
+	return category != "women" || gender == "F"
+}
+
 // Players returns those of the right gender and age. With divisions given, a
 // player must also fall in the Elo band of at least one of them.
 func (e Eligibility) Players(players []*player.Player, divisions []*division.Division) []*player.Player {

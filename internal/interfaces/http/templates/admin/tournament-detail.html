@@ -50,25 +50,35 @@
         </div>
     </header>
 
-    <!-- Youth auto-enrollment: the event is picked from the player's sex and age -->
-    {{if .YouthCategories}}
+    <!-- Sign-up box: add players to a chosen singles event or, where the
+         tournament has age brackets, let their sex and age pick it. -->
+    {{if .EnrollEvents}}
     <div class="glass p-6 rounded-2xl border border-white/10 space-y-3">
-        <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.auto_enroll.title"}}</p>
+        <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{if .YouthCategories}}{{t .T "admin.auto_enroll.title"}}{{else}}{{t .T "admin.auto_enroll.title_manual"}}{{end}}</p>
         <form id="youth-form" hx-post="/admin/tournaments/{{.Tournament.ID}}/auto-enroll" hx-target="#auto-enroll-result" hx-sync="this:drop" onchange="countYouth()" class="space-y-3">
+            <select id="youth-event" name="eventId" onchange="filterYouth()" {{if not .YouthCategories}}required{{end}} aria-label="{{t .T "admin.auto_enroll.event"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
+                <option value="">{{if .YouthCategories}}{{t .T "admin.auto_enroll.automatic"}}{{else}}{{t .T "admin.auto_enroll.event"}}{{end}}</option>
+                {{range .EnrollEvents}}<option value="{{.ID}}" data-category="{{.EventCategory}}">{{tn $.T .Name}}</option>{{end}}
+            </select>
             <div class="flex flex-col sm:flex-row gap-3">
                 <input type="search" id="youth-search" oninput="filterYouth()" onkeydown="if (event.key === 'Enter') event.preventDefault()" placeholder="{{t .T "admin.auto_enroll.search"}}" aria-label="{{t .T "admin.auto_enroll.search"}}" autocomplete="off" class="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
-                <select id="youth-age" onchange="filterYouth()" aria-label="{{t .T "admin.auto_enroll.all_ages"}}" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
+                <select id="youth-sex" onchange="filterYouth()" aria-label="{{t .T "admin.auto_enroll.all_sexes"}}" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
+                    <option value="">{{t .T "admin.auto_enroll.all_sexes"}}</option>
+                    <option value="M">{{t .T "admin.division_form.gender_men"}}</option>
+                    <option value="F">{{t .T "admin.division_form.gender_women"}}</option>
+                </select>
+                {{if .YouthCategories}}<select id="youth-age" onchange="filterYouth()" aria-label="{{t .T "admin.auto_enroll.all_ages"}}" class="bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white">
                     <option value="">{{t .T "admin.auto_enroll.all_ages"}}</option>
                     {{range .YouthCategories}}<option value="{{.}}" class="uppercase">{{t $.T (printf "rankings.age_%s" .)}}</option>{{end}}
-                </select>
+                </select>{{end}}
             </div>
             <label class="flex items-center gap-3 px-3 text-xs font-bold uppercase tracking-widest text-gray-400 cursor-pointer">
                 <input type="checkbox" id="youth-all" onchange="selectShownYouth(this.checked)" class="accent-white">
                 {{t .T "admin.auto_enroll.select_all"}}
             </label>
             <div id="youth-list" class="max-h-64 overflow-y-auto rounded-xl border border-white/10 divide-y divide-white/5">
-                {{range .Youth}}
-                <label data-age="{{.Category}}" data-search="{{.FirstNameWithSecond}} {{.LastNameWithSecond}}" class="flex items-center gap-3 px-3 py-2 text-sm text-white {{if .EnrolledIn}}opacity-60{{else}}cursor-pointer hover:bg-white/10{{end}}">
+                {{range .Candidates}}
+                <label data-gender="{{.Gender}}" data-auto="{{if .Auto}}1{{end}}" data-events="{{.EventIDs}}" data-youth="{{.EnrolledIn}}" {{if and $.YouthCategories (not .Auto)}}style="display:none"{{end}} data-age="{{.Category}}" data-search="{{.FirstNameWithSecond}} {{.LastNameWithSecond}}" class="flex items-center gap-3 px-3 py-2 text-sm text-white {{if .EnrolledIn}}opacity-60{{else}}cursor-pointer hover:bg-white/10{{end}}">
                     <input type="checkbox" name="playerId" value="{{.ID}}" {{if .EnrolledIn}}disabled{{end}} class="accent-white">
                     <span class="flex-1">{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</span>
                     {{if .EnrolledIn}}<span class="text-xs font-bold uppercase text-green-400">✓ {{t $.T "admin.auto_enroll.enrolled"}} {{.EnrolledIn}}</span>{{end}}
@@ -271,12 +281,23 @@ function filterYouth() {
   if (!list) return;
   const plain = s => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   const terms = plain(document.getElementById('youth-search').value).split(/\s+/).filter(Boolean);
-  const age = document.getElementById('youth-age').value;
+  const age = document.getElementById('youth-age')?.value;
+  const sex = document.getElementById('youth-sex').value;
+  const target = document.getElementById('youth-event');
+  const eventID = target.value;
+  const womenOnly = target.selectedOptions[0].dataset.category === 'women';
+  const automatic = !eventID && !target.required;
   for (const row of list.children) {
+    const box = row.querySelector('input');
+    // Who can be picked depends on where they are going.
+    const offered = (!automatic || row.dataset.auto === '1') && (!womenOnly || row.dataset.gender === 'F');
+    box.disabled = eventID ? row.dataset.events.split(' ').includes(eventID) : !!row.dataset.youth;
+    if (box.disabled || !offered) box.checked = false;
+    row.classList.toggle('opacity-60', box.disabled);
     const name = plain(row.dataset.search);
-    const match = (!age || row.dataset.age === age) && terms.every(t => name.includes(t));
+    const match = offered && (!age || row.dataset.age === age) && (!sex || row.dataset.gender === sex) && terms.every(t => name.includes(t));
     row.dataset.match = match ? '1' : '';
-    row.style.display = match || row.querySelector('input').checked ? '' : 'none';
+    row.style.display = match || box.checked ? '' : 'none';
   }
   countYouth();
 }

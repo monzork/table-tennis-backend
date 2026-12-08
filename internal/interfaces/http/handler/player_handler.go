@@ -493,9 +493,7 @@ func (h *PlayerHandler) SearchSelectionCards(c *fiber.Ctx) error {
 	query := c.FormValue("q")
 	gender := c.FormValue("gender") // optional: "M" or "F"
 	category := c.FormValue("eventCategory")
-	if category == "men" {
-		gender = "M"
-	} else if category == "women" {
+	if category == "women" {
 		gender = "F"
 	}
 	selectAll := c.FormValue("selectAll") == "true" // if true, mark all returned players as checked

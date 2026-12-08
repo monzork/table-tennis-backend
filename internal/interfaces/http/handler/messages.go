@@ -13,8 +13,13 @@ func msg(c *fiber.Ctx, key string) string {
 	return i18n.T(getLang(c), key)
 }
 
-// toastTrigger is an HX-Trigger value that shows a toast. Browsers read headers
-// as Latin-1, so accented text is sent as \u escapes.
-func toastTrigger(text, kind string) string {
-	return `{"show-toast": {"message": ` + strconv.QuoteToASCII(text) + `, "type": "` + kind + `"}}`
+// toastTrigger is an HX-Trigger value that shows a toast and fires any other
+// events named. Browsers read headers as Latin-1, so accented text is sent as
+// \u escapes.
+func toastTrigger(text, kind string, events ...string) string {
+	out := `{"show-toast": {"message": ` + strconv.QuoteToASCII(text) + `, "type": "` + kind + `"}`
+	for _, e := range events {
+		out += `, "` + e + `": true`
+	}
+	return out + `}`
 }

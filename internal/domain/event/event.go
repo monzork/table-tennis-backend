@@ -275,10 +275,7 @@ func NewEvent(id string, name string, tournamentType string, format string, cate
 
 	// Validation mapping mapping depending on event category
 	for _, p := range participants {
-		if category == "men" && p.Gender != "M" {
-			return nil, errs.Invalid("restricted: mens category cannot contain female players")
-		}
-		if category == "women" && p.Gender != "F" {
+		if !GenderAllowed(category, p.Gender) {
 			return nil, errs.Invalid("restricted: womens category cannot contain male players")
 		}
 	}

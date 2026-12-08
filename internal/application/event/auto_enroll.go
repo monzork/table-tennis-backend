@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	"table-tennis-backend/internal/domain/errs"
 
@@ -17,6 +18,8 @@ var (
 	ErrSuspectBirthdate = errors.New("player's birthdate looks wrong, fix it first")
 	ErrNoMatchingEvent  = errors.New("this tournament has no open singles event for the player's category and sex")
 	ErrAlreadyEnrolled  = errs.Invalid("player is already in that event")
+	ErrWomenOnly        = errs.Invalid("only women may enter a women's event")
+	ErrAgeNotEligible   = errs.Invalid("player is too old for that event")
 )
 
 // youngestPlausibleAge guards against placeholder birthdates (a "newborn"
@@ -32,13 +35,24 @@ func youthCategory(p *playerDomain.Player, season int) (string, error) {
 	return subEventDomain.OwnAgeCategory(p, season), nil
 }
 
-// YouthCandidate is a player who can be auto-enrolled, with their bracket.
-type YouthCandidate struct {
+// EnrollCandidate is a player offered in the tournament page's sign-up box.
+type EnrollCandidate struct {
 	*playerDomain.Player
-	Category string
+	Category string // own age category, "" if the birthdate looks wrong
+	// Auto means the player can be placed without picking an event.
+	Auto bool
 	// EnrolledIn is the age category of the youth event they are already in,
 	// "" if none.
 	EnrolledIn string
+	EventIDs   string // space-separated singles events they are in
+}
+
+func openSingles(e *subEventDomain.Event) bool {
+	return e.Type == "singles" && e.Status != "finished"
+}
+
+func isEntered(e *subEventDomain.Event, playerID string) bool {
+	return slices.ContainsFunc(e.Participants, func(p *playerDomain.Player) bool { return p.ID == playerID })
 }
 
 // youthEvent returns the tournament's unfinished singles event for p's sex in
@@ -60,43 +74,55 @@ func youthEvent(t *tournamentDomain.Tournament, p *playerDomain.Player, category
 // already in, or nil.
 func youthEnrollment(t *tournamentDomain.Tournament, playerID string) *subEventDomain.Event {
 	for _, e := range t.Events {
-		if e.AgeCategory != "" && e.AgeCategory != "open" &&
-			slices.ContainsFunc(e.Participants, func(p *playerDomain.Player) bool { return p.ID == playerID }) {
+		if e.AgeCategory != "" && e.AgeCategory != "open" && isEntered(e, playerID) {
 			return e
 		}
 	}
 	return nil
 }
 
-// YouthCandidates returns the youth brackets the tournament runs, youngest
-// first, and by name the players who are in one or can be added to one.
-func YouthCandidates(t *tournamentDomain.Tournament, players []*playerDomain.Player) ([]string, []YouthCandidate) {
+// EnrollOptions returns what the sign-up box offers: the youth brackets the
+// tournament runs, youngest first (these allow automatic placement), the open
+// singles events, and every player by name.
+func EnrollOptions(t *tournamentDomain.Tournament, players []*playerDomain.Player) ([]string, []*subEventDomain.Event, []EnrollCandidate) {
 	var categories []string
 	for _, c := range subEventDomain.OrderedAgeCategories {
-		if c != "open" && slices.ContainsFunc(t.Events, func(e *subEventDomain.Event) bool {
-			return e.Type == "singles" && e.AgeCategory == c && e.Status != "finished"
-		}) {
+		if c != "open" && slices.ContainsFunc(t.Events, func(e *subEventDomain.Event) bool { return openSingles(e) && e.AgeCategory == c }) {
 			categories = append(categories, c)
 		}
 	}
-	var out []YouthCandidate
-	for _, p := range players {
-		c, err := youthCategory(p, t.StartDate.Year())
-		if err != nil {
-			continue
-		}
-		var enrolledIn string
-		if e := youthEnrollment(t, p.ID); e != nil {
-			enrolledIn = e.AgeCategory
-		}
-		if enrolledIn != "" || youthEvent(t, p, c) != nil {
-			out = append(out, YouthCandidate{p, c, enrolledIn})
+	var events []*subEventDomain.Event
+	for _, e := range t.Events {
+		if openSingles(e) {
+			events = append(events, e)
 		}
 	}
-	slices.SortFunc(out, func(a, b YouthCandidate) int {
+	if len(events) == 0 {
+		return nil, nil, nil
+	}
+	out := make([]EnrollCandidate, 0, len(players))
+	for _, p := range players {
+		c := EnrollCandidate{Player: p}
+		if category, err := youthCategory(p, t.StartDate.Year()); err == nil {
+			c.Category = category
+			if e := youthEnrollment(t, p.ID); e != nil {
+				c.EnrolledIn = e.AgeCategory
+			}
+			c.Auto = c.EnrolledIn != "" || youthEvent(t, p, category) != nil
+		}
+		var ids []string
+		for _, e := range events {
+			if isEntered(e, p.ID) {
+				ids = append(ids, e.ID)
+			}
+		}
+		c.EventIDs = strings.Join(ids, " ")
+		out = append(out, c)
+	}
+	slices.SortFunc(out, func(a, b EnrollCandidate) int {
 		return cmp.Or(cmp.Compare(a.FirstName, b.FirstName), cmp.Compare(a.LastName, b.LastName))
 	})
-	return categories, out
+	return categories, events, out
 }
 
 // AutoEnrollUseCase enters a player into the tournament's youth singles event
@@ -146,8 +172,51 @@ func (uc *AutoEnrollUseCase) Execute(ctx context.Context, tournamentID string, p
 	for _, id := range playerIDs {
 		results = append(results, uc.enrollOne(ctx, t, id))
 	}
+	return uc.redraw(ctx, results), nil
+}
+
+// ExecuteInto enters the players into the event the admin picked, which must be
+// an unfinished singles event of the tournament.
+func (uc *AutoEnrollUseCase) ExecuteInto(ctx context.Context, tournamentID, eventID string, playerIDs []string) ([]AutoEnrollResult, error) {
+	t, err := uc.tournaments.GetByIDDeep(ctx, tournamentID)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(t.Events, func(e *subEventDomain.Event) bool { return e.ID == eventID && openSingles(e) })
+	if i < 0 {
+		return nil, ErrNoMatchingEvent
+	}
+	results := make([]AutoEnrollResult, 0, len(playerIDs))
+	for _, id := range playerIDs {
+		results = append(results, uc.enrollInto(ctx, t.Events[i], id))
+	}
+	return uc.redraw(ctx, results), nil
+}
+
+func (uc *AutoEnrollUseCase) enrollInto(ctx context.Context, e *subEventDomain.Event, playerID string) AutoEnrollResult {
+	p, err := uc.players.GetById(ctx, playerID)
+	if err != nil {
+		return AutoEnrollResult{Err: err}
+	}
+	r := AutoEnrollResult{Player: p, Event: e}
+	switch {
+	case isEntered(e, p.ID):
+		r.Err = ErrAlreadyEnrolled
+	case !subEventDomain.GenderAllowed(e.EventCategory, p.Gender):
+		r.Err = ErrWomenOnly
+	case !subEventDomain.IsAgeEligible(p, e.AgeCategory, e.StartDate.Year()):
+		r.Err = ErrAgeNotEligible
+	default:
+		if r.Err = uc.enroll.Execute(ctx, e.ID, p.ID); r.Err == nil {
+			e.Participants = append(e.Participants, p)
+		}
+	}
+	return r
+}
+
+func (uc *AutoEnrollUseCase) redraw(ctx context.Context, results []AutoEnrollResult) []AutoEnrollResult {
 	if uc.draw == nil {
-		return results, nil
+		return results
 	}
 	drawn := map[string]error{}
 	for i, r := range results {
@@ -159,7 +228,7 @@ func (uc *AutoEnrollUseCase) Execute(ctx context.Context, tournamentID string, p
 		}
 		results[i].NotDrawn = drawn[r.Event.ID] != nil
 	}
-	return results, nil
+	return results
 }
 
 func (uc *AutoEnrollUseCase) enrollOne(ctx context.Context, t *tournamentDomain.Tournament, playerID string) AutoEnrollResult {

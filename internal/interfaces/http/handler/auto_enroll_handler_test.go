@@ -56,6 +56,7 @@ func TestTournamentAutoEnroll(t *testing.T) {
 		t.Fatal("login failed", err)
 	}
 	cookie := loginResp.Cookies()[0]
+	var trigger string // HX-Trigger of the last response
 	do := func(method, url, form string) string {
 		req := httptest.NewRequest(method, url, strings.NewReader(form))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -65,14 +66,17 @@ func TestTournamentAutoEnroll(t *testing.T) {
 			t.Fatal(err)
 		}
 		body, _ := io.ReadAll(resp.Body)
+		trigger = resp.Header.Get("HX-Trigger")
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("%s %s: %d %s", method, url, resp.StatusCode, body)
 		}
 		return string(body)
 	}
 	url := "/admin/tournaments/" + parent.ID + "/auto-enroll"
-	if got := do("POST", url, "playerId="+girl.ID); !strings.Contains(got, "Ana Test") || !strings.Contains(got, "Girls U13") {
-		t.Errorf("enroll: %s", got)
+	// A sign-up is a success toast, leaving nothing to read on the page.
+	got := do("POST", url, "playerId="+girl.ID)
+	if got != "" || !strings.Contains(trigger, "Ana Test") || !strings.Contains(trigger, "Girls U13") || !strings.Contains(trigger, `"type": "success"`) || !strings.Contains(trigger, "youth-enrolled") {
+		t.Errorf("enroll: %q %s", got, trigger)
 	}
 	// Several at once: each gets its own line.
 	if got := do("POST", url, "playerId="+girl.ID+"&playerId="+adult.ID+"&playerId="+uuid.NewString()); strings.Count(got, "<br>") != 2 {
@@ -81,12 +85,78 @@ func TestTournamentAutoEnroll(t *testing.T) {
 	do("POST", url, "")
 	do("POST", "/admin/tournaments/"+uuid.NewString()+"/auto-enroll", "playerId="+girl.ID)
 	page := do("GET", "/admin/tournaments/"+parent.ID, "")
-	if !strings.Contains(page, "auto-enroll-result") || !strings.Contains(page, `name="playerId" value="`+girl.ID+`" disabled`) || !strings.Contains(page, `id="tournament-events"`) || strings.Contains(page, `name="playerId" value="`+adult.ID) {
+	if !strings.Contains(page, "auto-enroll-result") || !strings.Contains(page, `name="playerId" value="`+girl.ID+`" disabled`) || !strings.Contains(page, `id="tournament-events"`) || !strings.Contains(page, `data-gender="M" data-auto=""`) {
 		t.Error("auto-enroll form not rendered")
 	}
 	// Without this the boosted "manage bracket" links never leave the page.
 	if !strings.Contains(page, `hx-disinherit="hx-select hx-select-oob hx-target hx-swap"`) {
 		t.Error("event links inherit the refresh settings")
+	}
+}
+
+// Without age brackets the admin picks the category, and a woman may be put in
+// a men's event.
+func TestTournamentAddToChosenCategory(t *testing.T) {
+	app, db, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	players := bunRepo.NewPlayerRepository(db)
+	born := time.Date(2000, 5, 1, 0, 0, 0, 0, time.UTC)
+	woman := &playerDomain.Player{ID: uuid.NewString(), FirstName: "Ana", LastName: "Test", Gender: "F", Birthdate: born}
+	man := &playerDomain.Player{ID: uuid.NewString(), FirstName: "Luis", LastName: "Test", Gender: "M", Birthdate: born}
+	for _, p := range []*playerDomain.Player{woman, man} {
+		if err := players.Save(ctx, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	parent, err := tournament.NewTournament(uuid.NewString(), "Grand Prix", []string{"none"}, true, start, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, category := range []string{"men", "women"} {
+		child, err := event.NewEvent(uuid.NewString(), "Grand Prix - "+category, "singles", "groups_elimination", category, "open", start, start, nil, 2, nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		child.TournamentID = &parent.ID
+		parent.Events = append(parent.Events, child)
+	}
+	if err := bunRepo.NewTournamentRepository(db, bunRepo.NewEventRepository(db)).Save(ctx, parent); err != nil {
+		t.Fatal(err)
+	}
+	login := httptest.NewRequest("POST", "/admin/login", strings.NewReader("username=admin&password=password"))
+	login.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	loginResp, err := app.Test(login, -1)
+	if err != nil || len(loginResp.Cookies()) == 0 {
+		t.Fatal("login failed", err)
+	}
+	do := func(method, url, form string) (string, string) {
+		req := httptest.NewRequest(method, url, strings.NewReader(form))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(loginResp.Cookies()[0])
+		resp, err := app.Test(req, -1)
+		if err != nil || resp.StatusCode != http.StatusOK {
+			t.Fatal(method, url, err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		return string(body), resp.Header.Get("HX-Trigger")
+	}
+	men, women := parent.Events[0].ID, parent.Events[1].ID
+	url := "/admin/tournaments/" + parent.ID + "/auto-enroll"
+	if body, trigger := do("POST", url, "eventId="+men+"&playerId="+woman.ID); body != "" || !strings.Contains(trigger, "Ana Test") {
+		t.Errorf("woman into men's: %q %s", body, trigger)
+	}
+	if body, trigger := do("POST", url, "eventId="+women+"&playerId="+man.ID); body == "" || trigger != "" {
+		t.Errorf("man into women's: %q %s", body, trigger)
+	}
+	page, _ := do("GET", "/admin/tournaments/"+parent.ID, "")
+	for _, want := range []string{`id="youth-event"`, `value="` + women + `" data-category="women"`, `data-events="` + men + `"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("sign-up box: missing %s", want)
+		}
 	}
 }
 
