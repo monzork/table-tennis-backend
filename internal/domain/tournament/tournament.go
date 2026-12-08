@@ -43,6 +43,23 @@ type Tournament struct {
 	Events                  []*event.Event
 }
 
+// PlayerCount is the number of distinct players registered across the events:
+// someone entered in several categories counts once.
+func (t *Tournament) PlayerCount() int {
+	seen := map[string]bool{}
+	for _, e := range t.Events {
+		for _, p := range e.Participants {
+			seen[p.ID] = true
+		}
+		for _, team := range e.Teams {
+			for _, p := range team.Players {
+				seen[p.ID] = true
+			}
+		}
+	}
+	return len(seen)
+}
+
 func NewTournament(id string, name string, divisionIDs []string, skipElo bool, start, end time.Time) (*Tournament, error) {
 	if name == "" {
 		return nil, ErrInvalidTournamentName
