@@ -185,6 +185,11 @@ func (uc *UpdateTournamentUseCase) Execute(ctx context.Context, cmd UpdateEventC
 	// Preserve existing teams and conditionally preserve/regenerate groups
 	if existing, err := uc.repo.GetByID(ctx, cmd.ID); err == nil {
 		t.Teams = existing.Teams
+		// The edit request names the parent tournament; one that doesn't must
+		// not detach the event from it.
+		if t.TournamentID == nil {
+			t.TournamentID = existing.TournamentID
+		}
 		t.SkipDivisionSplit = existing.SkipDivisionSplit
 		t.UseGenderDivisions = existing.UseGenderDivisions
 		t.ManualSeedingLocked = existing.ManualSeedingLocked

@@ -52,6 +52,7 @@ var esTranslations = map[string]string{
 
 	" - Table %d": " - Mesa %d",
 	"W/O":         "NSP",
+	"TBD":         "Por definir",
 
 	"REPORT SUMMARY":     "RESUMEN DEL REPORTE",
 	"Date Generated: ":   "Fecha de Generación: ",

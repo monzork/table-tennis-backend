@@ -192,6 +192,20 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 		}
 	})
 
+	t.Run("keeps the parent tournament when the command names none", func(t *testing.T) {
+		uc, repo, _ := newUC()
+		parent := "parent-1"
+		existing := &tournamentDomain.Event{ID: "t1", TournamentID: &parent}
+		repo.events["t1"] = existing
+		got, err := uc.Execute(context.Background(), baseCmd())
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if got.TournamentID == nil || *got.TournamentID != parent {
+			t.Fatalf("parent link lost: %v", got.TournamentID)
+		}
+	})
+
 	t.Run("fallback path for non-existent event still succeeds", func(t *testing.T) {
 		uc, repo, _ := newUC()
 		cmd := baseCmd()

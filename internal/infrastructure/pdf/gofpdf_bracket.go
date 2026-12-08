@@ -21,6 +21,18 @@ type pdfMatchSlot struct {
 	BracketPos int
 }
 
+// bracketSlotText labels one side of a bracket box. No slot is a bye; a slot
+// with no player yet is waiting on an earlier match.
+func bracketSlotText(sp *pdfMatchSlot, lang string, name func(*player.Player) string) string {
+	switch {
+	case sp == nil:
+		return "BYE"
+	case sp.Player == nil:
+		return L(lang, "TBD")
+	}
+	return name(sp.Player)
+}
+
 type pdfBracketMatchView struct {
 	Player1 *pdfMatchSlot
 	Player2 *pdfMatchSlot

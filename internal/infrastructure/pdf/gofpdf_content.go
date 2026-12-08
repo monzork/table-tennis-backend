@@ -909,10 +909,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 			pdf.SetTextColor(0, 0, 0)
 
 			getBracketPlayerText := func(sp *pdfMatchSlot) string {
-				if sp == nil || sp.Player == nil {
-					return "BYE"
-				}
-				return strings.ToUpper(formatPlayerName(sp.Player))
+				return strings.ToUpper(bracketSlotText(sp, lang, formatPlayerName))
 			}
 
 			for r, round := range rounds {
