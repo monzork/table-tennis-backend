@@ -1,0 +1,283 @@
+package handler
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
+)
+
+func (h *MatchHandler) ShowPublicScoreForm(c *fiber.Ctx) error {
+	return h.renderScoreFormInternal(c, "public/match-score-form")
+}
+
+// UpdatePublicScore accepts set scores via public form, validates PIN, and persists them, notifying admin if finished by referee.
+func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
+	refereeIDStr := c.FormValue("refereeId")
+	isRefereeSubmission := refereeIDStr != ""
+
+	if c.FormValue("action") == "update_squads" {
+		matchID := c.Params("id")
+		if matchID == "" {
+			matchID = c.FormValue("matchId")
+		}
+		if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
+			return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found</div>")
+		}
+		parentUUID, _ := uuid.Parse(matchID)
+		parent, err := h.matchRepo.GetModelByID(c.Context(), parentUUID)
+		if err != nil {
+			return inlineError(c, "Match not found: ", err)
+		}
+
+		// Validate PIN against event participants and officials if provided (optional)
+		submittedPin := c.FormValue("pin")
+		var updaterPlayerID string
+		if submittedPin != "" {
+			updaterPlayerID, _ = h.tournamentRepo.GetParticipantOrOfficialByPIN(c.Context(), parent.EventID.String(), submittedPin)
+		}
+
+		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID.String())
+		if err != nil {
+			return inlineError(c, "Event not found: ", err)
+		}
+
+		teamFormat := t.TeamFormat
+		if teamFormat == "" {
+			teamFormat = "olympic"
+		}
+
+		squadA, okA := squadFromForm(c, "a", teamFormat)
+		squadB, okB := squadFromForm(c, "b", teamFormat)
+		if !okA || !okB {
+			return c.SendString("<div class='text-red-400 font-mono text-sm'>All required players must be selected for each team</div>")
+		}
+
+		err = h.teamMatchUC.UpdateTeamSquads(c.Context(), matchID, squadA, squadB, teamFormat, parent.Stage)
+		if err != nil {
+			return inlineError(c, "Failed to update sub-match: ", err)
+		}
+
+		// Line-up changed who plays whom: refresh boards
+		h.broadcastToTournamentOrEvent(c, c.FormValue("tournamentId"), map[string]string{
+			"tournament":   "score_updated",
+			"tournamentId": c.FormValue("tournamentId"),
+			"matchId":      matchID,
+		})
+
+		// Update table number if provided in squad update form
+		tableNumberStr := c.FormValue("tableNumber")
+		if tableNumberStr != "" {
+			if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
+				parent.TableNumber = &tNum
+			}
+		} else {
+			parent.TableNumber = nil
+		}
+		refereeStr := (*string)(nil)
+		if refereeIDStr != "" {
+			refereeStr = &refereeIDStr
+		} else if updaterPlayerID != "" {
+			refereeStr = &updaterPlayerID
+		} else if parent.RefereeID != nil {
+			s := parent.RefereeID.String()
+			refereeStr = &s
+		}
+		_ = h.matchRepo.UpdateMetadata(c.Context(), parent.ID.String(), refereeStr, parent.TableNumber)
+
+		// Re-render the team matchup form in-place for public
+		return h.renderTeamMatchFormInternal(c, matchID, c.FormValue("tournamentId"), parent.Stage, "public/team-match-score-form")
+	}
+
+	matchID := c.Params("id")
+	var body struct {
+		EventID string   `json:"tournamentId" form:"tournamentId"`
+		MatchID string   `json:"matchId" form:"matchId"`
+		Stage   string   `json:"stage" form:"stage"`
+		P1Id    string   `json:"p1Id" form:"p1Id"`
+		P2Id    string   `json:"p2Id" form:"p2Id"`
+		Scores  []string `json:"scores" form:"scores[]"`
+	}
+	if err := c.BodyParser(&body); err != nil {
+		return c.SendString("<div class='text-red-400 font-mono text-sm'>Bad Request</div>")
+	}
+
+	if matchID == "" {
+		matchID = body.MatchID
+	}
+
+	// If still no matchID, look for existing match first, then create on the fly
+	if (matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined") && body.P1Id != "" && body.P2Id != "" {
+		if existing, err := h.matchRepo.GetMatchByParticipants(c.Context(), body.EventID, body.P1Id, body.P2Id, body.Stage); err == nil && existing != nil {
+			matchID = existing.ID
+		}
+
+		if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
+			matchType := "singles"
+			if t, err := h.tournamentRepo.GetMeta(c.Context(), body.EventID); err == nil {
+				matchType = t.MatchType()
+			}
+
+			m, err := h.createUC.Execute(c.Context(), body.EventID, matchType, []string{body.P1Id}, []string{body.P2Id}, body.Stage)
+			if err == nil {
+				matchID = m.ID
+			} else {
+				return inlineError(c, "Failed to create match: ", err)
+			}
+		}
+	}
+
+	if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
+		return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found</div>")
+	}
+
+	// Fetch match from DB
+	mUUID, err := uuid.Parse(matchID)
+	if err != nil {
+		return c.SendString("<div class='text-red-400 font-mono text-sm'>Invalid match ID</div>")
+	}
+	m, err := h.matchRepo.GetModelByID(c.Context(), mUUID)
+	if err != nil {
+		return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found</div>")
+	}
+
+	// Update table number if provided. The public singles score form has no
+	// tableNumber field at all (unlike the admin form / team squad form), so
+	// an empty value here just means "not submitted" — leave m.TableNumber
+	// as loaded from the DB rather than clearing an existing assignment,
+	// otherwise every public score update (e.g. via the table-QR flow) would
+	// silently un-assign the match from its table.
+	tableNumberStr := c.FormValue("tableNumber")
+	if tableNumberStr != "" {
+		if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
+			if h.updateScoreUC.TableTaken(c.Context(), m.EventID.String(), matchID, tNum) {
+				return c.SendString("<div class='text-red-400 font-mono text-sm'>Table is currently occupied by another match!</div>")
+			}
+			m.TableNumber = &tNum
+		}
+	}
+
+	// Update and persist referee (leaving it unchanged if not provided) and table number
+	refereeStr := (*string)(nil)
+	if refereeIDStr != "" {
+		refereeStr = &refereeIDStr
+	} else if m.RefereeID != nil {
+		s := m.RefereeID.String()
+		refereeStr = &s
+	}
+	_ = h.matchRepo.UpdateMetadata(c.Context(), matchID, refereeStr, m.TableNumber)
+
+	// Support split A/B scores from form
+	if len(body.Scores) == 0 {
+		as := c.Request().PostArgs().PeekMulti("scores[]_a")
+		bs := c.Request().PostArgs().PeekMulti("scores[]_b")
+		for i := 0; i < len(as) && i < len(bs); i++ {
+			aStr := string(as[i])
+			bStr := string(bs[i])
+			if aStr != "" && bStr != "" {
+				body.Scores = append(body.Scores, aStr+"-"+bStr)
+			}
+		}
+	}
+	if body.Stage == "" {
+		body.Stage = "group"
+	}
+
+	isForfeit := c.FormValue("forfeit") == "true"
+	if err := h.updateScoreUC.Execute(c.Context(), matchID, body.Scores, body.EventID, body.Stage, isForfeit); err != nil {
+		return inlineError(c, "", err)
+	}
+
+	// Fetch updated status to check if finished
+	updatedMatch, err := h.matchRepo.GetModelByID(c.Context(), m.ID)
+	if err == nil && m.Status != "finished" && updatedMatch.Status == "finished" {
+		// If it's a referee submission, notify admin
+		if isRefereeSubmission && m.RefereeID != nil {
+			refPlayer, _ := h.playerRepo.GetById(c.Context(), m.RefereeID.String())
+			refName := "Referee"
+			if refPlayer != nil {
+				refName = refPlayer.FullName()
+			}
+
+			// Get player/team names for the message
+			var pAName, pBName string
+			if pA, err := h.playerRepo.GetById(c.Context(), m.TeamAPlayer1ID.String()); err == nil {
+				pAName = pA.FullName()
+			}
+			if pB, err := h.playerRepo.GetById(c.Context(), m.TeamBPlayer1ID.String()); err == nil {
+				pBName = pB.FullName()
+			}
+
+			tableInfo := ""
+			if m.TableNumber != nil {
+				tableInfo = fmt.Sprintf(" on Table %d", *m.TableNumber)
+			}
+
+			winStr := pAName + " vs " + pBName
+			if updatedMatch.WinnerTeam != nil {
+				if *updatedMatch.WinnerTeam == "A" {
+					winStr = pAName + " defeated " + pBName
+				} else if *updatedMatch.WinnerTeam == "B" {
+					winStr = pBName + " defeated " + pAName
+				}
+			}
+
+			h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{
+				"tournament": "referee_notification",
+				"message":    fmt.Sprintf("%s marked match finished%s: %s", refName, tableInfo, winStr),
+			})
+		}
+	}
+
+	h.publishScoreUpdate(c, body.EventID, matchID, m.Status == "finished", updatedMatch)
+
+	if c.Get("HX-Request") != "" {
+		if updatedMatch != nil && updatedMatch.Status == "finished" {
+			// Immediately replace the URL in the browser to prevent users from refreshing and getting the next match on the same table.
+			c.Set("HX-Replace-Url", "/events/"+updatedMatch.EventID.String())
+
+			if updatedMatch.TeamMatchID != nil {
+				return c.SendString(`
+				<div id="public-score-form" hx-swap-oob="outerHTML" class="text-center py-8 animate-fade-in">
+					<div class="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(34,197,94,0.2)]">
+						<svg class="w-10 h-10 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+						</svg>
+					</div>
+					<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">Set Finished!</h3>
+					<p class="text-gray-400 text-sm font-mono mb-8">The set results have been successfully recorded.</p>
+					<button type="button" onclick="document.getElementById('public-score-modal')?.classList.add('hidden')" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
+						Return to Bracket
+					</button>
+				</div>`)
+			}
+
+			// Return a beautiful success component to replace the form out-of-band
+			return c.SendString(`
+			<div id="public-score-form" hx-swap-oob="outerHTML" class="text-center py-8 animate-fade-in">
+				<div class="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(34,197,94,0.2)]">
+					<svg class="w-10 h-10 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+					</svg>
+				</div>
+				<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">Match Finished!</h3>
+				<p class="text-gray-400 text-sm font-mono mb-8">The match results have been successfully recorded and the bracket has been updated.</p>
+				<button type="button" onclick="window.close(); window.location.replace('/events/` + updatedMatch.EventID.String() + `')" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
+					Close / Return to Bracket
+				</button>
+				<script>
+					setTimeout(() => {
+						window.close();
+						setTimeout(() => window.location.replace('/events/` + updatedMatch.EventID.String() + `'), 100);
+					}, 3000);
+				</script>
+			</div>`)
+		} else {
+			// Match still in progress, just show an inline success message in the #public-score-result div
+			c.Set("HX-Trigger", `{"show-toast": {"message": "Score saved successfully", "type": "success"}}`)
+			return c.SendString(`<div class='text-green-400 font-mono text-sm'>Score saved! You can continue updating sets.</div>`)
+		}
+	}
+	return c.SendStatus(fiber.StatusOK)
+}
