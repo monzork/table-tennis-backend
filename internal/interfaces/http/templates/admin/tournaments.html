@@ -564,7 +564,7 @@
                 <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.link_existing_label"}}</label>
                 <select name="existingTournamentIds[]" multiple class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-sm text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-32 custom-scrollbar">
                     {{range $.Standalone}}
-                    <option value="{{.ID}}" class="py-2 px-3 hover:bg-white/10 rounded-sm cursor-pointer mb-1">{{.Name}} ({{.Format}})</option>
+                    <option value="{{.ID}}" class="py-2 px-3 hover:bg-white/10 rounded-sm cursor-pointer mb-1">{{tn $.T .Name}} ({{tn $.T .Format}})</option>
                     {{else}}
                     <option disabled class="text-gray-500 italic">{{t $.T "admin.tournaments.no_standalone"}}</option>
                     {{end}}

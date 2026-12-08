@@ -3,19 +3,19 @@
   {{/* Header */}}
   <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 py-4">
     <div>
-      <a href="/tournaments" class="text-xs text-gray-500 uppercase tracking-widest hover:text-white transition-colors flex items-center gap-1 mb-2">
+      <a href="/tournaments{{if .Event.TournamentID}}/{{.Event.TournamentID}}{{end}}" class="text-xs text-gray-500 uppercase tracking-widest hover:text-white transition-colors flex items-center gap-1 mb-2">
         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-        {{t .T "pub_detail.all_events"}}
+        {{if .Event.TournamentID}}{{t .T "common.back_to_tournament"}}{{else}}{{t .T "pub_detail.all_events"}}{{end}}
       </a>
-      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tighter uppercase">{{.Event.Name}}<span class="text-white">.</span></h1>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tighter uppercase">{{tn $.T .Event.Name}}<span class="text-white">.</span></h1>
       <div class="flex gap-3 mt-2 flex-wrap">
         <span id="public-ws-status" data-live="{{t .T "board.live"}}" data-reconnecting="{{t .T "board.reconnecting"}}" class="px-3 py-1 bg-yellow-500/10 border border-yellow-500/20 rounded-full text-[11px] uppercase tracking-widest text-yellow-400 font-bold">
           ⏳ {{t .T "pub_detail.connecting"}}
         </span>
-        <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[11px] uppercase tracking-widest text-gray-400">{{.Event.Type}}</span>
-        <span class="px-3 py-1 bg-white/10 border border-white/20 rounded-full text-[11px] uppercase tracking-widest text-white">{{.Event.Format}}</span>
+        <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[11px] uppercase tracking-widest text-gray-400">{{tn $.T .Event.Type}}</span>
+        <span class="px-3 py-1 bg-white/10 border border-white/20 rounded-full text-[11px] uppercase tracking-widest text-white">{{tn $.T .Event.Format}}</span>
         <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[11px] uppercase tracking-widest text-gray-400">
-          {{.Event.StartDate.Format "Jan 02"}} – {{.Event.EndDate.Format "Jan 02, 2006"}}
+          {{tn $.T (.Event.StartDate.Format "Jan 02")}} – {{tn $.T (.Event.EndDate.Format "Jan 02, 2006")}}
         </span>
         <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[11px] uppercase tracking-widest text-gray-400">
           {{len .Event.Participants}} {{t .T "pub_detail.players_count"}}
@@ -49,7 +49,7 @@
       {{range .Event.Participants}}
       <div class="shrink-0 snap-start flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2 cursor-default">
         <div class="w-6 h-6 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-[9px] font-extrabold text-white">
-          {{if gt (len .FirstName) 0}}{{slice .FirstName 0 1}}{{else}}?{{end}}
+          {{if gt (len .FirstName) 0}}{{printf "%.1s" .FirstName}}{{else}}?{{end}}
         </div>
         <span class="text-sm sm:text-base font-semibold whitespace-nowrap">{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</span>
         <span class="text-[10px] text-gray-500 font-mono">{{.SinglesElo}}</span>
@@ -87,7 +87,7 @@
             <td class="px-4 py-3">
               <div class="flex items-center gap-2.5">
                 <div class="w-7 h-7 shrink-0 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-[10px] font-extrabold text-white">
-                  {{if gt (len .Player.FirstName) 0}}{{slice .Player.FirstName 0 1}}{{else}}?{{end}}
+                  {{if gt (len .Player.FirstName) 0}}{{printf "%.1s" .Player.FirstName}}{{else}}?{{end}}
                 </div>
                 <span class="font-semibold text-white text-sm">{{.Player.FirstNameWithSecond}} {{.Player.LastNameWithSecond}}</span>
               </div>
@@ -101,7 +101,7 @@
             </td>
             <td class="px-4 py-3 hidden md:table-cell">
               {{if .GroupName}}
-              <span class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-sm">{{.GroupName}}</span>
+              <span class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-sm">{{tn $.T .GroupName}}</span>
               {{else}}
               <span class="text-gray-700 text-[10px]">—</span>
               {{end}}

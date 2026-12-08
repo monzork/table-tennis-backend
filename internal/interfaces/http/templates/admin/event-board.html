@@ -10,10 +10,10 @@
         </svg>
         {{t .T "board.back"}}
       </a>
-      <h1 class="text-3xl font-extrabold tracking-tighter uppercase">{{.Event.Name}} <span class="text-gray-600">{{t .T "board.board"}}</span></h1>
+      <h1 class="text-3xl font-extrabold tracking-tighter uppercase">{{tn $.T .Event.Name}} <span class="text-gray-600">{{t .T "board.board"}}</span></h1>
       <div class="flex gap-3 mt-2 flex-wrap items-center">
         <span
-          class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[11px] uppercase tracking-widest text-gray-400">{{.Event.Type}}</span>
+          class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[11px] uppercase tracking-widest text-gray-400">{{tn $.T .Event.Type}}</span>
         {{if .Event.NumTables}}
         <span
           class="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[11px] uppercase tracking-widest text-gray-400">{{.Event.NumTables}}

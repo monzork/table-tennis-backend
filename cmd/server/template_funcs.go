@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"table-tennis-backend/internal/domain/bracket"
 
 	"html/template"
 	"table-tennis-backend/internal/interfaces/http/handler"
@@ -99,6 +100,10 @@ func SetupTemplateEngine() *html.Engine {
 		return handler.NicaraguaDepartments
 	})
 	// t(tmap, key) — shorthand for {{index .T "key"}} usable as {{t .T "key"}}
+	// tn shows a generated name (round, group, category) in the page's language.
+	engine.AddFunc("tn", func(tmap map[string]string, name string) string {
+		return bracket.DisplayName(tmap["lang.code"], name)
+	})
 	engine.AddFunc("t", func(tmap map[string]string, key string) string {
 		if tmap != nil {
 			if v, ok := tmap[key]; ok {

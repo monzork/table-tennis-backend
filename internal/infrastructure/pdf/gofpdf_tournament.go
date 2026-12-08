@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
+	"table-tennis-backend/internal/domain/bracket"
 	"time"
 
 	"table-tennis-backend/internal/domain/division"
@@ -28,7 +29,7 @@ func (g *GoFpdfGenerator) GenerateEventReport(e *tournament.Tournament, divs []*
 		pdf.SetY(17)
 		pdf.SetX(48)
 
-		text := tr(L(lang, "TABLE TENNIS EVENT - ") + strings.ToUpper(e.Name))
+		text := tr(L(lang, "TABLE TENNIS EVENT - ") + strings.ToUpper(bracket.DisplayName(lang, e.Name)))
 		w, _ := pdf.GetPageSize()
 		maxWidth := w - 48 - 15
 

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"table-tennis-backend/internal/domain/bracket"
 
 	"table-tennis-backend/internal/infrastructure/excel"
 
@@ -288,6 +289,10 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	})
 	engine.AddFunc("nicaraguaDepartments", func() []string {
 		return handler.NicaraguaDepartments
+	})
+	// tn shows a generated name (round, group, category) in the page's language.
+	engine.AddFunc("tn", func(tmap map[string]string, name string) string {
+		return bracket.DisplayName(tmap["lang.code"], name)
 	})
 	engine.AddFunc("t", func(tmap map[string]string, key string) string {
 		if tmap != nil {

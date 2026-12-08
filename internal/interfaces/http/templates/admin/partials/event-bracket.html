@@ -28,7 +28,7 @@
       <div class="flex justify-between items-center w-full sm:w-auto">
         <div class="shrink-0 w-14 h-14 rounded-2xl border flex items-center justify-center font-black text-xl relative" 
              style="box-shadow: 0 8px 20px {{.Color}}20; background: linear-gradient(135deg, {{.Color}}20, {{.Color}}05); border-color:{{.Color}}30; color: {{.Color}};">
-          {{if gt (len .Name) 0}}{{slice .Name 0 1}}{{else}}?{{end}}
+          {{if gt (len .Name) 0}}{{printf "%.1s" .Name}}{{else}}?{{end}}
           <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white flex items-center justify-center border-2 border-black">
              <div class="w-1.5 h-1.5 rounded-full" style="background-color: {{.Color}}"></div>
           </div>
@@ -41,7 +41,7 @@
       </div>
       <div class="flex-1 w-full">
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-           <h3 class="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-white">{{.Name}} {{t $.T "bracket.division"}}</h3>
+           <h3 class="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-white">{{tn $.T .Name}} {{t $.T "bracket.division"}}</h3>
            <span class="whitespace-nowrap text-[10px] font-black bg-white/10 text-gray-400 px-3 py-1 rounded-full border border-white/10 tracking-widest uppercase opacity-70">{{t $.T "bracket.ranking_area"}}</span>
         </div>
         <div class="flex items-center gap-4 mt-2 sm:mt-3">
@@ -75,7 +75,7 @@
     {{if eq .Format "round_robin"}}
       <!-- Round Robin -->
       <div class="flex flex-col gap-6">
-        <h4 class="proj-section-title text-[10px] font-black uppercase text-gray-500 tracking-[0.3em] mb-2 text-center border-b border-white/5 pb-2">{{.Name}} {{t $.T "bracket.standings"}}{{if .RoundRobinFinished}} <span class="text-green-400 ml-2" title="{{t $.T "bracket.all_finished_title"}}">✅</span>{{end}}</h4>
+        <h4 class="proj-section-title text-[10px] font-black uppercase text-gray-500 tracking-[0.3em] mb-2 text-center border-b border-white/5 pb-2">{{tn $.T .Name}} {{t $.T "bracket.standings"}}{{if .RoundRobinFinished}} <span class="text-green-400 ml-2" title="{{t $.T "bracket.all_finished_title"}}">✅</span>{{end}}</h4>
         
         <!-- Standings Table -->
         <div class="w-full glass rounded-3xl overflow-hidden border border-white/5 mb-8 border-white/10 shadow-2xl">
@@ -127,7 +127,7 @@
     {{else if eq .Format "groups_elimination"}}
       <div class="flex flex-col gap-12 mt-4">
         <h3 class="text-sm font-black uppercase text-gray-400 tracking-[0.2em] text-center border-b border-white/5 pb-4 mb-4 flex justify-between items-center px-4">
-          <span>{{if .Name}}{{.Name}} - {{t $.T "bracket.group_phase"}}{{else}}{{t $.T "bracket.group_phase"}}{{end}}</span>
+          <span>{{if .Name}}{{tn $.T .Name}} - {{t $.T "bracket.group_phase"}}{{else}}{{t $.T "bracket.group_phase"}}{{end}}</span>
           {{if and (not $.IsPublic) (not $.Event.ManualSeedingLocked)}}
           <button hx-post="/admin/events/{{$.Event.ID}}/groups"
                   hx-vals='{"divisionName": "{{.Name}}"}'
@@ -183,7 +183,7 @@
               {{end}}>
               <div class="flex justify-between items-center border-b border-white/10 pb-4">
                 <div class="flex flex-col">
-                  <h4 class="text-xs font-black uppercase text-white tracking-widest">{{.Name}} {{if .Finished}}<span class="text-green-400 ml-1" title="{{t $.T "bracket.all_finished_title"}}">✅</span>{{end}}</h4>
+                  <h4 class="text-xs font-black uppercase text-white tracking-widest">{{tn $.T .Name}} {{if .Finished}}<span class="text-green-400 ml-1" title="{{t $.T "bracket.all_finished_title"}}">✅</span>{{end}}</h4>
                 </div>
                 <div class="flex items-center gap-4">
                   <span class="text-[10px] text-gray-500 uppercase tracking-widest">{{len .Players}} {{t $.T "bracket.players"}}</span>
@@ -291,7 +291,7 @@
             <!-- KNOCKOUT SEEDS TABLE FOR DRAG AND DROP -->
             <div class="mb-12 max-w-2xl mx-auto">
               <div class="flex items-center justify-between mb-4">
-                <h4 class="text-sm font-bold uppercase tracking-widest text-white/80">{{t $.T "bracket.knockout_seeds_title"}}{{if .Name}} - {{.Name}}{{end}}</h4>
+                <h4 class="text-sm font-bold uppercase tracking-widest text-white/80">{{t $.T "bracket.knockout_seeds_title"}}{{if .Name}} - {{tn $.T .Name}}{{end}}</h4>
                 <p class="text-[10px] text-gray-400 uppercase tracking-widest">{{len .Advancing}} {{t $.T "bracket.players_advancing"}}</p>
               </div>
               <div class="glass border border-white/5 rounded-2xl overflow-hidden shadow-2xl relative">
@@ -352,13 +352,13 @@
                       <td class="px-2 py-3 sm:p-4 text-center text-[11px] uppercase tracking-widest whitespace-nowrap">
                         {{$placement := index $placements $p.ID}}
                         {{if eq $placement "Champion"}}
-                          <span class="text-yellow-400 font-bold">🏆 {{$placement}}</span>
+                          <span class="text-yellow-400 font-bold">🏆 {{tn $.T $placement}}</span>
                         {{else if eq $placement "Finalist"}}
-                          <span class="text-gray-300 font-bold">{{$placement}}</span>
+                          <span class="text-gray-300 font-bold">{{tn $.T $placement}}</span>
                         {{else if eq $placement "3rd Place"}}
-                          <span class="text-orange-400 font-bold">🥉 {{$placement}}</span>
+                          <span class="text-orange-400 font-bold">🥉 {{tn $.T $placement}}</span>
                         {{else if $placement}}
-                          <span class="text-gray-500">{{$placement}}</span>
+                          <span class="text-gray-500">{{tn $.T $placement}}</span>
                         {{end}}
                       </td>
                     </tr>
@@ -377,7 +377,7 @@
             <div class="knockout-bracket hidden sm:flex gap-8 px-2 py-4 overflow-x-auto justify-center-safe items-center">
               {{range $ri, $round := .RoundsLeft}}
               <div class="flex flex-col gap-0 bracket-round">
-                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>
+                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{tn $.T .Name}}</div>
                  <div class="flex flex-col justify-around flex-1" style="gap: {{if eq $ri 0}}8px{{else}}0px{{end}}">
                    {{range $mi, $matchView := .Matches}}
                    <div class="bracket-match flex flex-col w-52 mr-8" style="margin-top: {{if eq $mi 0}}0{{else}}40px{{end}}">
@@ -470,7 +470,7 @@
               {{end}}
                             {{range $ri, $round := .RoundsCenter}}
               <div class="flex flex-col gap-0 bracket-round">
-                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>
+                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{tn $.T .Name}}</div>
                  <div class="flex flex-col justify-around flex-1" style="gap: {{if eq $ri 0}}8px{{else}}0px{{end}}">
                    {{range $mi, $matchView := .Matches}}
                    <div class="bracket-match flex flex-col w-52 mx-4" style="margin-top: {{if eq $mi 0}}0{{else}}40px{{end}}">
@@ -563,7 +563,7 @@
               {{end}}
                             {{range $ri, $round := .RoundsRight}}
               <div class="flex flex-col gap-0 bracket-round">
-                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>
+                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{tn $.T .Name}}</div>
                  <div class="flex flex-col justify-around flex-1" style="gap: {{if eq $ri 0}}8px{{else}}0px{{end}}">
                    {{range $mi, $matchView := .Matches}}
                    <div class="bracket-match flex flex-col w-52 ml-8" style="margin-top: {{if eq $mi 0}}0{{else}}40px{{end}}">
@@ -744,7 +744,7 @@
 
       {{range .KnockoutBrackets}}
       <div class="mb-4 text-center">
-         <h3 class="text-lg font-black text-white uppercase tracking-widest">{{.Name}}</h3>
+         <h3 class="text-lg font-black text-white uppercase tracking-widest">{{tn $.T .Name}}</h3>
       </div>
       <div class="block sm:hidden mb-8 text-center glass rounded-2xl p-6 border border-white/5">
          <div class="text-[10px] font-bold uppercase tracking-widest text-blue-400 mb-2">{{t $.T "bracket.mobile_title"}}</div>
@@ -753,7 +753,7 @@
       <div class="knockout-bracket hidden sm:flex gap-8 px-2 py-4 overflow-x-auto justify-center-safe items-center">
         {{range $ri, $round := .RoundsLeft}}
               <div class="flex flex-col gap-0 bracket-round">
-                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>
+                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{tn $.T .Name}}</div>
                  <div class="flex flex-col justify-around flex-1" style="gap: {{if eq $ri 0}}8px{{else}}0px{{end}}">
                    {{range $mi, $matchView := .Matches}}
                    <div class="bracket-match flex flex-col w-52 mr-8" style="margin-top: {{if eq $mi 0}}0{{else}}40px{{end}}">
@@ -846,7 +846,7 @@
               {{end}}
                             {{range $ri, $round := .RoundsCenter}}
               <div class="flex flex-col gap-0 bracket-round">
-                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>
+                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{tn $.T .Name}}</div>
                  <div class="flex flex-col justify-around flex-1" style="gap: {{if eq $ri 0}}8px{{else}}0px{{end}}">
                    {{range $mi, $matchView := .Matches}}
                    <div class="bracket-match flex flex-col w-52 mx-4" style="margin-top: {{if eq $mi 0}}0{{else}}40px{{end}}">
@@ -939,7 +939,7 @@
               {{end}}
                             {{range $ri, $round := .RoundsRight}}
               <div class="flex flex-col gap-0 bracket-round">
-                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>
+                 <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{tn $.T .Name}}</div>
                  <div class="flex flex-col justify-around flex-1" style="gap: {{if eq $ri 0}}8px{{else}}0px{{end}}">
                    {{range $mi, $matchView := .Matches}}
                    <div class="bracket-match flex flex-col w-52 ml-8" style="margin-top: {{if eq $mi 0}}0{{else}}40px{{end}}">

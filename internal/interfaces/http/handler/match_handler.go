@@ -302,13 +302,13 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 		winStr := matchName
 		if updatedMatch.WinnerTeam != nil {
 			if *updatedMatch.WinnerTeam == "A" {
-				winStr = nameA + " defeated " + nameB
+				winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameA, nameB)
 			} else if *updatedMatch.WinnerTeam == "B" {
-				winStr = nameB + " defeated " + nameA
+				winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameB, nameA)
 			}
 		}
 		if !wasFinished {
-			broadcastData["message"] = fmt.Sprintf("Match finished: %s", winStr)
+			broadcastData["message"] = fmt.Sprintf(msg(c, "msg.finished_result"), winStr)
 		}
 	}
 
@@ -338,10 +338,11 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 	}
 
 	if !wasFinished && updatedMatch != nil && updatedMatch.Status == "finished" && h.broadcastPushUC != nil {
-		winStr := broadcastData["message"] // "Match finished: nameA defeated nameB"
+		winStr := broadcastData["message"]    // "Match finished: nameA defeated nameB"
+		title := msg(c, "msg.match_finished") // read before the goroutine: c is reused
 		go func() {
 			_ = h.broadcastPushUC.Execute(notification.PushMessage{
-				Title: "Match Finished!",
+				Title: title,
 				Body:  winStr,
 				URL:   "/events/" + eventID + "/tv",
 			})

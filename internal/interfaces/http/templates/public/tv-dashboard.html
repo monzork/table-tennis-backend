@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{t .T "tv.dashboard_title_event"}} - {{.Event.Name}}</title>
+    <title>{{t .T "tv.dashboard_title_event"}} - {{tn $.T .Event.Name}}</title>
     <meta name="description" content="Live Scoreboard for: {{.Event.Name}}">
     <meta property="og:title" content="{{.Event.Name}} — Open TDM Nicaragua Live Board">
     <meta property="og:description" content="Follow the live matches, scores, and up-next schedules in real-time.">
@@ -49,12 +49,12 @@
         <div id="tv-content" class="flex flex-col h-full gap-6">
             <header class="flex flex-col sm:flex-row items-center justify-between gap-4 glass rounded-3xl p-6 shadow-2xl">
                 <div>
-                    <h1 class="text-5xl font-extrabold uppercase tracking-tighter">{{.Event.Name}}<span class="text-blue-500">.</span></h1>
+                    <h1 class="text-5xl font-extrabold uppercase tracking-tighter">{{tn $.T .Event.Name}}<span class="text-blue-500">.</span></h1>
                     <p class="text-gray-400 mt-2 font-mono uppercase tracking-widest text-sm">{{t .T "tv.dashboard_title_event"}}</p>
                 </div>
                 <div class="flex items-center gap-4">
                     <span class="px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-full text-sm font-bold uppercase tracking-wider animate-pulse">
-                        🔴 LIVE
+                        🔴 {{if eq .Lang "es"}}EN VIVO{{else}}LIVE{{end}}
                     </span>
                     <div class="text-right">
                         <p class="text-2xl font-black">{{len .Event.Participants}}</p>
@@ -184,7 +184,7 @@
                                     <div class="bg-yellow-500/10 border border-yellow-500/30 rounded-2xl p-4 sm:p-5 flex flex-col gap-3 sm:gap-3 shadow-[0_0_15px_rgba(234,179,8,0.2)]">
                                         <div class="flex justify-between items-center border-b border-yellow-500/20 pb-2">
                                             <div class="flex items-center gap-2 truncate pr-2">
-                                                <span class="text-[10px] font-bold uppercase tracking-widest text-yellow-400/80">{{if .DivisionName}}{{.DivisionName}}{{else}}{{.GroupName}}{{end}} • {{.Stage}}{{if gt .RoundNumber 0}} • {{t $.T "pub_detail.match_number"}}{{.RoundNumber}}{{end}}</span>
+                                                <span class="text-[10px] font-bold uppercase tracking-widest text-yellow-400/80">{{if .DivisionName}}{{tn $.T .DivisionName}}{{else}}{{tn $.T .GroupName}}{{end}} • {{tn $.T .Stage}}{{if gt .RoundNumber 0}} • {{t $.T "pub_detail.match_number"}}{{.RoundNumber}}{{end}}</span>
                                                 {{if .EstimatedStartTime}}
                                                   <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded-sm font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
                                                 {{end}}
@@ -216,7 +216,7 @@
                                     <div class="bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col gap-3 shadow-lg opacity-70">
                                         <div class="flex justify-between items-center border-b border-white/5 pb-2">
                                             <div class="flex items-center gap-2 truncate pr-2">
-                                                <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">{{if .DivisionName}}{{.DivisionName}}{{else}}{{.GroupName}}{{end}} • {{.Stage}}{{if gt .RoundNumber 0}} • {{t $.T "pub_detail.match_number"}}{{.RoundNumber}}{{end}}</span>
+                                                <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">{{if .DivisionName}}{{tn $.T .DivisionName}}{{else}}{{tn $.T .GroupName}}{{end}} • {{tn $.T .Stage}}{{if gt .RoundNumber 0}} • {{t $.T "pub_detail.match_number"}}{{.RoundNumber}}{{end}}</span>
                                                 {{if .EstimatedStartTime}}
                                                   <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400/80 border border-orange-500/20 px-1.5 py-0.5 rounded-sm font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
                                                 {{end}}

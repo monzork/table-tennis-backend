@@ -19,7 +19,7 @@
             <div class="flex items-center justify-between mb-3">
                 <div class="flex flex-col">
                     <span class="font-semibold">vs {{.Opponent}}</span>
-                    <span class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-0.5">{{if .EventName}}{{.EventName}}{{if .BestOf}} · {{end}}{{end}}{{if .BestOf}}Bo{{.BestOf}}{{end}}</span>
+                    <span class="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-0.5">{{if .EventName}}{{tn $.T .EventName}}{{if .BestOf}} · {{end}}{{end}}{{if .BestOf}}Bo{{.BestOf}}{{end}}</span>
                     {{if .ProposedEloDelta}}
                     <span class="text-[10px] font-bold mt-0.5">
                         <span class="{{if .ProposedWon}}text-green-400{{else}}text-red-400{{end}}">{{t $.T "account.pending.if_confirmed"}} {{eloDelta .ProposedEloDelta}}</span>
@@ -97,7 +97,7 @@
             {{range $ev := .Events}}
                 {{if $ev.Matches}}
                 <div class="glass rounded-2xl border border-white/10 p-5">
-                    <p class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{{if $tourn}}{{$tourn.Name}} — {{end}}{{$ev.Event.Name}}</p>
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-3">{{if $tourn}}{{tn $.T $tourn.Name}} — {{end}}{{tn $.T $ev.Event.Name}}</p>
                     <div class="space-y-1.5">
                         {{range $m := $ev.Matches}}
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-black/30 border border-white/5 rounded-lg px-3 py-2 text-[11px] sm:text-xs">

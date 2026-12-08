@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{t .T "tv.dashboard_title_tournament"}} - {{.Tournament.Name}}</title>
+    <title>{{t .T "tv.dashboard_title_tournament"}} - {{tn $.T .Tournament.Name}}</title>
     <meta name="description" content="Live Scoreboard for Tournament: {{.Tournament.Name}}">
     <meta property="og:title" content="{{.Tournament.Name}} — Open TDM Nicaragua Live Board">
     <meta property="og:description" content="Follow the live matches, scores, and up-next schedules in real-time.">
@@ -35,7 +35,7 @@
         }
     </style>
 </head>
-<body class="bg-black text-white p-6 lg:overflow-hidden" hx-ext="ws" ws-connect="/ws/brackets/tournament_{{.Tournament.ID}}">
+<body class="bg-black text-white p-6 lg:overflow-hidden" hx-ext="ws" ws-connect="/ws/brackets/tournament_{{.Tournament.ID}}" data-announce>
 
     <div class="min-h-screen lg:h-screen flex flex-col gap-6"
          hx-get="/tournaments/{{.Tournament.ID}}/tv"
@@ -47,12 +47,12 @@
         <div id="tv-content" class="flex flex-col h-full gap-6">
             <header class="flex flex-col sm:flex-row items-center justify-between gap-4 glass rounded-3xl p-6 shadow-2xl">
                 <div>
-                    <h1 class="text-5xl font-extrabold uppercase tracking-tighter">{{.Tournament.Name}}<span class="text-blue-500">.</span></h1>
+                    <h1 class="text-5xl font-extrabold uppercase tracking-tighter">{{tn $.T .Tournament.Name}}<span class="text-blue-500">.</span></h1>
                     <p class="text-gray-400 mt-2 font-mono uppercase tracking-widest text-sm">{{t .T "tv.dashboard_title_tournament"}}</p>
                 </div>
                 <div class="flex items-center gap-4">
                     <span class="px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-full text-sm font-bold uppercase tracking-wider animate-pulse">
-                        🔴 LIVE
+                        🔴 {{if eq .Lang "es"}}EN VIVO{{else}}LIVE{{end}}
                     </span>
                     <div class="text-right">
                         <p class="text-2xl font-black">{{len .Tournament.Events}}</p>
@@ -112,7 +112,7 @@
                                         <div class="px-4 flex flex-col items-center justify-center">
                                             <span class="text-[10px] font-black uppercase tracking-widest text-gray-600 mb-1">{{t $.T "tv.vs"}}</span>
                                             <div class="flex items-center gap-1.5">
-                                                <span class="px-1.5 py-0.5 rounded-sm bg-white/5 text-[8px] uppercase tracking-widest text-gray-400">{{if .TournamentName}}{{.TournamentName}}{{else}}{{.Stage}}{{end}}</span>
+                                                <span class="px-1.5 py-0.5 rounded-sm bg-white/5 text-[8px] uppercase tracking-widest text-gray-400">{{if .TournamentName}}{{tn $.T .TournamentName}}{{else}}{{tn $.T .Stage}}{{end}}</span>
                                                 {{if eq .Category "men"}}
                                                     <span class="px-1.5 py-0.5 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] uppercase tracking-widest font-black">M</span>
                                                 {{else if eq .Category "women"}}
@@ -150,7 +150,7 @@
                                 <div class="bg-white/5 border border-white/10 rounded-2xl p-5 flex flex-col gap-3 shadow-lg opacity-80">
                                     <div class="flex justify-between items-center border-b border-white/5 pb-2">
                                         <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400 flex items-center gap-1.5 flex-wrap">
-                                            {{if .TournamentName}}{{.TournamentName}}{{else}}{{if .DivisionName}}{{.DivisionName}}{{else}}{{.GroupName}}{{end}}{{end}} • {{.Stage}}
+                                            {{if .TournamentName}}{{tn $.T .TournamentName}}{{else}}{{if .DivisionName}}{{tn $.T .DivisionName}}{{else}}{{tn $.T .GroupName}}{{end}}{{end}} • {{tn $.T .Stage}}
                                             {{if eq .Category "men"}}
                                                 <span class="px-1.5 py-0.5 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black">M</span>
                                             {{else if eq .Category "women"}}
@@ -196,7 +196,7 @@
                             {{range .Finished}}
                                 <div class="bg-black/30 border border-white/5 rounded-2xl p-4 flex flex-col gap-2">
                                     <span class="text-[9px] font-bold uppercase tracking-widest text-gray-500 flex items-center gap-1.5">
-                                        {{if .TournamentName}}{{.TournamentName}}{{end}} • {{.Stage}}
+                                        {{if .TournamentName}}{{tn $.T .TournamentName}}{{end}} • {{tn $.T .Stage}}
                                         {{if eq .Category "men"}}
                                             <span class="px-1.5 py-0.5 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[7px] font-black">M</span>
                                         {{else if eq .Category "women"}}

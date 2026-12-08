@@ -22,7 +22,7 @@ import (
 func (h *MatchHandler) AdminConfirmProposal(c *fiber.Ctx) error {
 	matchID := c.Params("id")
 	if h.confirmScoreUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "not available")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.confirmScoreUC.Execute(c.Context(), matchID, nil, true); err != nil {
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
@@ -140,9 +140,9 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 	}
 	winStr := nameA + " vs " + nameB
 	if body.WinnerTeam == "A" {
-		winStr = nameA + " defeated " + nameB
+		winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameA, nameB)
 	} else if body.WinnerTeam == "B" {
-		winStr = nameB + " defeated " + nameA
+		winStr = fmt.Sprintf(msg(c, "msg.defeated"), nameB, nameA)
 	}
 
 	h.broadcastToTournamentOrEvent(c, mModel.EventID.String(), map[string]string{
@@ -150,7 +150,7 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 		"tournamentId": mModel.EventID.String(),
 		"matchId":      body.MatchID,
 		"matchStatus":  "finished",
-		"message":      fmt.Sprintf("Match finished: %s", winStr),
+		"message":      fmt.Sprintf(msg(c, "msg.finished_result"), winStr),
 	})
 
 	// Re-fetch event to render updated row
@@ -359,7 +359,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		if tableNumberStr != "" {
 			if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
 				if h.updateScoreUC.TableTaken(c.Context(), body.EventID, matchID, tNum) {
-					c.Set("HX-Trigger", `{"show-toast": {"message": "Table is currently occupied by another match!", "type": "error"}}`)
+					c.Set("HX-Trigger", toastTrigger(msg(c, "msg.table_occupied"), "error"))
 					return fiber.NewError(fiber.StatusBadRequest, "Table is occupied")
 				}
 				tableNumPtr = &tNum
@@ -579,11 +579,11 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 	res, err := h.startMatchUC.Execute(c.Context(), cmd)
 	if err != nil {
 		if err == event.ErrTableOccupied {
-			msg := "All tables are currently occupied!"
+			text := msg(c, "msg.all_tables_occupied")
 			if tableNumber != nil {
-				msg = fmt.Sprintf("Table %d is currently occupied by another match!", *tableNumber)
+				text = fmt.Sprintf(msg(c, "msg.table_n_occupied"), *tableNumber)
 			}
-			c.Set("HX-Trigger", fmt.Sprintf(`{"show-toast": {"message": "%s", "type": "error"}}`, msg))
+			c.Set("HX-Trigger", toastTrigger(text, "error"))
 			var matched *event.Match
 			if t != nil {
 				for i := range t.Matches {
@@ -633,18 +633,20 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 	if h.broadcastPushUC != nil {
 		tblStr := ""
 		if res.TableNumber > 0 {
-			tblStr = fmt.Sprintf("Table %d: ", res.TableNumber)
+			tblStr = fmt.Sprintf(msg(c, "msg.table_prefix"), res.TableNumber)
 		}
+		title := msg(c, "msg.called_title") // read before the goroutine: c is reused
 		go func() {
 			_ = h.broadcastPushUC.Execute(notification.PushMessage{
-				Title: "Match Called to Table!",
+				Title: title,
 				Body:  fmt.Sprintf("%s%s vs %s", tblStr, res.PlayerAName, res.PlayerBName),
 				URL:   "/events/" + tID + "/tv",
 			})
 		}()
 
-		c.Append("HX-Trigger", fmt.Sprintf(`{"match-started": {"p1": %q, "p2": %q, "table": %q, "stage": %q, "division": %q}}`,
-			res.PlayerAName, res.PlayerBName, tblNum, stage, divisionName))
+		// Headers are read as Latin-1, so accented names must be \u escaped.
+		c.Append("HX-Trigger", fmt.Sprintf(`{"match-started": {"p1": %s, "p2": %s, "table": %s, "stage": %s, "division": %s}}`,
+			strconv.QuoteToASCII(res.PlayerAName), strconv.QuoteToASCII(res.PlayerBName), strconv.QuoteToASCII(tblNum), strconv.QuoteToASCII(stage), strconv.QuoteToASCII(divisionName)))
 	}
 
 	t, err = h.tournamentRepo.GetByID(c.Context(), tID)

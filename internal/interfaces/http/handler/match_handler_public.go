@@ -25,12 +25,12 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 			matchID = c.FormValue("matchId")
 		}
 		if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
-			return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found</div>")
+			return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.match_not_found") + "</div>")
 		}
 		parentUUID, _ := uuid.Parse(matchID)
 		parent, err := h.matchRepo.GetModelByID(c.Context(), parentUUID)
 		if err != nil {
-			return inlineError(c, "Match not found: ", err)
+			return inlineError(c, msg(c, "msg.match_not_found")+": ", err)
 		}
 		if closedToPublic(c, parent.Status) {
 			return matchClosed(c)
@@ -47,7 +47,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 
 		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID.String())
 		if err != nil {
-			return inlineError(c, "Event not found: ", err)
+			return inlineError(c, msg(c, "msg.event_not_found")+": ", err)
 		}
 
 		teamFormat := t.TeamFormat
@@ -58,12 +58,12 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		squadA, okA := squadFromForm(c, "a", teamFormat)
 		squadB, okB := squadFromForm(c, "b", teamFormat)
 		if !okA || !okB {
-			return c.SendString("<div class='text-red-400 font-mono text-sm'>All required players must be selected for each team</div>")
+			return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.team_players_required") + "</div>")
 		}
 
 		err = h.teamMatchUC.UpdateTeamSquads(c.Context(), matchID, squadA, squadB, teamFormat, parent.Stage)
 		if err != nil {
-			return inlineError(c, "Failed to update sub-match: ", err)
+			return inlineError(c, msg(c, "msg.submatch_failed")+": ", err)
 		}
 
 		// Line-up changed who plays whom: refresh boards
@@ -130,23 +130,23 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 			if err == nil {
 				matchID = m.ID
 			} else {
-				return inlineError(c, "Failed to create match: ", err)
+				return inlineError(c, msg(c, "msg.create_match_failed")+": ", err)
 			}
 		}
 	}
 
 	if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
-		return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found</div>")
+		return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.match_not_found") + "</div>")
 	}
 
 	// Fetch match from DB
 	mUUID, err := uuid.Parse(matchID)
 	if err != nil {
-		return c.SendString("<div class='text-red-400 font-mono text-sm'>Invalid match ID</div>")
+		return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.invalid_match_id") + "</div>")
 	}
 	m, err := h.matchRepo.GetModelByID(c.Context(), mUUID)
 	if err != nil {
-		return c.SendString("<div class='text-red-400 font-mono text-sm'>Match not found</div>")
+		return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.match_not_found") + "</div>")
 	}
 	if closedToPublic(c, m.Status) {
 		return matchClosed(c)
@@ -165,7 +165,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	if tableNumberStr != "" {
 		if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
 			if h.updateScoreUC.TableTaken(c.Context(), m.EventID.String(), matchID, tNum) {
-				return c.SendString("<div class='text-red-400 font-mono text-sm'>Table is currently occupied by another match!</div>")
+				return c.SendString("<div class='text-red-400 font-mono text-sm'>" + msg(c, "msg.table_occupied") + "</div>")
 			}
 			m.TableNumber = &tNum
 		}
@@ -205,7 +205,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		// If it's a referee submission, notify admin
 		if isRefereeSubmission && m.RefereeID != nil {
 			refPlayer, _ := h.playerRepo.GetById(c.Context(), m.RefereeID.String())
-			refName := "Referee"
+			refName := msg(c, "msg.referee")
 			if refPlayer != nil {
 				refName = refPlayer.FullName()
 			}
@@ -221,21 +221,21 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 
 			tableInfo := ""
 			if m.TableNumber != nil {
-				tableInfo = fmt.Sprintf(" on Table %d", *m.TableNumber)
+				tableInfo = fmt.Sprintf(msg(c, "msg.on_table"), *m.TableNumber)
 			}
 
 			winStr := pAName + " vs " + pBName
 			if updatedMatch.WinnerTeam != nil {
 				if *updatedMatch.WinnerTeam == "A" {
-					winStr = pAName + " defeated " + pBName
+					winStr = fmt.Sprintf(msg(c, "msg.defeated"), pAName, pBName)
 				} else if *updatedMatch.WinnerTeam == "B" {
-					winStr = pBName + " defeated " + pAName
+					winStr = fmt.Sprintf(msg(c, "msg.defeated"), pBName, pAName)
 				}
 			}
 
 			h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{
 				"tournament": "referee_notification",
-				"message":    fmt.Sprintf("%s marked match finished%s: %s", refName, tableInfo, winStr),
+				"message":    fmt.Sprintf(msg(c, "msg.referee_finished"), refName, tableInfo, winStr),
 			})
 		}
 	}
@@ -255,10 +255,10 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
 						</svg>
 					</div>
-					<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">Set Finished!</h3>
-					<p class="text-gray-400 text-sm font-mono mb-8">The set results have been successfully recorded.</p>
+					<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">` + msg(c, "msg.set_finished") + `</h3>
+					<p class="text-gray-400 text-sm font-mono mb-8">` + msg(c, "msg.set_recorded") + `</p>
 					<button type="button" onclick="document.getElementById('public-score-modal')?.close()" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
-						Return to Bracket
+						` + msg(c, "msg.return_bracket") + `
 					</button>
 				</div>`)
 			}
@@ -271,10 +271,10 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
 					</svg>
 				</div>
-				<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">Match Finished!</h3>
-				<p class="text-gray-400 text-sm font-mono mb-8">The match results have been successfully recorded and the bracket has been updated.</p>
+				<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">` + msg(c, "msg.match_finished") + `</h3>
+				<p class="text-gray-400 text-sm font-mono mb-8">` + msg(c, "msg.match_recorded") + `</p>
 				<button type="button" onclick="window.close(); window.location.replace('/events/` + updatedMatch.EventID.String() + `')" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
-					Close / Return to Bracket
+					` + msg(c, "msg.close_return") + `
 				</button>
 				<script>
 					setTimeout(() => {
@@ -285,8 +285,8 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 			</div>`)
 		} else {
 			// Match still in progress, just show an inline success message in the #public-score-result div
-			c.Set("HX-Trigger", `{"show-toast": {"message": "Score saved successfully", "type": "success"}}`)
-			return c.SendString(`<div class='text-green-400 font-mono text-sm'>Score saved! You can continue updating sets.</div>`)
+			c.Set("HX-Trigger", toastTrigger(msg(c, "msg.score_saved"), "success"))
+			return c.SendString(`<div class='text-green-400 font-mono text-sm'>` + msg(c, "msg.score_saved_continue") + `</div>`)
 		}
 	}
 	return c.SendStatus(fiber.StatusOK)

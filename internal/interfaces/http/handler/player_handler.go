@@ -195,19 +195,19 @@ func (h *PlayerHandler) Register(c *fiber.Ctx) error {
 	}
 
 	if err := c.BodyParser(&body); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Invalid request body")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
 	}
 
 	idFrontURL, err := h.uploadIDPhoto(c, "id_front")
 	if err != nil {
 		slog.Error("failed to upload id_front photo", "err", err)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Failed to upload ID front photo")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_front_failed"))
 	}
 	idBackURL, err := h.uploadIDPhoto(c, "id_back")
 	if err != nil {
 		slog.Error("failed to upload id_back photo", "err", err)
 		h.discardUploads(c.Context(), idFrontURL)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Failed to upload ID back photo")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_back_failed"))
 	}
 
 	player, err := h.registerPlayerUC.Execute(c.Context(), body.FirstName, body.SecondName, body.LastName, body.SecondLastName, body.Birthdate, body.Gender, body.Country, body.Department, body.WhatsAppNumber, body.NationalID, idFrontURL, idBackURL, body.SinglesElo, body.DoublesElo)
@@ -246,19 +246,19 @@ func (h *PlayerHandler) Update(c *fiber.Ctx) error {
 	}
 
 	if err := c.BodyParser(&body); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Invalid request body")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
 	}
 
 	idFrontURL, err := h.uploadIDPhoto(c, "id_front")
 	if err != nil {
 		slog.Error("failed to upload id_front photo", "err", err)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Failed to upload ID front photo")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_front_failed"))
 	}
 	idBackURL, err := h.uploadIDPhoto(c, "id_back")
 	if err != nil {
 		slog.Error("failed to upload id_back photo", "err", err)
 		h.discardUploads(c.Context(), idFrontURL)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Failed to upload ID back photo")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_back_failed"))
 	}
 
 	player, err := h.updatePlayerUC.Execute(c.Context(), id, body.FirstName, body.SecondName, body.LastName, body.SecondLastName, body.Birthdate, body.Gender, body.Country, body.Department, body.WhatsAppNumber, body.NationalID, idFrontURL, idBackURL, body.SinglesElo, body.DoublesElo)
@@ -288,7 +288,7 @@ func (h *PlayerHandler) LinkAccount(c *fiber.Ctx) error {
 		Email string `json:"email" form:"email"`
 	}
 	if err := c.BodyParser(&body); err != nil || h.assignPlayerToAccountUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "Invalid request body")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
 	}
 
 	if err := h.assignPlayerToAccountUC.Execute(c.Context(), id, body.Email); err != nil {
@@ -307,7 +307,7 @@ func (h *PlayerHandler) LinkAccount(c *fiber.Ctx) error {
 func (h *PlayerHandler) UnlinkAccount(c *fiber.Ctx) error {
 	id := c.Params("id")
 	if h.assignPlayerToAccountUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "not available")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.assignPlayerToAccountUC.Unlink(c.Context(), id); err != nil {
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
@@ -336,7 +336,7 @@ func (h *PlayerHandler) Activate(c *fiber.Ctx) error {
 func (h *PlayerHandler) setInactive(c *fiber.Ctx, inactive bool) error {
 	id := c.Params("id")
 	if h.setPlayerInactiveUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "not available")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	p, err := h.setPlayerInactiveUC.Execute(c.Context(), id, inactive)
 	if err != nil {

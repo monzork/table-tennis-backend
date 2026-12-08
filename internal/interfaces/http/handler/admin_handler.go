@@ -139,7 +139,7 @@ func (h *AdminHandler) Players(c *fiber.Ctx) error {
 // as the player's guardian.
 func (h *AdminHandler) ApproveClaim(c *fiber.Ctx) error {
 	if h.approveClaimUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "not available")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.approveClaimUC.Execute(c.Context(), c.Params("id")); err != nil {
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
@@ -150,7 +150,7 @@ func (h *AdminHandler) ApproveClaim(c *fiber.Ctx) error {
 // RejectClaim rejects a pending player-claim without linking any account.
 func (h *AdminHandler) RejectClaim(c *fiber.Ctx) error {
 	if h.rejectClaimUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", "not available")
+		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.rejectClaimUC.Execute(c.Context(), c.Params("id")); err != nil {
 		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())

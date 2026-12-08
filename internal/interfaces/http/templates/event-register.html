@@ -30,7 +30,7 @@
             <div class="flex items-start justify-between mb-6 relative z-10">
                 <div class="flex-1 min-w-0">
                     <h2 class="text-xl font-extrabold uppercase tracking-tight text-white leading-tight truncate">{{.Name}}</h2>
-                    <p class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mt-1">{{.Type}} · {{.EventCategory}}</p>
+                    <p class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mt-1">{{tn $.T .Type}} · {{.EventCategory}}</p>
                 </div>
                 <div class="ml-4 shrink-0 w-10 h-10 rounded-full border border-white/20 flex items-center justify-center group-hover:border-white/60 group-hover:bg-white/10 transition-all duration-300">
                     <svg class="w-4 h-4 text-white/50 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -43,15 +43,15 @@
             <div class="grid grid-cols-2 gap-3 relative z-10">
                 <div class="bg-white/5 rounded-xl p-3">
                     <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1">{{t $.T "tourney_reg.starts"}}</p>
-                    <p class="text-sm font-bold text-white">{{.StartDate.Format "Jan 02, 2006"}}</p>
+                    <p class="text-sm font-bold text-white">{{tn $.T (.StartDate.Format "Jan 02, 2006")}}</p>
                 </div>
                 <div class="bg-white/5 rounded-xl p-3">
                     <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1">{{t $.T "tourney_reg.ends"}}</p>
-                    <p class="text-sm font-bold text-white">{{.EndDate.Format "Jan 02, 2006"}}</p>
+                    <p class="text-sm font-bold text-white">{{tn $.T (.EndDate.Format "Jan 02, 2006")}}</p>
                 </div>
                 <div class="bg-white/5 rounded-xl p-3">
                     <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1">{{t $.T "tourney_reg.type"}}</p>
-                    <p class="text-sm font-bold text-white capitalize">{{.Format}}</p>
+                    <p class="text-sm font-bold text-white capitalize">{{tn $.T .Format}}</p>
                 </div>
                 <div class="bg-white/5 rounded-xl p-3">
                     <p class="text-[9px] font-bold uppercase tracking-widest text-gray-600 mb-1">{{t $.T "tourney_reg.participants"}}</p>

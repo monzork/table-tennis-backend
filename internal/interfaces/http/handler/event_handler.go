@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"strconv"
+
 	"context"
 	"fmt"
 
@@ -139,7 +141,7 @@ func (h *EventHandler) StartKnockout(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	c.Set("HX-Trigger", `{"show-toast": {"message": "Knockout matches created and scheduled!", "type": "success"}, "reload-bracket": true}`)
+	c.Set("HX-Trigger", `{"show-toast": {"message": `+strconv.QuoteToASCII(msg(c, "msg.knockout_created"))+`, "type": "success"}, "reload-bracket": true}`)
 	return c.SendString("")
 }
 

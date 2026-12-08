@@ -14,7 +14,7 @@
             <p class="text-gray-400 text-base mb-2">
                 {{.Message}}
                 {{if .TournamentName}}
-                <span class="text-white font-bold">{{.TournamentName}}</span>
+                <span class="text-white font-bold">{{tn $.T .TournamentName}}</span>
                 {{end}}
             </p>
             {{if .PlayerName}}

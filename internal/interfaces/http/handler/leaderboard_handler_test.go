@@ -101,6 +101,7 @@ func createTestLeaderboardApp(t *testing.T) *fiber.App {
 	engine.AddFunc("isNicaragua", func(country string) bool { return false })
 	engine.AddFunc("nicaraguaDepartments", func() []string { return nil })
 	engine.AddFunc("t", func(tmap map[string]string, key string) string { return key })
+	engine.AddFunc("tn", func(_ map[string]string, name string) string { return name })
 	engine.AddFunc("cleanPhone", func(phone string) string { return phone })
 	engine.AddFunc("safeHTML", func(s string) template.HTML { return template.HTML(s) })
 	engine.AddFunc("eventDivision", handler.EventDivisionName)

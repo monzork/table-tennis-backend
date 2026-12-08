@@ -10,7 +10,7 @@
         </svg>
         {{t .T "board.back"}}
       </a>
-      <h1 class="text-3xl font-extrabold tracking-tighter uppercase">{{.Tournament.Name}} <span class="text-gray-600">{{t .T "board.board"}}</span></h1>
+      <h1 class="text-3xl font-extrabold tracking-tighter uppercase">{{tn $.T .Tournament.Name}} <span class="text-gray-600">{{t .T "board.board"}}</span></h1>
       <div class="flex gap-3 mt-2 flex-wrap items-center">
         <span id="ws-status" data-live="{{t .T "board.live"}}" data-reconnecting="{{t .T "board.reconnecting"}}" class="text-[9px] font-bold uppercase tracking-widest text-yellow-400">{{t .T "board.connecting"}}</span>
       </div>

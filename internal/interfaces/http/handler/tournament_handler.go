@@ -287,10 +287,10 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 	<div id="toast-container" hx-swap-oob="beforeend">
 		<div class="flex items-center gap-3 px-5 py-4 rounded-2xl bg-club-panel border border-white/10 shadow-2xl transition-all duration-500 max-w-sm toast-slide-in pointer-tournaments-auto">
 			<svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-			<span class="text-xs font-bold uppercase tracking-wider text-white/90">Grand Tournament "%s" initialized successfully!</span>
+			<span class="text-xs font-bold uppercase tracking-wider text-white/90">%s</span>
 		</div>
 	</div>
-</td>`, html.EscapeString(e.Name))
+</td>`, html.EscapeString(fmt.Sprintf(msg(c, "msg.tournament_created"), e.Name)))
 
 	rowStr := rowBuf.String()
 	if idx := strings.LastIndex(rowStr, "</tr>"); idx != -1 {
@@ -614,7 +614,7 @@ func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
 	lang := getLang(c)
 	e, _, scheduled, inProgress, finished, err := h.getBoardData(c, c.Params("id"))
 	if err != nil {
-		return c.SendString("<div class='text-red-400'>Error loading board</div>")
+		return c.SendString("<div class='text-red-400'>" + msg(c, "msg.board_error") + "</div>")
 	}
 
 	q := strings.ToLower(c.Query("q"))

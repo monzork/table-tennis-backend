@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Title}} — Open TDM Nicaragua</title>
+    <title>{{with .Title}}{{tn $.T .}}{{end}} — Open TDM Nicaragua</title>
     <meta name="description" content="{{if .Description}}{{.Description}}{{else}}Official Open TDM Nicaragua rankings, athlete registration, and event management platform.{{end}}">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <!-- SEO & PWA Additions -->

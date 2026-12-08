@@ -21,7 +21,7 @@
 
                         {{/* Tournament Name (Header of the mobile card) */}}
                         <td class="block sm:table-cell p-0 sm:p-6 font-semibold mb-3 sm:mb-0 text-xl sm:text-base border-b border-white/10 sm:border-0 pb-3 sm:pb-0">
-                            {{.Name}}
+                            {{tn $.T .Name}}
                         </td>
 
                         {{/* Category count */}}
@@ -33,7 +33,7 @@
                         {{/* Dates */}}
                         <td class="flex sm:table-cell items-center justify-between sm:justify-start p-0 sm:p-6 text-gray-400 font-mono text-xs mb-4 sm:mb-0">
                             <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t $.T "tourneys.col_dates"}}:</span>
-                            <span>{{.StartDate.Format "Jan 02, 2006"}} - {{.EndDate.Format "Jan 02, 2006"}}</span>
+                            <span>{{tn $.T (.StartDate.Format "Jan 02, 2006")}} - {{tn $.T (.EndDate.Format "Jan 02, 2006")}}</span>
                         </td>
 
                         {{/* Action Button (Footer of the mobile card) */}}

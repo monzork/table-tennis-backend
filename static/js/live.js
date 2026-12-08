@@ -148,7 +148,7 @@
             if (diffMs > 0) {
                 const mins = Math.floor(diffMs / 60000);
                 const secs = Math.floor((diffMs % 60000) / 1000);
-                el.innerText = `REST: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                el.innerText = `${document.documentElement.lang === 'es' ? 'DESCANSO' : 'REST'}: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 el.classList.remove('hidden');
             } else {
                 el.classList.add('hidden');

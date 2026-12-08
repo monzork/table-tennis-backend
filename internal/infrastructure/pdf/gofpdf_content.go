@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"table-tennis-backend/internal/domain/bracket"
 	"time"
 
 	"table-tennis-backend/internal/domain/division"
@@ -66,7 +67,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 	// Event Title Block -- shrink the font to fit long event names instead of
 	// letting them overflow the bordered cell/page width at a fixed 16pt,
 	// same auto-shrink pattern the page header uses.
-	titleText := tr(strings.ToUpper(t.Name))
+	titleText := tr(strings.ToUpper(bracket.DisplayName(lang, t.Name)))
 	titleFontSize := 16.0
 	pdf.SetFont("Arial", "B", titleFontSize)
 	w, _ := pdf.GetPageSize()
@@ -265,7 +266,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 				if first != "" || second != "" || len(thirds) > 0 {
 					pdf.SetFillColor(245, 247, 250) // clean light grey background
 					pdf.SetFont("Arial", "B", 10)
-					pdf.CellFormat(0, 8, tr("  "+strings.ToUpper(dt.Name)), "1", 1, "L", true, 0, "")
+					pdf.CellFormat(0, 8, tr("  "+strings.ToUpper(bracket.DisplayName(lang, dt.Name))), "1", 1, "L", true, 0, "")
 
 					pdf.SetFont("Arial", "", 9)
 					if first != "" {
@@ -301,7 +302,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 		for _, dt := range divsToCheck {
 			if len(dt.Players) > 0 {
 				pdf.Ln(4)
-				writeHeader(fmt.Sprintf(L(lang, "REGISTERED PLAYERS - %s (%d PLAYERS)"), strings.ToUpper(dt.Name), len(dt.Players)))
+				writeHeader(fmt.Sprintf(L(lang, "REGISTERED PLAYERS - %s (%d PLAYERS)"), strings.ToUpper(bracket.DisplayName(lang, dt.Name)), len(dt.Players)))
 
 				pdf.SetFont("Arial", "B", 10)
 				pdf.CellFormat(25, 8, "Elo", "1", 0, "C", false, 0, "")
@@ -498,7 +499,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 				}
 
 				pdf.SetFont("Arial", "B", 10)
-				pdf.CellFormat(0, 8, tr(strings.ToUpper(gs.DivisionName)+" - "+strings.ToUpper(gs.GroupName)), "", 1, "L", false, 0, "")
+				pdf.CellFormat(0, 8, tr(strings.ToUpper(bracket.DisplayName(lang, gs.DivisionName))+" - "+strings.ToUpper(bracket.DisplayName(lang, gs.GroupName))), "", 1, "L", false, 0, "")
 				pdf.Ln(2)
 
 				// Find matches in this group
@@ -586,7 +587,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 				pdf.SetXY(15+42+3, startY)
 				pdf.SetFont("Arial", "B", 7)
 				pdf.SetFillColor(254, 254, 212)
-				pdf.CellFormat(48, 5, tr("   ")+tr(strings.ToUpper(gs.GroupName)), "1", 0, "L", true, 0, "")
+				pdf.CellFormat(48, 5, tr("   ")+tr(strings.ToUpper(bracket.DisplayName(lang, gs.GroupName))), "1", 0, "L", true, 0, "")
 				pdf.SetFont("Arial", "B", matrixFontSize)
 				for col := 1; col <= n; col++ {
 					pdf.CellFormat(colW, 5, fmt.Sprintf("%d", col), "1", 0, "C", true, 0, "")
@@ -823,7 +824,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 			pdf.SetMargins(15, 52, 15)
 
 			pdf.SetFont("Arial", "B", 12)
-			pdf.CellFormat(0, 8, tr(L(lang, "VISUAL BRACKET - ")+strings.ToUpper(br.Name)), "", 1, "C", false, 0, "")
+			pdf.CellFormat(0, 8, tr(L(lang, "VISUAL BRACKET - ")+strings.ToUpper(bracket.DisplayName(lang, br.Name))), "", 1, "C", false, 0, "")
 			pdf.Ln(4)
 
 			w, h := pdf.GetPageSize()
@@ -904,7 +905,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 			for r, round := range rounds {
 				colStartX := marginL + float64(r)*colW
 				textX := colStartX + (colW-boxW)/2
-				pdf.Text(textX, marginT-3, tr(round.Name))
+				pdf.Text(textX, marginT-3, tr(bracket.DisplayName(lang, round.Name)))
 			}
 			pdf.SetTextColor(0, 0, 0)
 
@@ -1109,7 +1110,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 						}
 					}
 				}
-				pdf.CellFormat(60, 6, tr(strings.ToUpper(divName)), "1", 0, "L", false, 0, "")
+				pdf.CellFormat(60, 6, tr(strings.ToUpper(bracket.DisplayName(lang, divName))), "1", 0, "L", false, 0, "")
 				pdf.CellFormat(40, 6, fmt.Sprintf("%d", dm.TotalMatchesPlayed), "1", 0, "C", false, 0, "")
 				pdf.CellFormat(40, 6, fmt.Sprintf("%.1f", dm.AveragePointsPerMatch), "1", 1, "C", false, 0, "")
 			}

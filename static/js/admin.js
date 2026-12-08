@@ -200,7 +200,7 @@ function printTableQR(type) {
 function printAllTableQRs() {
     const btns = document.querySelectorAll('.qr-table-btn');
     if (btns.length === 0) {
-        showToast("No tables found to print.", "error");
+        showToast(document.documentElement.lang === 'es' ? 'No hay mesas para imprimir.' : 'No tables found to print.', "error");
         return;
     }
     
@@ -224,7 +224,7 @@ function printAllTableQRs() {
     });
     
     if (validUrls.length === 0) {
-        showToast("No valid URLs found to print.", "error");
+        showToast(document.documentElement.lang === 'es' ? 'No hay enlaces válidos para imprimir.' : 'No valid URLs found to print.', "error");
         return;
     }
 
@@ -507,7 +507,7 @@ function selectQRMode(mode) {
     document.getElementById('qr-open-btn').href = url;
     document.getElementById('qr-copy-btn').onclick = function() {
         navigator.clipboard.writeText(url).then(() => {
-            showToast('📋 Link copied to clipboard!', 'success');
+            showToast(document.documentElement.lang === 'es' ? '📋 ¡Enlace copiado!' : '📋 Link copied to clipboard!', 'success');
         }).catch(err => {
             console.error('Could not copy text: ', err);
         });

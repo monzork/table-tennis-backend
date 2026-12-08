@@ -8,7 +8,7 @@
         </div>
         <div class="flex justify-between items-start">
             <div>
-                <h1 class="text-4xl font-extrabold tracking-tight uppercase">{{.Tournament.Name}} <span class="text-white">.</span></h1>
+                <h1 class="text-4xl font-extrabold tracking-tight uppercase">{{tn $.T .Tournament.Name}} <span class="text-white">.</span></h1>
                 <p class="text-gray-400 mt-1">{{t .T "pubtd.subtitle"}}</p>
             </div>
         </div>
@@ -59,7 +59,7 @@
         <div class="glass p-6 rounded-2xl border border-white/10 flex flex-col justify-between">
             <div>
                 <p class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-1">{{t .T "pubtd.duration"}}</p>
-                <p class="text-lg font-bold text-white mt-1">{{.Tournament.StartDate.Format "Jan 02, 2006"}} — {{.Tournament.EndDate.Format "Jan 02, 2006"}}</p>
+                <p class="text-lg font-bold text-white mt-1">{{tn $.T (.Tournament.StartDate.Format "Jan 02, 2006")}} — {{tn $.T (.Tournament.EndDate.Format "Jan 02, 2006")}}</p>
             </div>
             <p class="text-[10px] text-gray-500 mt-4 uppercase tracking-wider">{{t .T "pubtd.duration_note"}}</p>
         </div>
@@ -85,13 +85,13 @@
                             {{else}}
                             <span class="inline-flex mb-2 text-[9px] font-black uppercase tracking-widest text-gray-300 bg-white/10 border border-white/20 px-2 py-0.5 rounded-full">{{t $.T "status.in_progress"}}</span>
                             {{end}}
-                            <h3 class="font-extrabold uppercase text-xl sm:text-2xl text-white tracking-tight leading-tight mb-2">{{.Name}}</h3>
+                            <h3 class="font-extrabold uppercase text-xl sm:text-2xl text-white tracking-tight leading-tight mb-2">{{tn $.T .Name}}</h3>
                         </div>
                     </div>
 
                     <div class="flex flex-wrap gap-2 mb-6">
-                        <span class="px-2.5 py-1 bg-white/5 border border-white/10 rounded-lg text-[10px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1">{{.Type}}</span>
-                        <span class="px-2.5 py-1 bg-white/5 border border-white/10 rounded-lg text-[10px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1">{{.Format}}</span>
+                        <span class="px-2.5 py-1 bg-white/5 border border-white/10 rounded-lg text-[10px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1">{{tn $.T .Type}}</span>
+                        <span class="px-2.5 py-1 bg-white/5 border border-white/10 rounded-lg text-[10px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1">{{tn $.T .Format}}</span>
                         {{if eq .EventCategory "women"}}
                         <span class="px-2.5 py-1 bg-pink-500/10 border border-pink-500/20 rounded-lg text-[10px] font-bold uppercase tracking-wider text-pink-400 flex items-center gap-1">{{t $.T "register.gender_female"}}</span>
                         {{else if eq .EventCategory "men"}}

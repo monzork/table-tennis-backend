@@ -267,7 +267,7 @@ func TestMatchHandler(t *testing.T) {
 			t.Fatalf("test request failed: %v", err)
 		}
 		hxTrigger := resp2.Header.Get("HX-Trigger")
-		if !strings.Contains(hxTrigger, "Table 1 is currently occupied by another match!") {
+		if !strings.Contains(hxTrigger, `La mesa 1 est\u00e1 ocupada por otro partido!`) {
 			t.Errorf("expected occupied table toast in HX-Trigger, got: %s", hxTrigger)
 		}
 

@@ -8,7 +8,7 @@
     </td>
     <td class="block sm:table-cell p-0 sm:p-4 mb-2 sm:mb-0">
         <div class="flex flex-col">
-            <span class="font-bold uppercase text-white tracking-widest text-xl sm:text-base">{{.Tournament.Name}}</span>
+            <span class="font-bold uppercase text-white tracking-widest text-xl sm:text-base">{{tn $.T .Tournament.Name}}</span>
             <div class="flex gap-1.5 mt-1">
                 {{if .Tournament.SkipElo}}
                 <span class="text-[8px] font-black uppercase tracking-tighter text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded-sm w-fit border border-yellow-500/20">{{t .T "admin.tournament_row.non_rated"}}</span>
@@ -37,10 +37,10 @@
         <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t .T "admin.tournament_row.mob_categories"}}</span><span>{{len .Tournament.Events}} {{t .T "admin.tournament_row.categories_suffix"}}</span>
     </td>
     <td class="block sm:table-cell p-0 sm:p-4 text-gray-400 font-mono text-xs mb-1 sm:mb-0 flex justify-between items-center sm:table-cell">
-        <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t .T "admin.tournament_row.mob_start"}}</span><span>{{.Tournament.StartDate.Format "Jan 02, 2006"}}</span>
+        <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t .T "admin.tournament_row.mob_start"}}</span><span>{{tn $.T (.Tournament.StartDate.Format "Jan 02, 2006")}}</span>
     </td>
     <td class="block sm:table-cell p-0 sm:p-4 text-gray-400 font-mono text-xs mb-3 sm:mb-0 flex justify-between items-center sm:table-cell">
-        <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t .T "admin.tournament_row.mob_end"}}</span><span>{{.Tournament.EndDate.Format "Jan 02, 2006"}}</span>
+        <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t .T "admin.tournament_row.mob_end"}}</span><span>{{tn $.T (.Tournament.EndDate.Format "Jan 02, 2006")}}</span>
     </td>
     <td class="block sm:table-cell p-0 sm:p-4 mt-3 sm:mt-0 pt-4 sm:pt-0 border-t border-white/10 sm:border-t-0 w-full sm:w-auto">
         <div class="flex gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity justify-between sm:justify-end w-full">
