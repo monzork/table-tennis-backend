@@ -1,5 +1,7 @@
 -- Combined PostgreSQL Initialization Script
--- Consolidated from migrations 001 through 008
+-- The whole schema, for a new database only: existing ones are migrated one file
+-- at a time. TestInitScriptHasEveryColumn fails when a model gains a column that
+-- is not here.
 -- Enable UUID extension if needed
 -- CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
@@ -66,7 +68,7 @@ CREATE TABLE IF NOT EXISTS groups (
 -- 5. Table: group_participants
 CREATE TABLE IF NOT EXISTS group_participants (
     group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
-    player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    player_id UUID NOT NULL, -- a team's id in doubles and team events
     PRIMARY KEY (group_id, player_id)
 );
 -- 6. Table: matches
@@ -183,7 +185,7 @@ ON CONFLICT (id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS tournaments (
     id UUID PRIMARY KEY,
     name TEXT NOT NULL,
-    division_id TEXT NOT NULL REFERENCES divisions(id),
+    division_ids VARCHAR[],
     skip_elo BOOLEAN NOT NULL DEFAULT FALSE,
     start_date TIMESTAMP NOT NULL,
     end_date TIMESTAMP NOT NULL,
@@ -287,3 +289,45 @@ CREATE TABLE IF NOT EXISTS sessions (
     value      BYTEA NOT NULL,
     expires_at BIGINT NOT NULL
 );
+
+-- Teams, for team and doubles events
+CREATE TABLE IF NOT EXISTS teams (
+    id UUID PRIMARY KEY,
+    event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS team_players (
+    team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+    player_id UUID NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    PRIMARY KEY (team_id, player_id)
+);
+
+-- Browser push notifications
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Columns added by migrations that this script had missed
+ALTER TABLE players ADD COLUMN IF NOT EXISTS national_id TEXT DEFAULT '';
+ALTER TABLE events ADD COLUMN IF NOT EXISTS losers_group_pass_count INT NOT NULL DEFAULT 0;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS team_format TEXT;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS winner_name TEXT DEFAULT '';
+ALTER TABLE events ADD COLUMN IF NOT EXISTS num_tables INT NOT NULL DEFAULT 0;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS has_third_place_match BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS knockout_brackets_count INT NOT NULL DEFAULT 1;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS metrics JSONB;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS division_id TEXT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS round_number INT NOT NULL DEFAULT 1;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS team_match_id UUID REFERENCES matches(id) ON DELETE SET NULL;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS referee_id UUID REFERENCES players(id) ON DELETE SET NULL;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS table_number INT;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS pin TEXT;
+ALTER TABLE event_participants ADD COLUMN IF NOT EXISTS pin TEXT NOT NULL DEFAULT '0000';
+ALTER TABLE group_participants ADD COLUMN IF NOT EXISTS position INT NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_matches_division_id ON matches(division_id);
+CREATE INDEX IF NOT EXISTS idx_matches_team_match_id ON matches(team_match_id);
