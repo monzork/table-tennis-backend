@@ -54,19 +54,19 @@ func (g *GoFpdfGenerator) GenerateEventReport(e *tournament.Tournament, divs []*
 	pdf.Ln(5)
 
 	pdf.SetFont("Arial", "B", 14)
-	pdf.CellFormat(0, 10, L(lang, "REPORT SUMMARY"), "B", 1, "L", false, 0, "")
+	pdf.CellFormat(0, 10, tr(L(lang, "REPORT SUMMARY")), "B", 1, "L", false, 0, "")
 	pdf.Ln(5)
 
 	pdf.SetFont("Arial", "", 11)
-	pdf.CellFormat(60, 8, L(lang, "Date Generated: "), "", 0, "L", false, 0, "")
+	pdf.CellFormat(60, 8, tr(L(lang, "Date Generated: ")), "", 0, "L", false, 0, "")
 	// ponytail: month name stays in English regardless of lang -- Go's time
 	// formatting has no built-in locale support; translating it would need a
 	// small day/month-name lookup table of its own. Add one if this
 	// actually confuses a Spanish-reading user.
 	pdf.CellFormat(0, 8, time.Now().Format("January 02, 2006 at 15:04 PM"), "", 1, "L", false, 0, "")
 
-	pdf.CellFormat(60, 8, L(lang, "Total Sub-Events: "), "", 0, "L", false, 0, "")
-	pdf.CellFormat(0, 8, fmt.Sprintf(L(lang, "%d Events"), len(tournamentsList)), "", 1, "L", false, 0, "")
+	pdf.CellFormat(60, 8, tr(L(lang, "Total Sub-Events: ")), "", 0, "L", false, 0, "")
+	pdf.CellFormat(0, 8, tr(fmt.Sprintf(L(lang, "%d Events"), len(tournamentsList))), "", 1, "L", false, 0, "")
 
 	for _, t := range tournamentsList {
 		BuildTournamentPdfContent(pdf, t, divs, tr, lang)

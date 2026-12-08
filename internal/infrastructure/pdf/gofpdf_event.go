@@ -9,8 +9,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"table-tennis-backend/internal/domain/bracket"
 	"time"
+
+	"table-tennis-backend/internal/domain/bracket"
 
 	"table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/event"
@@ -895,7 +896,7 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 	// Event Title Block -- shrink the font to fit long event names instead of
 	// letting them overflow the bordered cell/page width at a fixed 16pt,
 	// same auto-shrink pattern the page header uses.
-	titleText := strings.ToUpper(t.Name)
+	titleText := tr(strings.ToUpper(t.Name))
 	titleFontSize := 16.0
 	pdf.SetFont("Arial", "B", titleFontSize)
 	w, _ := pdf.GetPageSize()
@@ -1521,15 +1522,12 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 	}
 
 	// 3. GROUP STAGE AND KNOCKOUT TABLES
-	var groupMatches []event.Match
 	var drawMatches []event.Match
 	for _, m := range t.Matches {
 		if m.TeamMatchID != nil {
 			continue
 		}
-		if strings.ToLower(m.Stage) == "group" {
-			groupMatches = append(groupMatches, m)
-		} else {
+		if strings.ToLower(m.Stage) != "group" {
 			drawMatches = append(drawMatches, m)
 		}
 	}
@@ -1761,14 +1759,14 @@ func BuildTournamentPdfContent(pdf *fpdf.Fpdf, t *event.Event, divs []*division.
 
 						pdf.SetFont("Arial", "B", 6)
 						pdf.SetTextColor(0, 0, 0)
-						champName := tr("TBD")
+						champName := "TBD"
 						if m.Player1 != nil && m.Player1.Player != nil {
 							champName = strings.ToUpper(formatPlayerName(m.Player1.Player))
 						}
 
 						// Print champion text
 						pdf.SetTextColor(0, 0, 0) // black name
-						pdf.Text(x+2, y+boxH/2+1, tr("🏆 "+truncateStr(champName, 22)))
+						pdf.Text(x+2, y+boxH/2+1, tr(truncateStr(champName, 22)))
 
 						continue
 					}
