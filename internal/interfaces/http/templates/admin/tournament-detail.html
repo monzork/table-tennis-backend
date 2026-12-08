@@ -27,7 +27,7 @@
                    {{t .T "admin.common.edit"}}
                 </button>
                 <button
-                   onclick="document.getElementById('add-event-to-tournament-modal').classList.remove('hidden')"
+                   onclick="document.getElementById('add-event-to-tournament-modal').showModal()"
                    class="flex-1 sm:flex-none flex justify-center items-center gap-2 px-6 py-2.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold uppercase tracking-widest rounded-xl transition-all border border-white/20">
                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                    {{t .T "admin.tournament_detail.add_event_btn"}}
@@ -190,9 +190,9 @@
 </div>
 
 {{/* ── Edit Tournament Modal ── */}}
-<div id="edit-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
+<dialog id="edit-tournament-modal" class="modal bg-black/80 backdrop-blur-md">
   <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-2xl w-full mx-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-    <button onclick="document.getElementById('edit-tournament-modal').classList.add('hidden')"
+    <button onclick="document.getElementById('edit-tournament-modal').close()"
             class="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
@@ -206,11 +206,11 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 {{/* ── Add Singles Event Modal ── */}}
-<div id="add-event-to-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
+<dialog id="add-event-to-tournament-modal" class="modal bg-black/80 backdrop-blur-md">
   <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-lg w-full mx-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-    <button onclick="document.getElementById('add-event-to-tournament-modal').classList.add('hidden')"
+    <button onclick="document.getElementById('add-event-to-tournament-modal').close()"
             class="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
@@ -256,12 +256,11 @@
       <button type="submit" class="w-full bg-white hover:bg-gray-200 text-black font-extrabold py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg mt-2">{{t .T "admin.tournaments.submit_btn"}}</button>
     </form>
   </div>
-</div>
+</dialog>
 
 <script>
 function openEditEventModal(eventId) {
-  const modal = document.getElementById('edit-tournament-modal');
-  modal.classList.remove('hidden');
+  document.getElementById('edit-tournament-modal').showModal();
   htmx.trigger('#edit-tournament-modal-body', 'openEditModal');
 }
 

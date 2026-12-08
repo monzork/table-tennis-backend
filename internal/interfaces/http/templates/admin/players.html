@@ -14,11 +14,11 @@
                 <svg class="w-4 h-4 absolute left-4 top-2.5 text-gray-500 group-focus-within:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
             <a href="/admin/players/export" hx-boost="false" download class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold py-2 px-5 rounded-full transition-all uppercase tracking-wider text-sm">{{t .T "admin.players.export_btn"}}</a>
-            <button hx-on:click="document.getElementById('import-player-modal').classList.remove('hidden')" class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold py-2 px-5 rounded-full transition-all uppercase tracking-wider text-sm flex items-center gap-2">
+            <button hx-on:click="document.getElementById('import-player-modal').showModal()" class="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold py-2 px-5 rounded-full transition-all uppercase tracking-wider text-sm flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                 {{t .T "admin.players.import_btn"}}
             </button>
-            <button hx-on:click="document.getElementById('add-player-modal').classList.remove('hidden')" class="bg-white hover:bg-gray-200 text-black font-bold py-2 px-6 rounded-full transition-all uppercase tracking-wider text-sm">{{t .T "admin.players.add_btn"}}</button>
+            <button hx-on:click="document.getElementById('add-player-modal').showModal()" class="bg-white hover:bg-gray-200 text-black font-bold py-2 px-6 rounded-full transition-all uppercase tracking-wider text-sm">{{t .T "admin.players.add_btn"}}</button>
         </div>
     </header>
 
@@ -57,13 +57,13 @@
 </div>
 
 <!-- Import Modal -->
-<div id="import-player-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center z-100">
+<dialog id="import-player-modal" class="modal bg-black/80 backdrop-blur-xs">
     <div class="bg-club-panel border border-white/10 p-8 rounded-2xl max-w-lg w-full relative">
-        <button hx-on:click="document.getElementById('import-player-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white">&times;</button>
+        <button hx-on:click="document.getElementById('import-player-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white">&times;</button>
         <h2 class="text-2xl font-bold uppercase mb-2 tracking-wide">{{t .T "admin.players.import_title"}}</h2>
         <p class="text-gray-400 text-sm mb-6">{{safeHTML (t .T "admin.players.import_desc")}}</p>
 
-        <form hx-post="/players/import" hx-encoding="multipart/form-data" hx-target="#import-result" hx-on::after-request="if(event.target === this && event.detail.successful) setTimeout(() => document.getElementById('import-player-modal').classList.add('hidden'), 1500)">
+        <form hx-post="/players/import" hx-encoding="multipart/form-data" hx-target="#import-result" hx-on::after-request="if(event.target === this && event.detail.successful) setTimeout(() => document.getElementById('import-player-modal').close(), 1500)">
             <input type="file" name="file" accept=".csv,.xlsx,.xls" required class="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20 mb-4 cursor-pointer">
 
             <div class="flex gap-4 mb-5">
@@ -79,14 +79,14 @@
 
         <div id="import-result" class="mt-5 text-sm"></div>
     </div>
-</div>
+</dialog>
 
 <!-- Add Modal -->
-<div id="add-player-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center z-100">
+<dialog id="add-player-modal" class="modal bg-black/80 backdrop-blur-xs">
     <div class="bg-club-panel border border-white/10 p-8 rounded-2xl max-w-md w-full relative">
-        <button hx-on:click="document.getElementById('add-player-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white">&times;</button>
+        <button hx-on:click="document.getElementById('add-player-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white">&times;</button>
         <h2 class="text-2xl font-bold uppercase mb-6 tracking-wide">{{t .T "admin.players.new_athlete_title"}}</h2>
-        <form hx-post="/players" hx-encoding="multipart/form-data" hx-target="#player-list" hx-swap="beforeend" hx-on::after-request="if(event.target === this && event.detail.successful) { document.getElementById('add-player-modal').classList.add('hidden'); this.reset(); document.getElementById('add-country').dispatchEvent(new Event('change')); }" class="space-y-4">
+        <form hx-post="/players" hx-encoding="multipart/form-data" hx-target="#player-list" hx-swap="beforeend" hx-on::after-request="if(event.target === this && event.detail.successful) { document.getElementById('add-player-modal').close(); this.reset(); document.getElementById('add-country').dispatchEvent(new Event('change')); }" class="space-y-4">
             <div class="grid grid-cols-2 gap-4">
                 <input type="text" name="firstName" placeholder="{{t .T "register.first_name"}}" required class="bg-black/50 border border-white/10 rounded-lg p-3 text-white focus:outline-hidden focus:border-white transition-colors">
                 <input type="text" name="secondName" placeholder="{{t .T "admin.players.second_name_opt"}}" class="bg-black/50 border border-white/10 rounded-lg p-3 text-white focus:outline-hidden focus:border-white transition-colors">
@@ -165,16 +165,16 @@
             <button type="submit" class="w-full bg-white hover:bg-gray-200 text-black font-bold py-3 rounded-xl transition-all uppercase tracking-wider mt-4">{{t .T "admin.players.register_btn"}}</button>
         </form>
     </div>
-</div>
+</dialog>
 
 <!-- Edit Modal -->
-<div id="edit-player-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-100 transition-all duration-300">
+<dialog id="edit-player-modal" class="modal bg-black/80 backdrop-blur-md">
     <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto relative shadow-2xl" id="edit-modal-content">
         <!-- Content loaded via HTMX from /players/:id/edit -->
         <div class="flex justify-center p-8">
             <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
         </div>
     </div>
-</div>
+</dialog>
 
 

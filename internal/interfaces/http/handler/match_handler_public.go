@@ -247,7 +247,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 					</div>
 					<h3 class="text-2xl font-black uppercase tracking-tight text-white mb-2">Set Finished!</h3>
 					<p class="text-gray-400 text-sm font-mono mb-8">The set results have been successfully recorded.</p>
-					<button type="button" onclick="document.getElementById('public-score-modal')?.classList.add('hidden')" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
+					<button type="button" onclick="document.getElementById('public-score-modal')?.close()" class="bg-white hover:bg-gray-200 text-black font-black py-4 px-10 rounded-2xl transition-all uppercase tracking-widest text-xs shadow-lg">
 						Return to Bracket
 					</button>
 				</div>`)

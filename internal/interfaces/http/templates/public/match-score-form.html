@@ -15,12 +15,16 @@
     data-player-b="{{.PlayerB}}"
     data-points-to-win="{{.PointsToWin}}"
     data-points-margin="{{.PointsMargin}}"
+    data-invalid-set="{{t .T "score_pub.invalid_set"}}"
+    data-sure="{{t .T "confirm.js_sure"}}"
+    data-wins="{{t .T "confirm.js_wins"}}"
+    data-over="{{t .T "confirm.js_over"}}"
+    data-tie="{{t .T "confirm.js_tie"}}"
     hx-post="/public/matches/score/update"
     hx-trigger="confirmed"
     hx-target="#public-score-result"
     hx-swap="innerHTML"
-    hx-on::before-request="const btn = this.querySelector('button[type=\'submit\']'); if(btn) { btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed'); }"
-    hx-on::after-request="const btn = this.querySelector('button[type=\'submit\']'); if(btn) { btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed'); }"
+    hx-disabled-elt="find button[type='submit']"
     class="space-y-3 mb-4">
     
     <input type="hidden" name="tournamentId" value="{{.EventID}}">
@@ -45,7 +49,7 @@
     </div>
 
     <div id="public-score-set-error" class="hidden text-[11px] text-red-400 mb-2 font-mono text-center"></div>
-    <div id="public-score-result" class="hidden text-sm text-red-400 mb-2 font-mono text-center"></div>
+    <div id="public-score-result" class="empty:hidden text-sm text-red-400 mb-2 font-mono text-center"></div>
 
     <div class="flex gap-2">
         <button type="button" onclick="applyPublicForfeit('A')"
@@ -60,195 +64,28 @@
 
     <div class="flex gap-3">
         <button type="button"
-            onclick="document.getElementById('public-score-modal').classList.add('hidden')"
+            onclick="document.getElementById('public-score-modal').close()"
             class="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 hover:text-white font-bold py-4 rounded-2xl transition-all uppercase tracking-widest text-xs">
             {{t .T "score_pub.cancel"}}
         </button>
         <button type="submit" id="public-score-submit-btn"
-            class="flex-2 bg-white hover:bg-gray-100 text-black font-black py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg text-xs">
+            class="flex-2 bg-white hover:bg-gray-100 text-black font-black py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg text-xs data-disabled-by-htmx:opacity-50 data-disabled-by-htmx:cursor-not-allowed">
             {{t .T "score_pub.submit"}}
         </button>
     </div>
 </form>
 
 <!-- Custom CSS Confirmation Modal -->
-<div id="custom-confirm-modal" class="hidden fixed inset-0 z-10000 flex items-center justify-center bg-black/80 backdrop-blur-md">
+<dialog id="custom-confirm-modal" class="modal bg-black/80 backdrop-blur-md">
     <div class="bg-[#111] p-8 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full mx-4 transform transition-all text-center relative overflow-hidden">
         <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-tournaments-none"></div>
         <h3 class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t .T "confirm.title"}}</h3>
         <p id="custom-confirm-msg" class="text-sm text-gray-400 font-mono mb-8 whitespace-pre-wrap leading-relaxed"></p>
         <div class="flex gap-4 relative z-10">
-            <button type="button" onclick="document.getElementById('custom-confirm-modal').classList.add('hidden')" class="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">{{t .T "score_pub.cancel"}}</button>
-            <button type="button" onclick="document.getElementById('custom-confirm-modal').classList.add('hidden'); htmx.trigger('#public-score-form', 'confirmed');" class="flex-1 bg-green-500 hover:bg-green-400 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors shadow-[0_0_15px_rgba(34,197,94,0.3)]">{{t .T "confirm.confirm_btn"}}</button>
+            <button type="button" onclick="document.getElementById('custom-confirm-modal').close()" class="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">{{t .T "score_pub.cancel"}}</button>
+            <button type="button" onclick="document.getElementById('custom-confirm-modal').close(); htmx.trigger('#public-score-form', 'confirmed');" class="flex-1 bg-green-500 hover:bg-green-400 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors shadow-[0_0_15px_rgba(34,197,94,0.3)]">{{t .T "confirm.confirm_btn"}}</button>
         </div>
     </div>
-</div>
+</dialog>
 
-<script>
-// A "decider" set (beyond the guaranteed minimum of ceil(bestOf/2) sets) only
-// makes sense once the previous sets are tied with neither side one set away
-// from having already won the match — e.g. Bo3's 3rd set stays disabled until
-// the first two sets are split 1-1, not enterable after a 2-0 sweep. Rows stay
-// visible (just grayed out) rather than hidden, so players can see up front
-// how many sets the match could go to.
-//
-// A set only counts as "complete" once it actually satisfies the stage's win
-// condition (reach the points target, win by the configured margin) — the
-// same rule the backend uses to decide set winners — not just "whichever
-// number is higher". An entered-but-invalid set (e.g. 5-3) blocks submission
-// and is shown with an error instead of being silently treated as a win.
-function isValidPublicSet(a, b, pointsToWin, margin) {
-    if (isNaN(a) || isNaN(b)) return null;
-    const diff = Math.abs(a - b);
-    return (a >= pointsToWin || b >= pointsToWin) && diff >= margin;
-}
-
-function updatePublicSetVisibility() {
-    const form = document.getElementById('public-score-form');
-    const container = document.getElementById('public-score-sets');
-    if (!container || !form) return;
-    const pointsToWin = parseInt(form.getAttribute('data-points-to-win')) || 11;
-    const margin = parseInt(form.getAttribute('data-points-margin')) || 2;
-    const rows = Array.from(container.querySelectorAll('.set-row'));
-    const bestOf = rows.length;
-    const target = Math.ceil(bestOf / 2);
-
-    let winsA = 0, winsB = 0;
-    let priorComplete = true;
-    let hasInvalidSet = false;
-
-    rows.forEach((row, idx) => {
-        const setNumber = idx + 1;
-        const inputA = row.querySelector('input[name="scores[]_a"]');
-        const inputB = row.querySelector('input[name="scores[]_b"]');
-        const isCore = setNumber <= target;
-        const decided = winsA >= target || winsB >= target;
-        const eligible = isCore || (priorComplete && !decided);
-
-        if (eligible) {
-            row.classList.remove('opacity-30', 'pointer-events-none');
-            inputA.disabled = false;
-            inputB.disabled = false;
-
-            const a = parseInt(inputA.value);
-            const b = parseInt(inputB.value);
-            const valid = isValidPublicSet(a, b, pointsToWin, margin);
-            if (valid === true) {
-                inputA.classList.remove('border-red-500');
-                inputB.classList.remove('border-red-500');
-                if (a > b) winsA++;
-                else if (b > a) winsB++;
-            } else if (valid === false) {
-                inputA.classList.add('border-red-500');
-                inputB.classList.add('border-red-500');
-                hasInvalidSet = true;
-                priorComplete = false;
-            } else {
-                inputA.classList.remove('border-red-500');
-                inputB.classList.remove('border-red-500');
-                priorComplete = false;
-            }
-        } else {
-            row.classList.add('opacity-30', 'pointer-events-none');
-            inputA.disabled = true;
-            inputB.disabled = true;
-            inputA.value = '';
-            inputB.value = '';
-            inputA.classList.remove('border-red-500');
-            inputB.classList.remove('border-red-500');
-            priorComplete = false;
-        }
-    });
-
-    const errorEl = document.getElementById('public-score-set-error');
-    const submitBtn = document.getElementById('public-score-submit-btn');
-    if (hasInvalidSet) {
-        errorEl.textContent = "{{t .T "score_pub.invalid_set"}}".replace('{points}', pointsToWin).replace('{margin}', margin);
-        errorEl.classList.remove('hidden');
-        if (submitBtn) submitBtn.disabled = true;
-    } else {
-        errorEl.classList.add('hidden');
-        if (submitBtn) submitBtn.disabled = false;
-    }
-
-    return !hasInvalidSet;
-}
-
-// Forfeit: fill 11-0 for only the sets needed to win (same as the admin form),
-// flag the submission, and go through the normal confirm modal. Editing any
-// score afterwards drops the flag so a hand-typed result is never a forfeit.
-function applyPublicForfeit(forfeitingTeam) {
-    const form = document.getElementById('public-score-form');
-    const rowsA = form.querySelectorAll('input[name="scores[]_a"]');
-    const rowsB = form.querySelectorAll('input[name="scores[]_b"]');
-    const setsToWin = Math.ceil((rowsA.length + 1) / 2);
-    for (let i = 0; i < rowsA.length; i++) {
-        const fill = i < setsToWin;
-        rowsA[i].value = fill ? (forfeitingTeam === 'A' ? '0' : '11') : '';
-        rowsB[i].value = fill ? (forfeitingTeam === 'A' ? '11' : '0') : '';
-    }
-    let flag = form.querySelector('input[name="forfeit"]');
-    if (!flag) {
-        flag = document.createElement('input');
-        flag.type = 'hidden';
-        flag.name = 'forfeit';
-        form.appendChild(flag);
-    }
-    flag.value = 'true';
-    updatePublicSetVisibility();
-    form.requestSubmit();
-}
-
-document.getElementById('public-score-sets').addEventListener('input', function() {
-    const flag = document.querySelector('#public-score-form input[name="forfeit"]');
-    if (flag) flag.remove();
-});
-document.getElementById('public-score-sets').addEventListener('input', updatePublicSetVisibility);
-updatePublicSetVisibility();
-
-document.getElementById('public-score-form').addEventListener('submit', function(e) {
-    e.preventDefault();
-    if (!updatePublicSetVisibility()) return;
-
-    let setsA = 0; let setsB = 0;
-    let inputsA = this.querySelectorAll('input[name=\'scores[]_a\']');
-    let inputsB = this.querySelectorAll('input[name=\'scores[]_b\']');
-    let hasScores = false;
-
-    for (let i = 0; i < inputsA.length; i++) {
-        let a = parseInt(inputsA[i].value);
-        let b = parseInt(inputsB[i].value);
-        if (!isNaN(a) && !isNaN(b)) {
-            hasScores = true;
-            if (a > b) setsA++;
-            else if (b > a) setsB++;
-        }
-    }
-
-    if (hasScores) {
-        let pA = this.getAttribute('data-player-a');
-        let pB = this.getAttribute('data-player-b');
-        let msg = "{{t .T "confirm.js_sure"}}\n\n";
-
-        if (setsA > setsB) {
-            msg += `<span class="text-white font-bold">${pA}</span> {{t .T "confirm.js_wins"}} <span class="text-green-400 font-black">${setsA} - ${setsB}</span> {{t .T "confirm.js_over"}} <span class="text-white font-bold">${pB}</span>`;
-        } else if (setsB > setsA) {
-            msg += `<span class="text-white font-bold">${pB}</span> {{t .T "confirm.js_wins"}} <span class="text-green-400 font-black">${setsB} - ${setsA}</span> {{t .T "confirm.js_over"}} <span class="text-white font-bold">${pA}</span>`;
-        } else {
-            msg += `{{t .T "confirm.js_tie"}} <span class="text-yellow-400 font-black">${setsA} - ${setsB}</span>`;
-        }
-
-        document.getElementById('custom-confirm-msg').innerHTML = msg;
-        document.getElementById('custom-confirm-modal').classList.remove('hidden');
-    } else {
-        htmx.trigger(this, 'confirmed');
-    }
-});
-
-// Show error div when it has content
-document.getElementById('public-score-result').addEventListener('DOMSubtreeModified', function() {
-    if (this.textContent.trim() !== '') {
-        this.classList.remove('hidden');
-    }
-});
-</script>
+<script src="/static/js/score-public.js?v=2"></script>

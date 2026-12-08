@@ -680,6 +680,11 @@ func (h *EventHandler) Board(c *fiber.Ctx) error {
 
 	tables := event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event))
 
+	divChecked := make(map[string]bool)
+	for _, d := range selectedDivs {
+		divChecked[d] = true
+	}
+
 	lang := getLang(c)
 	return c.Render("admin/event-board", merge(tMap(lang), fiber.Map{
 		"Event":        view.Event,
@@ -687,8 +692,8 @@ func (h *EventHandler) Board(c *fiber.Ctx) error {
 		"InProgress":   view.InProgress,
 		"Finished":     view.Finished,
 		"AllDivisions": view.AllDivs,
-		"SelectedDivs": selectedDivs,
-		"Query":        q,
+		"SelectedDivs": divChecked,
+		"QueryQ":       q,
 		"Tables":       tables,
 	}), "layouts/admin")
 }

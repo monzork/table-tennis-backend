@@ -722,7 +722,7 @@ func (h *PlayerHandler) Import(c *fiber.Ctx) error {
 	if len(result.Errors) > 0 {
 		errHTML = `<ul class="text-yellow-400 mt-2 space-y-1 text-xs">`
 		for _, e := range result.Errors {
-			errHTML += fmt.Sprintf(`<li>⚠ %s</li>`, e)
+			errHTML += fmt.Sprintf(`<li>⚠ %s</li>`, html.EscapeString(e))
 		}
 		errHTML += `</ul>`
 	}

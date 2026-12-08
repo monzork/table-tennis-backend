@@ -10,9 +10,10 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
     <meta name="twitter:card" content="summary_large_image">
-    <link href="/static/dist/tailwind.css?v=6" rel="stylesheet">
+    <link href="/static/dist/tailwind.css?v=8" rel="stylesheet">
     <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
     <script src="/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4"></script>
+    <script src="/static/js/live.js?v=1"></script>
     <style>
         @layer base { body {
             background-color: #000;
@@ -34,12 +35,11 @@
         }
     </style>
 </head>
-<body class="bg-black text-white p-6 lg:overflow-hidden" hx-ext="ws" ws-connect="/ws/brackets/tournament_{{.Tournament.ID}}"
-      hx-on::ws-before-message="try { const data = JSON.parse(event.detail.message); if(data.tournament === 'score_updated') { htmx.trigger('body', 'reload-tv'); } } catch(e) {}">
+<body class="bg-black text-white p-6 lg:overflow-hidden" hx-ext="ws" ws-connect="/ws/brackets/tournament_{{.Tournament.ID}}">
 
     <div class="min-h-screen lg:h-screen flex flex-col gap-6"
          hx-get="/tournaments/{{.Tournament.ID}}/tv"
-         hx-trigger="reload-tv from:body, every 30s"
+         hx-trigger="score_updated from:body, every 30s"
          hx-select="#tv-content"
          hx-target="#tv-content"
          hx-swap="outerHTML">
@@ -231,63 +231,5 @@
         </div>
     </div>
 
-    <!-- Auto-Scroll Script -->
-    <script>
-        const scrollDirs = new Map();
-        const scrollPositions = new Map();
-        
-        setInterval(() => {
-            document.querySelectorAll('.auto-scroll-container').forEach(el => {
-                // If content fits without scrolling, do nothing
-                if (el.scrollHeight <= el.clientHeight) return;
-                
-                let dir = scrollDirs.get(el) || 1;
-                
-                // If paused, don't move
-                if (el.dataset.paused === 'true') return;
-
-                let exactPos = scrollPositions.get(el);
-                if (exactPos === undefined) {
-                    exactPos = el.scrollTop;
-                }
-                
-                exactPos += dir * 0.5; // Very slow, smooth scroll speed
-                scrollPositions.set(el, exactPos);
-                el.scrollTop = Math.floor(exactPos);
-                
-                // Check if hit bottom
-                if (dir === 1 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1) {
-                    scrollDirs.set(el, -1);
-                    el.dataset.paused = 'true';
-                    setTimeout(() => { el.dataset.paused = 'false'; }, 4000); // Wait 4 seconds at bottom
-                } 
-                // Check if hit top
-                else if (dir === -1 && el.scrollTop <= 0) {
-                    scrollDirs.set(el, 1);
-                    el.dataset.paused = 'true';
-                    setTimeout(() => { el.dataset.paused = 'false'; }, 4000); // Wait 4 seconds at top
-                }
-            });
-        }, 20); // 50fps smooth scrolling
-
-        // Countdown Timer Logic
-        setInterval(() => {
-            const now = new Date();
-            document.querySelectorAll('.rest-countdown').forEach(el => {
-                const estStart = new Date(el.dataset.time);
-                if (isNaN(estStart.getTime())) return;
-                
-                const diffMs = estStart - now;
-                if (diffMs > 0) {
-                    const mins = Math.floor(diffMs / 60000);
-                    const secs = Math.floor((diffMs % 60000) / 1000);
-                    el.innerText = `REST: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                    el.classList.remove('hidden');
-                } else {
-                    el.classList.add('hidden');
-                }
-            });
-        }, 1000);
-    </script>
 </body>
 </html>

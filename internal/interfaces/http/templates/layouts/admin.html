@@ -8,7 +8,8 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
     <script src="/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4"></script>
-    <link href="/static/dist/tailwind.css?v=6" rel="stylesheet">
+    <script src="/static/js/live.js?v=1"></script>
+    <link href="/static/dist/tailwind.css?v=8" rel="stylesheet">
     <link href="/static/dist/light-theme.css?v=2" rel="stylesheet">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
     <script>
@@ -276,144 +277,23 @@
     </main>
 
     <!-- Global Toast Container -->
-    <div id="toast-container" class="fixed top-6 right-6 z-250 space-y-3 pointer-tournaments-none"></div>
+    <div id="toast-container" popover="manual" class="fixed inset-auto top-6 right-6 overflow-visible bg-transparent text-inherit space-y-3 pointer-tournaments-none"></div>
 
     <!-- Global Styled Confirm Modal (replaces native browser confirm() for hx-confirm) -->
-    <div id="global-confirm-modal" class="hidden fixed inset-0 z-10000 flex items-center justify-center bg-black/80 backdrop-blur-md">
+    <dialog id="global-confirm-modal" class="modal bg-black/80 backdrop-blur-md">
         <div class="bg-club-panel p-8 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full mx-4 text-center relative overflow-hidden">
             <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-tournaments-none"></div>
             <h3 class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t .T "admin.confirm.title"}}</h3>
             <p id="global-confirm-msg" class="text-sm text-gray-400 font-mono mb-8 whitespace-pre-wrap leading-relaxed"></p>
-            <div class="flex gap-4 relative z-10">
-                <button type="button" id="global-confirm-cancel" class="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">{{t .T "admin.confirm.cancel"}}</button>
-                <button type="button" id="global-confirm-yes" class="flex-1 bg-white hover:bg-gray-200 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors">{{t .T "admin.confirm.ok"}}</button>
-            </div>
+            <form method="dialog" class="flex gap-4 relative z-10">
+                <button value="cancel" class="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">{{t .T "admin.confirm.cancel"}}</button>
+                <button value="ok" class="flex-1 bg-white hover:bg-gray-200 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors">{{t .T "admin.confirm.ok"}}</button>
+            </form>
         </div>
-    </div>
-
-    <!-- Speech Synthesis logic -->
-    <script>
-    function playDing() {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
-        oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
-        gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-        oscillator.start(audioCtx.currentTime);
-        oscillator.stop(audioCtx.currentTime + 0.5);
-    }
-
-    // hx-boost="true" on <body> swaps this whole script back in on every
-    // boosted navigation between admin pages, re-executing it — a plain
-    // `const` here would throw "redeclaration of const STAGE_LABELS_ES" on
-    // the second navigation. window.* assignment is safely re-runnable.
-    window.STAGE_LABELS_ES = window.STAGE_LABELS_ES || {
-        group: 'Fase de grupos',
-        r32: 'Dieciseisavos de final',
-        r16: 'Octavos de final',
-        quarterfinal: 'Cuartos de final',
-        semifinal: 'Semifinal',
-        final: 'Final',
-        '3rd_place': 'Tercer lugar',
-    };
-
-    function announceMatch(playerA, playerB, table, stage, division) {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-
-        playDing();
-
-        let text = `Partido de ${playerA} contra ${playerB}.`;
-        const stageLabel = STAGE_LABELS_ES[stage];
-        if (stageLabel) {
-            text += ` ${stageLabel}.`;
-        }
-        if (division && division.trim() !== '') {
-            text += ` ${division}.`;
-        }
-        if (table && table.trim() !== '') {
-            text += ` Mesa ${table}.`;
-        }
-
-        // Repeat 2 times
-        for (let i = 0; i < 2; i++) {
-            const msg = new SpeechSynthesisUtterance(text);
-            msg.lang = 'es-LA'; // Spanish Latin America
-            msg.rate = 0.9;
-            
-            const voices = window.speechSynthesis.getVoices();
-            if (voices.length > 0) {
-                const esVoice = voices.find(v => v.lang.startsWith('es-') && (v.lang.includes('LA') || v.lang.includes('MX') || v.lang.includes('US')));
-                if (esVoice) {
-                    msg.voice = esVoice;
-                } else {
-                    const anyEs = voices.find(v => v.lang.startsWith('es'));
-                    if (anyEs) msg.voice = anyEs;
-                }
-            }
-            
-            window.speechSynthesis.speak(msg);
-        }
-    }
-    
-    function announceGroupFinished() {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        
-        playDing();
-        
-        for (let i = 0; i < 3; i++) {
-            const msg = new SpeechSynthesisUtterance("Atención, la fase de grupos ha finalizado. Por favor, prepárense para la fase eliminatoria.");
-            msg.lang = 'es-LA';
-            msg.rate = 0.9;
-            window.speechSynthesis.speak(msg);
-        }
-    }
-    
-    if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) {
-        speechSynthesis.onvoiceschanged = () => {};
-    }
-
-    document.body.addEventListener('match-started', function(evt) {
-        if (typeof announceMatch === 'function' && evt.detail) {
-            announceMatch(evt.detail.p1, evt.detail.p2, evt.detail.table, evt.detail.stage, evt.detail.division);
-        }
-    });
-
-    document.body.addEventListener('group-stage-finished', function(evt) {
-        if (typeof announceGroupFinished === 'function') {
-            announceGroupFinished();
-        }
-    });
-
-    // Countdown Timer Logic
-    setInterval(() => {
-        const now = new Date();
-        document.querySelectorAll('.rest-countdown').forEach(el => {
-            const estStart = new Date(el.dataset.time);
-            if (isNaN(estStart.getTime())) return;
-            
-            const diffMs = estStart - now;
-            if (diffMs > 0) {
-                const mins = Math.floor(diffMs / 60000);
-                const secs = Math.floor((diffMs % 60000) / 1000);
-                el.innerText = `REST: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-                el.classList.remove('hidden');
-            } else {
-                el.classList.add('hidden');
-            }
-        });
-    }, 1000);
-    </script>
+    </dialog>
 
     <!-- External admin JS (cacheable) -->
-    <script src="/static/js/admin.js?v=14"></script>
-    <script src="/static/js/modal-esc.js?v=1"></script>
+    <script src="/static/js/admin.js?v=16"></script>
     <script src="/static/js/bracket-fit.js?v=1"></script>
 </body>
 </html>

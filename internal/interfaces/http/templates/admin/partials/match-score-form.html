@@ -39,8 +39,7 @@
     {{else}}
     hx-target="#score-error"
     {{end}}
-    hx-on::before-request="const btn = this.querySelector('button[type=\'submit\']'); if(btn) { btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed'); }"
-    hx-on::after-request="const btn = this.querySelector('button[type=\'submit\']'); if(btn) { btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed'); }"
+    hx-disabled-elt="find button[type='submit']"
     data-best-of="{{.BestOf}}"
     class="space-y-3 mb-6">
     
@@ -116,12 +115,12 @@
 
     <div class="flex gap-3">
         <button type="button"
-            onclick="document.getElementById('score-modal').classList.add('hidden')"
+            onclick="document.getElementById('score-modal').close()"
             class="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 hover:text-white font-bold py-4 rounded-2xl transition-all uppercase tracking-widest text-sm">
             {{t .T "score_form.cancel"}}
         </button>
         <button type="submit"
-            class="flex-2 bg-white hover:bg-gray-200 text-black font-extrabold py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg">
+            class="flex-2 bg-white hover:bg-gray-200 text-black font-extrabold py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
             {{t .T "score_form.save_scores"}}
         </button>
     </div>
@@ -131,7 +130,7 @@
 <button type="button"
     hx-post="/matches/{{.MatchID}}/reset"
     hx-swap="none"
-    hx-on::after-request="document.getElementById('score-modal').classList.add('hidden')"
+    hx-on::after-request="document.getElementById('score-modal').close()"
     class="w-full text-[10px] font-bold uppercase tracking-widest text-red-400 border border-red-500/20 hover:border-red-500/40 bg-red-500/5 hover:bg-red-500/10 rounded-xl py-2.5 transition-all mt-2">
     {{t .T "score_form.reset"}}
 </button>

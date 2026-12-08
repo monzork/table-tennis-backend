@@ -87,63 +87,6 @@ document.addEventListener('htmx:afterSwap', function(e) {
     }
 });
 
-// ── Modal Helpers ─────────────────────────────────────────────────────────────
-
-/**
- * Opens a modal by ID, sets aria-hidden=false, and traps focus inside it.
- * @param {string} modalId
- */
-function openModal(modalId) {
-    const modal = document.getElementById(modalId);
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.setAttribute('aria-hidden', 'false');
-
-    // Focus the first focusable element inside the modal
-    const focusable = modal.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    if (focusable.length) focusable[0].focus();
-
-    // Trap focus inside modal
-    modal.__focusTrap = function(e) {
-        if (e.key !== 'Tab') return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey) {
-            if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-        } else {
-            if (document.activeElement === last) { e.preventDefault(); first.focus(); }
-        }
-    };
-    modal.addEventListener('keydown', modal.__focusTrap);
-
-    // Close on Escape key
-    modal.__escListener = function(e) {
-        if (e.key === 'Escape') closeModal(modalId);
-    };
-    document.addEventListener('keydown', modal.__escListener);
-}
-
-/**
- * Closes a modal by ID and restores focus to the previously focused element.
- * @param {string} modalId
- */
-function closeModal(modalId) {
-    const modal = document.getElementById(modalId);
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.setAttribute('aria-hidden', 'true');
-    if (modal.__focusTrap) {
-        modal.removeEventListener('keydown', modal.__focusTrap);
-        modal.__focusTrap = null;
-    }
-    if (modal.__escListener) {
-        document.removeEventListener('keydown', modal.__escListener);
-        modal.__escListener = null;
-    }
-}
-
 // Every table offers two codes: the live point-by-point scoreboard and the
 // form for typing finished sets. scoreUrl is always the latter's address.
 function qrPrintStyle() {
@@ -190,11 +133,11 @@ function chooseQRType(onPick) {
         ['both', es ? 'Los dos' : 'Both'],
         ['', es ? 'Cancelar' : 'Cancel'],
     ];
-    const overlay = document.createElement('div');
+    const overlay = document.createElement('dialog');
     overlay.id = 'qr-type-chooser';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:1.5rem';
+    overlay.className = 'modal bg-black/85 p-6';
+    overlay.onclose = () => overlay.remove();
     const box = document.createElement('div');
-    box.setAttribute('role', 'dialog');
     box.style.cssText = 'width:100%;max-width:340px;background:#111;border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:1.5rem;display:flex;flex-direction:column;gap:.75rem;text-align:center';
     const title = document.createElement('h3');
     title.textContent = es ? '¿Qué código QR imprimir?' : 'Which QR code to print?';
@@ -215,6 +158,7 @@ function chooseQRType(onPick) {
     }
     overlay.appendChild(box);
     document.body.appendChild(overlay);
+    overlay.showModal();
 }
 
 function printQRCode() {
@@ -319,6 +263,18 @@ function printTableQRs(validUrls, type) {
 }
 
 // ── Toasts & UI Notifications ──────────────────────────────────────────────────
+// Open modals sit in the top layer, above any z-index. Re-showing the toast
+// container as a popover puts it above them, whether showToast() or an htmx
+// out-of-band swap added the toast.
+if (document.getElementById('toast-container')) {
+    new MutationObserver((records) => {
+        const container = records[0].target;
+        if (!records.some(r => r.addedNodes.length)) return;
+        if (container.matches(':popover-open')) container.hidePopover();
+        container.showPopover();
+    }).observe(document.getElementById('toast-container'), { childList: true });
+}
+
 function showToast(message, type = 'success') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -331,7 +287,8 @@ function showToast(message, type = 'success') {
         ? `<svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"></path></svg>`
         : `<svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
 
-    toast.innerHTML = `${icon}<span class="text-xs font-bold uppercase tracking-wider text-white/90">${message}</span>`;
+    toast.innerHTML = `${icon}<span class="text-xs font-bold uppercase tracking-wider text-white/90"></span>`;
+    toast.lastElementChild.textContent = message; // may hold player names
 
     container.appendChild(toast);
 
@@ -366,35 +323,18 @@ document.body.addEventListener('htmx:responseError', function() {
 
 // ── Global styled confirm (replaces native confirm() for every hx-confirm) ──────
 document.body.addEventListener('htmx:confirm', function(evt) {
-    if (!evt.detail.question) return; // no hx-confirm on this element, let it proceed
-
     const modal = document.getElementById('global-confirm-modal');
-    const msgEl = document.getElementById('global-confirm-msg');
-    const yesBtn = document.getElementById('global-confirm-yes');
-    const cancelBtn = document.getElementById('global-confirm-cancel');
-    if (!modal || !msgEl || !yesBtn || !cancelBtn) {
-        if (window.confirm(evt.detail.question)) evt.detail.issueRequest(true);
-        return;
-    }
+    // No hx-confirm, or no modal (htmx then asks with confirm() itself).
+    if (!evt.detail.question || !modal) return;
 
     evt.preventDefault();
-    msgEl.textContent = evt.detail.question;
-    modal.classList.remove('hidden');
-
-    function cleanup() {
-        modal.classList.add('hidden');
-        yesBtn.removeEventListener('click', onConfirm);
-        cancelBtn.removeEventListener('click', onCancel);
-    }
-    function onConfirm() {
-        cleanup();
-        evt.detail.issueRequest(true);
-    }
-    function onCancel() {
-        cleanup();
-    }
-    yesBtn.addEventListener('click', onConfirm);
-    cancelBtn.addEventListener('click', onCancel);
+    document.getElementById('global-confirm-msg').textContent = evt.detail.question;
+    modal.returnValue = '';
+    // Assigned, not added: this file runs again after boosted navigation.
+    modal.onclose = () => {
+        if (modal.returnValue === 'ok') evt.detail.issueRequest(true);
+    };
+    modal.showModal();
 });
 
 // Auto-reload bracket and matches after player move
@@ -544,7 +484,7 @@ function showQRCodeModal(matchId, matchup, tableNumber, tournamentId, eventId) {
     matchupEl.textContent = matchup + (tableNumber ? ' (Table ' + tableNumber + ')' : '');
     currentQRScoreUrl = scoreUrl;
     selectQRMode('live');
-    modal.classList.remove('hidden');
+    modal.showModal();
 }
 
 // mode is 'live' (point by point) or 'manual' (type the sets).
@@ -571,7 +511,7 @@ function selectQRMode(mode) {
 }
 
 function openScoreModal(url) {
-    document.getElementById('score-modal').classList.remove('hidden');
+    document.getElementById('score-modal').showModal();
     htmx.ajax('GET', url, { target: '#score-modal-body', swap: 'innerHTML' });
 }
 

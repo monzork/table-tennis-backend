@@ -1,6 +1,6 @@
 <div class="p-8 relative z-10">
     <h2 class="text-3xl font-black uppercase italic tracking-tight mb-8">{{if .Division.ID}}{{t .T "admin.division_form.edit_title"}} <span class="text-white">{{t .T "admin.division_form.word"}}</span>{{else}}{{t .T "admin.division_form.add_title"}} <span class="text-white">{{t .T "admin.division_form.word"}}</span>{{end}}</h2>
-    <form hx-post="/divisions" hx-target="{{if .Division.ID}}#division-{{.Division.ID}}{{else}}#division-list{{end}}" hx-swap="{{if .Division.ID}}outerHTML{{else}}beforeend{{end}}" hx-on::after-request="if(event.target === this && event.detail.successful) document.getElementById('divisionModal').classList.add('hidden')">
+    <form hx-post="/divisions" hx-target="{{if .Division.ID}}#division-{{.Division.ID}}{{else}}#division-list{{end}}" hx-swap="{{if .Division.ID}}outerHTML{{else}}beforeend{{end}}" hx-on::after-request="if(event.target === this && event.detail.successful) document.getElementById('divisionModal').close()">
         <input type="hidden" name="id" value="{{.Division.ID}}">
         <div class="space-y-6">
             <div>
@@ -44,7 +44,7 @@
                 <p class="text-gray-500 text-xs mt-2">{{t .T "admin.division_form.placement_bonus_hint"}}</p>
             </div>
             <div class="flex justify-end gap-4 mt-8 pt-6 border-t border-white/10">
-                <button type="button" hx-on:click="document.getElementById('divisionModal').classList.add('hidden')" class="px-6 py-3 text-gray-400 hover:text-white uppercase tracking-widest text-sm font-bold transition-colors">{{t .T "score_form.cancel"}}</button>
+                <button type="button" hx-on:click="document.getElementById('divisionModal').close()" class="px-6 py-3 text-gray-400 hover:text-white uppercase tracking-widest text-sm font-bold transition-colors">{{t .T "score_form.cancel"}}</button>
                 <button type="submit" class="bg-white hover:bg-gray-200 text-black font-bold py-3 px-8 rounded-lg uppercase tracking-widest text-sm transition-all">{{t .T "admin.division_form.save"}}</button>
             </div>
         </div>

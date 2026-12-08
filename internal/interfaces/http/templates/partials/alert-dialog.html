@@ -1,0 +1,13 @@
+<!-- Styled replacement for the browser's alert() -->
+<dialog id="app-alert" class="m-auto w-[calc(100%-2rem)] max-w-sm bg-club-panel text-white p-8 rounded-3xl border border-white/10 shadow-2xl text-center backdrop:bg-black/80 backdrop:backdrop-blur-md">
+    <p id="app-alert-msg" class="text-sm text-gray-300 mb-8 whitespace-pre-wrap leading-relaxed"></p>
+    <form method="dialog">
+        <button class="w-full bg-white hover:bg-gray-200 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors">{{t .T "common.ok"}}</button>
+    </form>
+</dialog>
+<script>
+    window.appAlert = function (message) {
+        document.getElementById('app-alert-msg').textContent = message;
+        document.getElementById('app-alert').showModal();
+    };
+</script>

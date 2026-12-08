@@ -300,7 +300,7 @@
     </div>
 
     <div class="flex gap-3 mt-2">
-        <button type="button" onclick="document.getElementById('edit-modal').classList.add('hidden')" class="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 font-bold py-4 rounded-2xl transition-all uppercase tracking-widest">{{t .T "admin.event_edit_form.cancel_btn"}}</button>
+        <button type="button" onclick="document.getElementById('edit-modal').close()" class="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 font-bold py-4 rounded-2xl transition-all uppercase tracking-widest">{{t .T "admin.event_edit_form.cancel_btn"}}</button>
         <button type="submit" class="flex-1 bg-white hover:bg-gray-200 text-black font-extrabold py-4 rounded-2xl transition-all uppercase tracking-widest">{{t .T "admin.event_edit_form.save_btn"}}</button>
     </div>
 </form>

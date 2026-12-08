@@ -42,3 +42,44 @@
     color: var(--color-gray-400);
   }
 }
+
+/*
+  Modals are <dialog class="modal"> opened with showModal(). The dialog itself
+  is the full-screen shade and centres its one child, so ::backdrop is unused.
+*/
+@layer components {
+  dialog.modal {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    color: inherit;
+    outline: none;
+  }
+  dialog.modal[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  dialog.modal::backdrop {
+    background: transparent;
+  }
+  /* A request made by htmx.ajax() marks <body>; the admin spinner it shows
+     sits below the top layer, so the open modal shows its own. */
+  body.htmx-request dialog.modal[open] > * {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  body.htmx-request dialog.modal[open]::after {
+    content: '';
+    position: fixed;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 4px solid rgb(255 255 255 / 0.25);
+    border-top-color: #fff;
+    animation: spin 1s linear infinite;
+  }
+}

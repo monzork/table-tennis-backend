@@ -21,7 +21,7 @@
             <button
                 hx-get="/players/{{.Player.ID}}/edit"
                 hx-target="#edit-modal-content"
-                hx-on:click="document.getElementById('edit-player-modal').classList.remove('hidden')"
+                hx-on:click="document.getElementById('edit-player-modal').showModal()"
                 class="text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-white border border-white/10 hover:border-white/30 px-3 py-2 sm:py-1.5 rounded-lg transition-all flex-1 sm:flex-none text-center">
                 {{t .T "admin.common.edit"}}
             </button>

@@ -37,6 +37,9 @@
     .screen { position: fixed; inset: 0; background: #08090c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; text-align: center; }
     .screen > * { width: 100%; max-width: 360px; }
     .primary { background: #fff; color: #000; }
+    dialog { margin: auto; width: calc(100% - 2rem); max-width: 360px; padding: 1.5rem; background: #14161c; color: #fff; border: 1px solid rgba(255,255,255,.15); border-radius: 22px; text-align: center; }
+    dialog::backdrop { background: rgba(0,0,0,.8); }
+    dialog p { margin-bottom: 1.5rem; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -73,6 +76,14 @@
     <button type="button" id="server">{{t .T "live.first_server"}}</button>
     <a class="link" href="/score/{{.MatchID}}">{{t .T "live.manual"}}</a>
   </div>
+
+  <dialog id="confirm" aria-labelledby="question">
+    <p id="question"></p>
+    <form method="dialog" class="row">
+      <button value="no">{{t .T "admin.confirm.cancel"}}</button>
+      <button value="yes" class="primary">{{t .T "admin.confirm.ok"}}</button>
+    </form>
+  </dialog>
 
   <div class="screen" id="done" hidden>
     <h1>{{t .T "live.finished"}}</h1>
@@ -161,6 +172,14 @@
       return (turns % 2 === 0) === startsA ? 'a' : 'b';
     }
 
+    function ask(question, onYes) {
+      const dialog = $('confirm');
+      $('question').textContent = question;
+      dialog.returnValue = '';
+      dialog.addEventListener('close', () => { if (dialog.returnValue === 'yes') onYes(); }, { once: true });
+      dialog.showModal();
+    }
+
     function addPoint(side) {
       keepAwake();
       if (status === 'finished' || decided(sets)) return;
@@ -169,7 +188,12 @@
       if (!last || complete(last)) next.push(last = { a: 0, b: 0 });
       last[side]++;
       // The last point finishes the match and advances the bracket, so ask first.
-      if (decided(next) && !confirm(text.matchPoint.replace('{name}', names[side]))) return;
+      if (decided(next)) {
+        // The popup doesn't freeze the page: drop the point if the score moved meanwhile.
+        const before = JSON.stringify(sets);
+        ask(text.matchPoint.replace('{name}', names[side]), () => { if (JSON.stringify(sets) === before) change(next); });
+        return;
+      }
       change(next);
       if (complete(last) && !decided(next)) {
         $('message').textContent = text.setWon.replace('{n}', next.length).replace('{name}', names[side]).replace('{score}', Math.max(last.a, last.b) + '-' + Math.min(last.a, last.b));

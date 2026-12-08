@@ -7,7 +7,7 @@
         <button
             hx-get="/divisions"
             hx-target="#division-modal-content"
-            hx-on:click="document.getElementById('divisionModal').classList.remove('hidden')"
+            hx-on:click="document.getElementById('divisionModal').showModal()"
             class="bg-white hover:bg-gray-200 text-black font-bold py-3 px-6 rounded-lg transition-all uppercase tracking-widest text-sm flex items-center gap-2">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             {{t .T "admin.divisions.add_btn"}}
@@ -40,12 +40,12 @@
 </div>
 
 <!-- Add/Edit Division Modal -->
-<div id="divisionModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden z-50 flex justify-center items-center overflow-y-auto pt-10 pb-10 transition-all duration-300">
+<dialog id="divisionModal" class="modal bg-black/80 backdrop-blur-md overflow-y-auto pt-10 pb-10">
     <div class="glass w-full max-w-lg rounded-3xl border border-white/10 shadow-2xl relative" id="division-modal-content">
         <!-- Content loaded via HTMX -->
         <div class="flex justify-center p-20">
             <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-white"></div>
         </div>
     </div>
-</div>
+</dialog>
 

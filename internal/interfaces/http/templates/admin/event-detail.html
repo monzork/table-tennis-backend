@@ -10,6 +10,20 @@
 
   {{/* ── Referee Alerts Container ── */}}
   <div id="referee-alerts-container" class="space-y-2"></div>
+  <template id="referee-alert-template">
+    <div onclick="this.remove()" class="cursor-pointer flex items-center justify-between p-4 bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 rounded-2xl shadow-xl backdrop-blur-md animate-fade-in hover:bg-yellow-500/20 transition-colors">
+      <div class="flex items-center gap-3">
+        <span class="text-xl">🔔</span>
+        <div class="flex flex-col">
+          <span class="text-xs font-bold uppercase tracking-widest text-yellow-500 font-mono">{{t .T "admin.event_detail.referee_alert_label"}}</span>
+          <span class="text-sm font-semibold text-white/90" data-message></span>
+        </div>
+      </div>
+      <button class="text-gray-400 hover:text-white transition-colors p-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </template>
 
   {{/* ── Header ──────────────────────────────────────────────── */}}
   <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -72,7 +86,7 @@
       </a>
       <button hx-get="/events/{{.Event.ID}}/edit"
         hx-target="#edit-modal-content"
-        hx-on:click="document.getElementById('edit-modal').classList.remove('hidden')"
+        hx-on:click="document.getElementById('edit-modal').showModal()"
         class="flex-1 sm:flex-none bg-white hover:bg-gray-200 text-black text-sm font-bold py-2 px-6 rounded-full transition-all uppercase tracking-wider">
         {{t .T "admin.common.edit"}}
       </button>
@@ -193,7 +207,7 @@
                            document.getElementById('elo-edit-name').textContent='{{.Player.FirstNameWithSecond}} {{.Player.LastNameWithSecond}}';
                            document.getElementById('elo-edit-singles').value='{{.Player.SinglesElo}}';
                            document.getElementById('elo-edit-doubles').value='{{.Player.DoublesElo}}';
-                           document.getElementById('edit-elo-modal').classList.remove('hidden');"
+                           document.getElementById('edit-elo-modal').showModal();"
                   class="text-gray-600 hover:text-white transition-colors p-1 text-[11px] font-extrabold">✎</button>
                 <button type="button"
                   title="{{t $.T "admin.event_detail.unenroll_title"}}"
@@ -261,7 +275,7 @@
                      document.getElementById('elo-edit-name').textContent='{{.FirstNameWithSecond}} {{.LastNameWithSecond}}';
                      document.getElementById('elo-edit-singles').value='{{.SinglesElo}}';
                      document.getElementById('elo-edit-doubles').value='{{.DoublesElo}}';
-                     document.getElementById('edit-elo-modal').classList.remove('hidden');"
+                     document.getElementById('edit-elo-modal').showModal();"
             class="text-gray-500 hover:text-white transition-colors text-[10px] font-extrabold ml-1" title="{{t $.T "admin.event_detail.edit_seeded_elo_title"}}">✎</button>
           {{end}}
         </div>
@@ -279,7 +293,7 @@
         <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         {{t .T "admin.event_detail.officials_title"}} <span class="text-gray-700 ml-1">({{len .Officials}})</span>
       </h2>
-      <button hx-on:click="document.getElementById('add-official-modal').classList.remove('hidden')" class="text-xs font-bold uppercase tracking-wider text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition-all">
+      <button hx-on:click="document.getElementById('add-official-modal').showModal()" class="text-xs font-bold uppercase tracking-wider text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition-all">
         {{t .T "admin.event_detail.add_official_btn"}}
       </button>
     </div>
@@ -320,7 +334,7 @@
         <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1a4 4 0 10-4-4 4 4 0 004 4zm6 0a4 4 0 10-4-4"/></svg>
         {{t .T "admin.event_detail.team_rosters_title"}}
       </h2>
-      <button hx-on:click="document.getElementById('add-team-modal').classList.remove('hidden')" class="text-xs font-bold uppercase tracking-wider text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition-all">
+      <button hx-on:click="document.getElementById('add-team-modal').showModal()" class="text-xs font-bold uppercase tracking-wider text-white bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition-all">
         {{t .T "admin.event_detail.create_team_btn"}}
       </button>
     </div>
@@ -390,13 +404,13 @@
   </section>
 
   <!-- Add Team Modal -->
-  <div id="add-team-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center z-100 transition-all">
+  <dialog id="add-team-modal" class="modal bg-black/80 backdrop-blur-xs">
     <div class="bg-club-panel border border-white/10 p-6 rounded-2xl max-w-sm w-full relative shadow-2xl">
-      <button hx-on:click="document.getElementById('add-team-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+      <button hx-on:click="document.getElementById('add-team-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
       <h3 class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.create_team_modal_title"}}</h3>
-      <form hx-post="/admin/events/{{.Event.ID}}/teams" class="space-y-4" hx-on:submit="document.getElementById('add-team-modal').classList.add('hidden')">
+      <form hx-post="/admin/events/{{.Event.ID}}/teams" class="space-y-4" hx-on:submit="document.getElementById('add-team-modal').close()">
         <div class="space-y-2">
           <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.team_name_label"}}</label>
           <input type="text" name="name" placeholder="{{t .T "admin.event_detail.team_name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-white text-xs focus:outline-hidden focus:ring-1 focus:ring-white">
@@ -406,17 +420,17 @@
         </button>
       </form>
     </div>
-  </div>
+  </dialog>
   {{end}}
 
   <!-- Add Official Modal -->
-  <div id="add-official-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center z-100 transition-all">
+  <dialog id="add-official-modal" class="modal bg-black/80 backdrop-blur-xs">
     <div class="bg-club-panel border border-white/10 p-6 rounded-2xl max-w-sm w-full relative shadow-2xl">
-      <button hx-on:click="document.getElementById('add-official-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+      <button hx-on:click="document.getElementById('add-official-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
       <h3 class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.add_official_modal_title"}}</h3>
-      <form hx-post="/admin/events/{{.Event.ID}}/officials" class="space-y-4" hx-on:submit="document.getElementById('add-official-modal').classList.add('hidden')">
+      <form hx-post="/admin/events/{{.Event.ID}}/officials" class="space-y-4" hx-on:submit="document.getElementById('add-official-modal').close()">
         <div class="space-y-2">
           <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.select_player_label"}}</label>
           <select name="playerId" required class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
@@ -431,19 +445,19 @@
         </button>
       </form>
     </div>
-  </div>
+  </dialog>
 
   <!-- Edit Seeded Elo Modal -->
-  <div id="edit-elo-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center z-100 transition-all">
+  <dialog id="edit-elo-modal" class="modal bg-black/80 backdrop-blur-xs">
     <div class="bg-club-panel border border-white/10 p-6 rounded-2xl max-w-sm w-full relative shadow-2xl">
-      <button hx-on:click="document.getElementById('edit-elo-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+      <button hx-on:click="document.getElementById('edit-elo-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
       <h3 class="text-xl font-extrabold uppercase mb-1 tracking-tighter">{{t .T "admin.event_detail.correct_elo_title"}}</h3>
       <p id="elo-edit-name" class="text-xs text-gray-500 mb-4"></p>
       <form hx-post="/admin/events/{{.Event.ID}}/participants/elo-before"
         hx-swap="none"
-        hx-on::before-request="document.getElementById('edit-elo-modal').classList.add('hidden')"
+        hx-on::before-request="document.getElementById('edit-elo-modal').close()"
         hx-on::response-error="showToast(event.detail.xhr.responseText, 'error')"
         class="space-y-4">
         <input type="hidden" id="elo-edit-player-id" name="playerId" value="">
@@ -460,7 +474,7 @@
         </button>
       </form>
     </div>
-  </div>
+  </dialog>
 
   {{/* ── Match Rules ──────────────────────────────────────────── */}}
   {{if .Event.StageRules}}
@@ -482,17 +496,13 @@
   {{end}}
 
   {{/* ── Bracket/Groups Area ───────────────────────────────────── */}}
-  <section class="space-y-6" hx-ext="ws" ws-connect="/ws/brackets/{{.Event.ID}}"
-           hx-on::ws-open="const el = document.getElementById('ws-status'); if(el) { el.textContent = '{{t .T "board.live"}}'; el.className = 'text-[9px] font-bold uppercase tracking-widest text-green-400'; }"
-           hx-on::ws-close="const el = document.getElementById('ws-status'); if(el) { el.textContent = '{{t .T "board.reconnecting"}}'; el.className = 'text-[9px] font-bold uppercase tracking-widest text-red-400'; }"
-           hx-on::ws-error="const el = document.getElementById('ws-status'); if(el) { el.textContent = '{{t .T "board.reconnecting"}}'; el.className = 'text-[9px] font-bold uppercase tracking-widest text-red-400'; }"
-           hx-on::ws-before-message="try { const data = JSON.parse(event.detail.message); if(data.tournament === 'score_updated') { htmx.trigger('#bracket-container', 'reload-bracket'); htmx.trigger('#custom-matches-list', 'reload-matches'); if (typeof showToast === 'function') { if (data.matchStatus === 'finished' && data.message) { showToast(data.message, 'success'); } else { showToast('📡 Score updated in real-time', 'success'); } } } else if(data.tournament === 'referee_notification') { const container = document.getElementById('referee-alerts-container'); if (container) { const alertId = 'alert-' + Math.random().toString(36).substr(2, 9); const alertHtml = `<div id='${alertId}' onclick='this.remove()' class='cursor-pointer flex items-center justify-between p-4 bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 rounded-2xl shadow-xl backdrop-blur-md animate-fade-in hover:bg-yellow-500/20 transition-colors'><div class='flex items-center gap-3'><span class='text-xl'>🔔</span><div class='flex flex-col'><span class='text-xs font-bold uppercase tracking-widest text-yellow-500 font-mono'>{{t .T "admin.event_detail.referee_alert_label"}}</span><span class='text-sm font-semibold text-white/90'>${data.message}</span></div></div><button class='text-gray-400 hover:text-white transition-colors p-1'><svg class='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></div>`; container.insertAdjacentHTML('beforeend', alertHtml); } } } catch(e) {}">
+  <section class="space-y-6" hx-ext="ws" ws-connect="/ws/brackets/{{.Event.ID}}">
     <div class="flex items-center justify-between">
       <h2 class="text-xs font-bold uppercase text-gray-500 tracking-widest flex items-center gap-2">
         <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
         {{t .T "admin.event_detail.event_draw_title"}}
       </h2>
-      <span id="ws-status" class="text-[9px] font-bold uppercase tracking-widest text-yellow-400">{{t .T "board.connecting"}}</span>
+      <span id="ws-status" data-live="{{t .T "board.live"}}" data-reconnecting="{{t .T "board.reconnecting"}}" class="text-[9px] font-bold uppercase tracking-widest text-yellow-400">{{t .T "board.connecting"}}</span>
     </div>
 
     {{$count := len $participants}}
@@ -500,7 +510,7 @@
     {{if or (gt $count 1) (gt $teamCount 1)}}
     <div id="bracket-container" class="overflow-x-auto pb-4 custom-scrollbar cursor-grab active:cursor-grabbing"
          hx-get="/admin/events/{{.Event.ID}}"
-         hx-trigger="reload-bracket, reload-bracket from:body"
+         hx-trigger="reload-bracket, reload-bracket from:body, score_updated from:body"
          hx-select="#bracket-container > *"
          hx-target="#bracket-container"
          hx-swap="innerHTML focus-scroll:false scroll:none">
@@ -517,11 +527,11 @@
 
 
 {{/* ── Score Entry Modal ── */}}
-<div id="score-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
+<dialog id="score-modal" class="modal bg-black/80 backdrop-blur-md">
   <div class="bg-club-panel border border-white/10 rounded-3xl max-w-md w-full relative shadow-2xl" id="score-modal-content">
     <div class="flex items-center justify-between px-8 pt-7 pb-0">
       <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">{{t .T "board.score_entry"}}</span>
-      <button onclick="document.getElementById('score-modal').classList.add('hidden')" class="text-gray-400 hover:text-white transition-colors">
+      <button onclick="document.getElementById('score-modal').close()" class="text-gray-400 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
     </div>
@@ -531,24 +541,24 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 {{/* ── Edit Modal ── */}}
-<div id="edit-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-100">
+<dialog id="edit-modal" class="modal bg-black/80 backdrop-blur-md">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-2xl w-full relative shadow-2xl overflow-y-auto max-h-[90vh]" id="edit-modal-content">
-    <button onclick="document.getElementById('edit-modal').classList.add('hidden')" class="absolute top-6 right-6 text-gray-400 hover:text-white">
+    <button onclick="document.getElementById('edit-modal').close()" class="absolute top-6 right-6 text-gray-400 hover:text-white">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
     <div class="flex justify-center p-8">
         <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
     </div>
   </div>
-</div>
+</dialog>
 
 {{/* ── QR Code Modal ── */}}
-<div id="qr-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
+<dialog id="qr-modal" class="modal bg-black/80 backdrop-blur-md">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-sm w-full relative shadow-2xl text-center">
-    <button onclick="document.getElementById('qr-modal').classList.add('hidden')" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
+    <button onclick="document.getElementById('qr-modal').close()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
     
@@ -584,7 +594,7 @@
       </a>
     </div>
   </div>
-</div>
+</dialog>
 
 <style>
 .custom-scrollbar::-webkit-scrollbar { height: 8px; }

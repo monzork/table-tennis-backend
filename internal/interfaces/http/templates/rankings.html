@@ -101,7 +101,7 @@
                         <option value="{{.Name}}" {{if eq .Name $.Division}}selected{{end}}>{{.Name}}</option>
                         {{end}}
                     </select>
-                    <button type="button" onclick="document.getElementById('rules-modal').classList.remove('hidden')" class="bg-black/50 border border-white/10 hover:border-white/30 hover:bg-white/5 text-gray-400 hover:text-white rounded-xl p-3 transition-colors flex items-center justify-center" title="{{t .T "rankings.div_rules_title"}}">
+                    <button type="button" onclick="document.getElementById('rules-modal').showModal()" class="bg-black/50 border border-white/10 hover:border-white/30 hover:bg-white/5 text-gray-400 hover:text-white rounded-xl p-3 transition-colors flex items-center justify-center" title="{{t .T "rankings.div_rules_title"}}">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     </button>
                 </div>
@@ -131,9 +131,9 @@
 </div>
 
 <!-- Rules Modal -->
-<div id="rules-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
+<dialog id="rules-modal" class="modal bg-black/80 backdrop-blur-md">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-lg w-full relative shadow-2xl">
-    <button onclick="document.getElementById('rules-modal').classList.add('hidden')" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
+    <button onclick="document.getElementById('rules-modal').close()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
     </button>
     <h3 class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-6">{{t .T "rankings.div_rules_modal_title"}}</h3>
@@ -160,4 +160,4 @@
       {{t .T "rankings.div_rules_desc"}}
     </div>
   </div>
-</div>
+</dialog>
