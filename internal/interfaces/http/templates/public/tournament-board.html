@@ -10,15 +10,15 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
     <meta name="twitter:card" content="summary_large_image">
-    <link href="/static/dist/tailwind.css?v=3" rel="stylesheet">
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    <script src="https://unpkg.com/htmx.org@1.9.10/dist/ext/ws.js"></script>
+    <link href="/static/dist/tailwind.css?v=5" rel="stylesheet">
+    <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
+    <script src="/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4"></script>
     <style>
-        body {
+        @layer base { body {
             background-color: #000;
             color: #fff;
             font-family: 'Inter', system-ui, sans-serif;
-        }
+        } }
         .glass {
             background: rgba(255, 255, 255, 0.05);
             backdrop-filter: blur(10px);
@@ -112,11 +112,11 @@
                                         <div class="px-4 flex flex-col items-center justify-center">
                                             <span class="text-[10px] font-black uppercase tracking-widest text-gray-600 mb-1">{{t $.T "tv.vs"}}</span>
                                             <div class="flex items-center gap-1.5">
-                                                <span class="px-1.5 py-0.5 rounded bg-white/5 text-[8px] uppercase tracking-widest text-gray-400">{{if .TournamentName}}{{.TournamentName}}{{else}}{{.Stage}}{{end}}</span>
+                                                <span class="px-1.5 py-0.5 rounded-sm bg-white/5 text-[8px] uppercase tracking-widest text-gray-400">{{if .TournamentName}}{{.TournamentName}}{{else}}{{.Stage}}{{end}}</span>
                                                 {{if eq .Category "men"}}
-                                                    <span class="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] uppercase tracking-widest font-black">M</span>
+                                                    <span class="px-1.5 py-0.5 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] uppercase tracking-widest font-black">M</span>
                                                 {{else if eq .Category "women"}}
-                                                    <span class="px-1.5 py-0.5 rounded bg-pink-500/10 border border-pink-500/20 text-pink-400 text-[8px] uppercase tracking-widest font-black">F</span>
+                                                    <span class="px-1.5 py-0.5 rounded-sm bg-pink-500/10 border border-pink-500/20 text-pink-400 text-[8px] uppercase tracking-widest font-black">F</span>
                                                 {{end}}
                                             </div>
                                         </div>
@@ -152,18 +152,18 @@
                                         <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400 flex items-center gap-1.5 flex-wrap">
                                             {{if .TournamentName}}{{.TournamentName}}{{else}}{{if .DivisionName}}{{.DivisionName}}{{else}}{{.GroupName}}{{end}}{{end}} • {{.Stage}}
                                             {{if eq .Category "men"}}
-                                                <span class="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black">M</span>
+                                                <span class="px-1.5 py-0.5 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black">M</span>
                                             {{else if eq .Category "women"}}
-                                                <span class="px-1.5 py-0.5 rounded bg-pink-500/10 border border-pink-500/20 text-pink-400 text-[8px] font-black">F</span>
+                                                <span class="px-1.5 py-0.5 rounded-sm bg-pink-500/10 border border-pink-500/20 text-pink-400 text-[8px] font-black">F</span>
                                             {{end}}
                                             {{if .EstimatedStartTime}}
-                                                <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400/80 border border-orange-500/20 px-1.5 py-0.5 rounded font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
+                                                <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400/80 border border-orange-500/20 px-1.5 py-0.5 rounded-sm font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
                                             {{end}}
                                         </span>
                                         {{if .TableNumber}}
-                                            <span class="px-2 py-0.5 rounded bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest animate-pulse">{{t $.T "tv.table"}} {{.TableNumber}}</span>
+                                            <span class="px-2 py-0.5 rounded-sm bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest animate-pulse">{{t $.T "tv.table"}} {{.TableNumber}}</span>
                                         {{else}}
-                                            <span class="px-2 py-0.5 rounded bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-widest border border-white/10">{{t $.T "tv.waiting"}}</span>
+                                            <span class="px-2 py-0.5 rounded-sm bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-widest border border-white/10">{{t $.T "tv.waiting"}}</span>
                                         {{end}}
                                     </div>
                                     <div class="flex justify-between items-center text-lg">
@@ -198,9 +198,9 @@
                                     <span class="text-[9px] font-bold uppercase tracking-widest text-gray-500 flex items-center gap-1.5">
                                         {{if .TournamentName}}{{.TournamentName}}{{end}} • {{.Stage}}
                                         {{if eq .Category "men"}}
-                                            <span class="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[7px] font-black">M</span>
+                                            <span class="px-1.5 py-0.5 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[7px] font-black">M</span>
                                         {{else if eq .Category "women"}}
-                                            <span class="px-1.5 py-0.5 rounded bg-pink-500/10 border border-pink-500/20 text-pink-400 text-[7px] font-black">F</span>
+                                            <span class="px-1.5 py-0.5 rounded-sm bg-pink-500/10 border border-pink-500/20 text-pink-400 text-[7px] font-black">F</span>
                                         {{end}}
                                     </span>
                                     <div class="flex-1 flex justify-between items-center text-sm sm:text-base">

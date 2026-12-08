@@ -18,36 +18,36 @@
       <div class="sm:col-span-2">
         <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.name_label"}}</label>
         <input type="text" name="name" value="{{.Tournament.Name}}" required
-               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-white/30 transition-colors">
+               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
       <div>
         <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.start_date_label"}}</label>
         <input type="date" name="startDate" value="{{.Tournament.StartDate.Format "2006-01-02"}}"
-               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white/30 transition-colors">
+               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
       <div>
         <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.end_date_label"}}</label>
         <input type="date" name="endDate" value="{{.Tournament.EndDate.Format "2006-01-02"}}"
-               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white/30 transition-colors">
+               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
       <div>
         <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.num_tables_label"}}</label>
         <input type="number" name="numTables" value="{{.Tournament.NumTables}}" min="1" max="50"
-               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-white/30 transition-colors">
+               class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
       <div class="flex items-center gap-2 sm:col-span-2">
         <input type="checkbox" id="federationEndorsed" name="federationEndorsed" {{if .Tournament.FederationEndorsed}}checked{{end}}
-               class="accent-white h-4 w-4 bg-black/30 border border-white/10 rounded cursor-pointer">
+               class="accent-white h-4 w-4 bg-black/30 border border-white/10 rounded-sm cursor-pointer">
         <label for="federationEndorsed" class="text-[10px] font-bold uppercase tracking-widest text-gray-400 cursor-pointer">{{t .T "admin.tournament_edit_form.federation_endorsed_label"}}</label>
       </div>
 
       <div class="flex items-center gap-2 sm:col-span-2">
         <input type="checkbox" id="includeIDPhotosInReport" name="includeIDPhotosInReport" {{if .Tournament.IncludeIDPhotosInReport}}checked{{end}}
-               class="accent-white h-4 w-4 bg-black/30 border border-white/10 rounded cursor-pointer">
+               class="accent-white h-4 w-4 bg-black/30 border border-white/10 rounded-sm cursor-pointer">
         <label for="includeIDPhotosInReport" class="text-[10px] font-bold uppercase tracking-widest text-gray-400 cursor-pointer">{{t .T "admin.tournament_edit_form.include_id_photos_label"}}</label>
       </div>
 
@@ -78,13 +78,13 @@
             <input type="hidden" name="eventIds[]" value="{{.ID}}">
             <a href="/admin/events/{{.ID}}" class="block text-xs text-white/70 hover:text-white underline">{{.Name}}</a>
             <div class="flex flex-wrap items-center gap-2">
-              <select name="format_{{.ID}}" class="bg-black/30 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none">
+              <select name="format_{{.ID}}" class="bg-black/30 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-hidden">
                 <option value="groups_elimination" {{if eq .Format "groups_elimination"}}selected{{end}}>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                 <option value="elimination" {{if eq .Format "elimination"}}selected{{end}}>{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                 <option value="round_robin" {{if eq .Format "round_robin"}}selected{{end}}>{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
                 {{if and (ne .Format "groups_elimination") (ne .Format "elimination") (ne .Format "round_robin")}}<option value="{{.Format}}" selected>{{.Format}}</option>{{end}}
               </select>
-              <label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer">{{t $.T "admin.tournaments.pass_count_label"}} <input type="number" name="passCount_{{.ID}}" value="{{.GroupPassCount}}" min="0" class="bg-black/30 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none" style="width:4rem"></label>
+              <label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer">{{t $.T "admin.tournaments.pass_count_label"}} <input type="number" name="passCount_{{.ID}}" value="{{.GroupPassCount}}" min="0" class="bg-black/30 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-hidden" style="width:4rem"></label>
               {{if and (not .Participants) (not .Teams) (not .Matches)}}<label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="remove_{{.ID}}" value="on" class="accent-white h-4 w-4 cursor-pointer">{{t $.T "admin.tournament_edit_form.remove_event"}}</label>{{end}}
             </div>
           </div>
@@ -109,7 +109,7 @@
           <div class="flex items-center justify-between">
             <span class="text-xs text-white/70">{{.Name}}</span>
             <input type="text" name="priority_{{.ID}}" value="{{.Priorities}}" placeholder="{{t $.T "admin.tournament_edit_form.priorities_ph"}}"
-                   class="w-1/2 bg-black/30 border border-white/10 rounded-xl px-3 py-1.5 text-sm text-white placeholder-gray-700 focus:outline-none focus:border-white/30 transition-colors">
+                   class="w-1/2 bg-black/30 border border-white/10 rounded-xl px-3 py-1.5 text-sm text-white placeholder-gray-700 focus:outline-hidden focus:border-white/30 transition-colors">
           </div>
           {{end}}
         </div>

@@ -1,6 +1,8 @@
-const CACHE_NAME = 'open-tdm-v1';
+const CACHE_NAME = 'open-tdm-v2';
 const ASSETS_TO_CACHE = [
-  '/static/dist/tailwind.css',
+  '/static/dist/tailwind.css?v=5',
+  '/static/js/vendor/htmx.min.js?v=2.0.11',
+  '/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4',
   '/static/fonts/outfit.css',
   '/open_tdm.jpeg',
   '/favicon.ico',

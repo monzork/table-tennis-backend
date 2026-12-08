@@ -19,33 +19,33 @@
                 <span id="team-a-name-label">{{if .TeamA}}{{.TeamA.Name}}{{else}}{{t .T "team_form.team_a_default"}}{{end}}</span> {{t .T "team_form.squad_abc"}}
             </h4>
             <div class="space-y-1.5">
-                <select name="squad_a_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_a_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="" disabled {{if not .SquadAP1}}selected{{end}}>{{t .T "team_form.sel_a1"}}</option>
                     {{if .TeamA}}{{range .TeamA.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadAP1}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
-                <select name="squad_a_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_a_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="" disabled {{if not .SquadAP2}}selected{{end}}>{{t .T "team_form.sel_a2"}}</option>
                     {{if .TeamA}}{{range .TeamA.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadAP2}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
 {{if eq .TeamFormat "corbillon"}}
-                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="">{{t .T "team_form.sel_doubles1"}}</option>
                     {{if .TeamA}}{{range .TeamA.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadAP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
-                <select name="squad_a_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_a_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="">{{t .T "team_form.sel_doubles2"}}</option>
                     {{if .TeamA}}{{range .TeamA.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadAP4}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
 {{else}}
-                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="" disabled {{if not .SquadAP3}}selected{{end}}>{{t .T "team_form.sel_a3"}}</option>
                     {{if .TeamA}}{{range .TeamA.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadAP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
@@ -61,33 +61,33 @@
                 <span id="team-b-name-label">{{if .TeamB}}{{.TeamB.Name}}{{else}}{{t .T "team_form.team_b_default"}}{{end}}</span> {{t .T "team_form.squad_xyz"}}
             </h4>
             <div class="space-y-1.5">
-                <select name="squad_b_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_b_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="" disabled {{if not .SquadBP1}}selected{{end}}>{{t .T "team_form.sel_b1"}}</option>
                     {{if .TeamB}}{{range .TeamB.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadBP1}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
-                <select name="squad_b_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_b_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="" disabled {{if not .SquadBP2}}selected{{end}}>{{t .T "team_form.sel_b2"}}</option>
                     {{if .TeamB}}{{range .TeamB.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadBP2}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
 {{if eq .TeamFormat "corbillon"}}
-                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="">{{t .T "team_form.sel_doubles1"}}</option>
                     {{if .TeamB}}{{range .TeamB.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadBP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
-                <select name="squad_b_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_b_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="">{{t .T "team_form.sel_doubles2"}}</option>
                     {{if .TeamB}}{{range .TeamB.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadBP4}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
                     {{end}}{{end}}
                 </select>
 {{else}}
-                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white">
+                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                     <option value="" disabled {{if not .SquadBP3}}selected{{end}}>{{t .T "team_form.sel_b3"}}</option>
                     {{if .TeamB}}{{range .TeamB.Players}}
                     <option value="{{.ID}}" {{if eq .ID $.SquadBP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
@@ -101,7 +101,7 @@
     <!-- Referee (Optional) -->
     <div class="space-y-1 mt-4">
         <label class="text-[10px] font-bold uppercase tracking-widest text-gray-500 block">{{t .T "score_form.referee_label"}}</label>
-        <select name="refereeId" class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-white text-xs focus:outline-none focus:ring-1 focus:ring-white">
+        <select name="refereeId" class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-white text-xs focus:outline-hidden focus:ring-1 focus:ring-white">
             <option value="">{{t .T "score_form.no_referee"}}</option>
             {{range .Participants}}
             <option value="{{.ID}}" {{if $.RefereeID}}{{if eq $.RefereeID .ID}}selected{{end}}{{end}}>
@@ -115,7 +115,7 @@
     <div class="space-y-1">
         <label class="text-[10px] font-bold uppercase tracking-widest text-gray-500 block">{{t .T "score_form.table_number"}}</label>
         {{if .Tables}}
-        <select name="tableNumber" class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-white text-xs focus:outline-none focus:ring-1 focus:ring-white">
+        <select name="tableNumber" class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-white text-xs focus:outline-hidden focus:ring-1 focus:ring-white">
             <option value="">{{t .T "score_form.auto_no_table"}}</option>
             {{range .Tables}}
                 <option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"{{else}}class="text-white bg-black"{{end}} {{if eq $.TableNumberVal .Number}}selected{{end}}>
@@ -124,7 +124,7 @@
             {{end}}
         </select>
         {{else}}
-        <input name="tableNumber" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="50" placeholder="e.g. 1" value="{{if .TableNumber}}{{.TableNumber}}{{end}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white text-base focus:outline-none focus:ring-1 focus:ring-white">
+        <input name="tableNumber" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="50" placeholder="e.g. 1" value="{{if .TableNumber}}{{.TableNumber}}{{end}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white text-base focus:outline-hidden focus:ring-1 focus:ring-white">
         {{end}}
     </div>
 
@@ -145,10 +145,10 @@
     <div class="flex items-center justify-between bg-black/20 border border-white/5 rounded-xl p-3">
         <div class="flex-1">
             <div class="flex items-center gap-1.5">
-                <span class="text-[9px] font-bold uppercase text-gray-500 bg-white/5 px-1.5 py-0.5 rounded font-mono">{{t $.T "team_form.match"}} {{.RoundNumber}}</span>
+                <span class="text-[9px] font-bold uppercase text-gray-500 bg-white/5 px-1.5 py-0.5 rounded-sm font-mono">{{t $.T "team_form.match"}} {{.RoundNumber}}</span>
                 <span class="text-[9px] font-extrabold uppercase tracking-wide text-blue-400">{{.MatchType}}</span>
                 {{if eq .Status "finished"}}
-                <span class="text-[8px] font-bold uppercase tracking-wider text-green-500 bg-green-500/10 px-1 rounded">{{t $.T "status.finished"}}</span>
+                <span class="text-[8px] font-bold uppercase tracking-wider text-green-500 bg-green-500/10 px-1 rounded-sm">{{t $.T "status.finished"}}</span>
                 {{end}}
             </div>
 

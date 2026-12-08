@@ -9,12 +9,12 @@
     {{if .Event.TournamentID}}<input type="hidden" name="eventId" value="{{.Event.TournamentID}}">{{end}}
     <div class="space-y-2">
         <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
-        <input type="text" name="name" value="{{.Event.Name}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+        <input type="text" name="name" value="{{.Event.Name}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
     </div>
     <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.type_label"}}</label>
-            <select name="type" onchange="this.value === 'teams' ? document.getElementById('edit-team-format-container').classList.remove('hidden') : document.getElementById('edit-team-format-container').classList.add('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+            <select name="type" onchange="this.value === 'teams' ? document.getElementById('edit-team-format-container').classList.remove('hidden') : document.getElementById('edit-team-format-container').classList.add('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                 <option value="singles" {{if eq .Event.Type "singles"}}selected{{end}}>{{t .T "admin.event_form.singles"}}</option>
                 <option value="doubles" {{if eq .Event.Type "doubles"}}selected{{end}}>{{t .T "admin.event_form.doubles"}}</option>
                 <option value="teams" {{if eq .Event.Type "teams"}}selected{{end}}>{{t .T "admin.event_form.teams"}}</option>
@@ -22,7 +22,7 @@
         </div>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.format_label"}}</label>
-            <select name="format" id="edit-format-select" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white appearance-none" hx-on:change="this.value === 'groups_elimination' ? (document.getElementById('edit-group-pass-count-container').classList.remove('hidden'), document.getElementById('edit-group-count-input').disabled = false, document.getElementById('edit-group-pass-count-input').disabled = false, document.getElementById('edit-losers-group-pass-count-input').disabled = false, document.getElementById('edit-best-extra-input').disabled = false, document.getElementById('edit-fill-size-select').disabled = false) : (document.getElementById('edit-group-pass-count-container').classList.add('hidden'), document.getElementById('edit-group-count-input').disabled = true, document.getElementById('edit-group-pass-count-input').disabled = true, document.getElementById('edit-losers-group-pass-count-input').disabled = true, document.getElementById('edit-best-extra-input').disabled = true, document.getElementById('edit-fill-size-select').disabled = true)">
+            <select name="format" id="edit-format-select" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none" hx-on:change="this.value === 'groups_elimination' ? (document.getElementById('edit-group-pass-count-container').classList.remove('hidden'), document.getElementById('edit-group-count-input').disabled = false, document.getElementById('edit-group-pass-count-input').disabled = false, document.getElementById('edit-losers-group-pass-count-input').disabled = false, document.getElementById('edit-best-extra-input').disabled = false, document.getElementById('edit-fill-size-select').disabled = false) : (document.getElementById('edit-group-pass-count-container').classList.add('hidden'), document.getElementById('edit-group-count-input').disabled = true, document.getElementById('edit-group-pass-count-input').disabled = true, document.getElementById('edit-losers-group-pass-count-input').disabled = true, document.getElementById('edit-best-extra-input').disabled = true, document.getElementById('edit-fill-size-select').disabled = true)">
                 <option value="elimination" {{if eq .Event.Format "elimination"}}selected{{end}}>{{t .T "admin.event_form.fmt_elimination"}}</option>
                 <option value="double_elimination" {{if eq .Event.Format "double_elimination"}}selected{{end}}>{{t .T "admin.event_edit_form.fmt_double_elimination"}}</option>
                 <option value="groups_elimination" {{if eq .Event.Format "groups_elimination"}}selected{{end}}>{{t .T "admin.event_form.fmt_groups"}}</option>
@@ -32,7 +32,7 @@
     </div>
     <div id="edit-team-format-container" class="space-y-2 {{if ne .Event.Type "teams"}}hidden{{end}}">
         <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.team_format_label"}}</label>
-        <select name="teamFormat" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+        <select name="teamFormat" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
             <option value="olympic" {{if eq .Event.TeamFormat "olympic"}}selected{{end}}>{{t .T "admin.event_form.format_olympic"}}</option>
             <option value="swaythling" {{if eq .Event.TeamFormat "swaythling"}}selected{{end}}>{{t .T "admin.event_form.format_swaythling"}}</option>
             <option value="corbillon" {{if eq .Event.TeamFormat "corbillon"}}selected{{end}}>{{t .T "admin.event_form.format_corbillon"}}</option>
@@ -47,7 +47,7 @@
                     hx-target="#edit-player-selection-grid"
                     hx-include="#edit-player-search, #edit-category-select, #edit-selected-participants-hidden input"
                     hx-trigger="change"
-                    class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                    class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                 <option value="open" {{if eq .Event.EventCategory "open"}}selected{{end}}>{{t .T "admin.event_edit_form.cat_open_full"}}</option>
                 <option value="men" {{if eq .Event.EventCategory "men"}}selected{{end}}>{{t .T "admin.event_edit_form.cat_men_full"}}</option>
                 <option value="women" {{if eq .Event.EventCategory "women"}}selected{{end}}>{{t .T "admin.event_edit_form.cat_women_full"}}</option>
@@ -59,36 +59,36 @@
         </div>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.available_tables_label"}}</label>
-            <input type="number" name="numTables" min="0" max="50" value="{{.Event.NumTables}}" placeholder="{{t .T "admin.event_edit_form.available_tables_ph"}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+            <input type="number" name="numTables" min="0" max="50" value="{{.Event.NumTables}}" placeholder="{{t .T "admin.event_edit_form.available_tables_ph"}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
             <p class="text-[10px] text-gray-600">{{t .T "admin.event_edit_form.available_tables_desc"}}</p>
         </div>
     </div>
     <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.start_date"}}</label>
-            <input type="date" name="startDate" value="{{.Event.StartDate.Format "2006-01-02"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white [color-scheme:dark]">
+            <input type="date" name="startDate" value="{{.Event.StartDate.Format "2006-01-02"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white scheme-dark">
         </div>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.end_date"}}</label>
-            <input type="date" name="endDate" value="{{.Event.EndDate.Format "2006-01-02"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white [color-scheme:dark]">
+            <input type="date" name="endDate" value="{{.Event.EndDate.Format "2006-01-02"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white scheme-dark">
         </div>
     </div>
 
     <div id="edit-group-pass-count-container" class="grid grid-cols-2 sm:grid-cols-3 gap-4 {{if ne .Event.Format "groups_elimination"}}hidden{{end}}">
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.group_count_label"}}</label>
-            <input type="number" id="edit-group-count-input" name="groupCount" value="{{.Event.GroupCount}}" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+            <input type="number" id="edit-group-count-input" name="groupCount" value="{{.Event.GroupCount}}" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
         </div>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.knockout_pass_label"}}</label>
-            <input type="number" id="edit-group-pass-count-input" name="groupPassCount" value="{{.Event.GroupPassCount}}" min="1" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+            <input type="number" id="edit-group-pass-count-input" name="groupPassCount" value="{{.Event.GroupPassCount}}" min="1" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
         </div>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.loser_pass_label"}}</label>
-            <input type="number" id="edit-losers-group-pass-count-input" name="losersGroupPassCount" value="{{.Event.LosersGroupPassCount}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+            <input type="number" id="edit-losers-group-pass-count-input" name="losersGroupPassCount" value="{{.Event.LosersGroupPassCount}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
         </div>
                 <label class="flex items-start gap-3 cursor-pointer">
-                    <input type="checkbox" name="knockoutBracketsCount" value="2"{{if gt .Event.KnockoutBracketsCount 1}} checked{{end}} class="w-5 h-5 rounded border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
+                    <input type="checkbox" name="knockoutBracketsCount" value="2"{{if gt .Event.KnockoutBracketsCount 1}} checked{{end}} class="w-5 h-5 rounded-sm border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
                     <span>
                         <span class="block text-sm font-bold uppercase tracking-wider text-white/90">{{t .T "admin.event_form.loser_bracket_label"}}</span>
                         <span class="block text-[10px] text-gray-500">{{t .T "admin.event_form.loser_bracket_desc"}}</span>
@@ -96,12 +96,12 @@
                 </label>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.best_extra_label"}}</label>
-            <input type="number" id="edit-best-extra-input" name="bestExtraQualifiers" value="{{.Event.BestExtraQualifiers}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+            <input type="number" id="edit-best-extra-input" name="bestExtraQualifiers" value="{{.Event.BestExtraQualifiers}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
             <p class="text-[10px] text-gray-500">{{t .T "admin.event_form.best_extra_desc"}}</p>
         </div>
         <div class="space-y-2">
             <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.fill_label"}}</label>
-            <select id="edit-fill-size-select" name="knockoutFillSize" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+            <select id="edit-fill-size-select" name="knockoutFillSize" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                 <option value="0" {{if eq .Event.KnockoutFillSize 0}}selected{{end}}>{{t .T "admin.event_form.fill_byes"}}</option>
                 <option value="64" {{if eq .Event.KnockoutFillSize 64}}selected{{end}}>{{t .T "admin.event_form.fill_r64"}}</option>
                 <option value="32" {{if eq .Event.KnockoutFillSize 32}}selected{{end}}>{{t .T "admin.event_form.fill_r32"}}</option>
@@ -125,7 +125,7 @@
                 hx-include="#edit-player-search, #edit-category-select, #edit-selected-participants-hidden input"
                 onkeydown="if (event.key === 'Enter') { event.preventDefault(); }"
                 placeholder="{{t .T "admin.event_form.search_players_ph"}}"
-                class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-white transition-all pl-10">
+                class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-hidden focus:border-white transition-all pl-10">
             <svg class="w-4 h-4 absolute left-3 top-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
         </div>
         <div id="edit-player-selection-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto p-2 bg-black/20 rounded-xl border border-white/5 scrollbar-thin">
@@ -136,13 +136,13 @@
             {{range $selectedPlayers}}{{if eq .ID $pid}}{{$isTagged = true}}{{end}}{{end}}
             <label class="player-card relative cursor-pointer group" data-gender="{{.Gender}}">
                 <input type="checkbox" value="{{.ID}}" class="hidden peer participant-checkbox" {{if $isTagged}}checked{{end}}>
-                <div class="p-3 rounded-lg border border-white/5 bg-white/[0.02] peer-checked:border-white/40 peer-checked:bg-white/10 group-hover:bg-white/5 transition-all">
+                <div class="p-3 rounded-lg border border-white/5 bg-white/2 peer-checked:border-white/40 peer-checked:bg-white/10 group-hover:bg-white/5 transition-all">
                     <div class="flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-[11px] font-bold text-gray-300 break-words leading-tight">{{.FirstNameWithSecond}} <span class="uppercase">{{.LastNameWithSecond}}</span></p>
+                            <p class="text-[11px] font-bold text-gray-300 wrap-break-word leading-tight">{{.FirstNameWithSecond}} <span class="uppercase">{{.LastNameWithSecond}}</span></p>
                             <p class="text-[9px] text-gray-500 font-bold uppercase tracking-tighter">{{.SinglesElo}} ELO • {{.Gender}}</p>
                         </div>
-                        <div class="w-4 h-4 rounded border border-white/10 flex items-center justify-center peer-checked:bg-white">
+                        <div class="w-4 h-4 rounded-sm border border-white/10 flex items-center justify-center peer-checked:bg-white">
                             <svg class="w-3 h-3 text-black opacity-0 peer-checked:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
                         </div>
                     </div>
@@ -154,7 +154,7 @@
 
     <div class="space-y-2">
         <label class="flex items-center gap-3 cursor-pointer group">
-            <input type="checkbox" name="registrationOpen" value="true" {{if .Event.RegistrationOpen}}checked{{end}} class="w-5 h-5 rounded bg-black/40 border border-white/10 text-white accent-white cursor-pointer">
+            <input type="checkbox" name="registrationOpen" value="true" {{if .Event.RegistrationOpen}}checked{{end}} class="w-5 h-5 rounded-sm bg-black/40 border border-white/10 text-white accent-white cursor-pointer">
             <span class="text-xs font-bold uppercase text-gray-400 tracking-widest group-hover:text-white transition-colors">{{t .T "admin.event_edit_form.open_registration_label"}}</span>
         </label>
         <p class="text-[10px] text-gray-600 ml-8">{{t .T "admin.event_edit_form.open_registration_desc"}}</p>
@@ -162,7 +162,7 @@
 
     <div class="space-y-2">
         <label class="flex items-center gap-3 cursor-pointer group">
-            <input type="checkbox" name="hasThirdPlaceMatch" value="true" {{if .Event.HasThirdPlaceMatch}}checked{{end}} class="w-5 h-5 rounded bg-black/40 border border-white/10 text-white accent-white cursor-pointer">
+            <input type="checkbox" name="hasThirdPlaceMatch" value="true" {{if .Event.HasThirdPlaceMatch}}checked{{end}} class="w-5 h-5 rounded-sm bg-black/40 border border-white/10 text-white accent-white cursor-pointer">
             <span class="text-xs font-bold uppercase text-gray-400 tracking-widest group-hover:text-white transition-colors">{{t .T "admin.event_form.third_place_label"}}</span>
         </label>
         <p class="text-[10px] text-gray-600 ml-8">{{t .T "admin.event_form.third_place_desc"}}</p>
@@ -183,7 +183,7 @@
                 <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t $.T "admin.event_form.stage_group"}}</span>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
-                    <select name="stage_rule[group][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                    <select name="stage_rule[group][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                         <option value="3" {{if eq $bo 3}}selected{{end}}>3</option>
                         <option value="5" {{if eq $bo 5}}selected{{end}}>5</option>
                         <option value="7" {{if eq $bo 7}}selected{{end}}>7</option>
@@ -192,7 +192,7 @@
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
-                    <input type="number" name="stage_rule[group][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="number" name="stage_rule[group][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
                 <input type="hidden" name="stage_rule[group][points_margin]" value="2">
             </div>
@@ -203,7 +203,7 @@
                 <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t $.T "admin.event_form.stage_r32"}}</span>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
-                    <select name="stage_rule[r32][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                    <select name="stage_rule[r32][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                         <option value="3" {{if eq $bo 3}}selected{{end}}>3</option>
                         <option value="5" {{if eq $bo 5}}selected{{end}}>5</option>
                         <option value="7" {{if eq $bo 7}}selected{{end}}>7</option>
@@ -212,7 +212,7 @@
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
-                    <input type="number" name="stage_rule[r32][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="number" name="stage_rule[r32][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
                 <input type="hidden" name="stage_rule[r32][points_margin]" value="2">
             </div>
@@ -223,7 +223,7 @@
                 <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t $.T "admin.event_form.stage_r16"}}</span>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
-                    <select name="stage_rule[r16][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                    <select name="stage_rule[r16][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                         <option value="3" {{if eq $bo 3}}selected{{end}}>3</option>
                         <option value="5" {{if eq $bo 5}}selected{{end}}>5</option>
                         <option value="7" {{if eq $bo 7}}selected{{end}}>7</option>
@@ -232,7 +232,7 @@
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
-                    <input type="number" name="stage_rule[r16][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="number" name="stage_rule[r16][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
                 <input type="hidden" name="stage_rule[r16][points_margin]" value="2">
             </div>
@@ -243,7 +243,7 @@
                 <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t $.T "admin.event_form.stage_qf"}}</span>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
-                    <select name="stage_rule[quarterfinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                    <select name="stage_rule[quarterfinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                         <option value="3" {{if eq $bo 3}}selected{{end}}>3</option>
                         <option value="5" {{if eq $bo 5}}selected{{end}}>5</option>
                         <option value="7" {{if eq $bo 7}}selected{{end}}>7</option>
@@ -252,7 +252,7 @@
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
-                    <input type="number" name="stage_rule[quarterfinal][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="number" name="stage_rule[quarterfinal][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
                 <input type="hidden" name="stage_rule[quarterfinal][points_margin]" value="2">
             </div>
@@ -263,7 +263,7 @@
                 <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t $.T "admin.event_form.stage_sf"}}</span>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
-                    <select name="stage_rule[semifinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                    <select name="stage_rule[semifinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                         <option value="3" {{if eq $bo 3}}selected{{end}}>3</option>
                         <option value="5" {{if eq $bo 5}}selected{{end}}>5</option>
                         <option value="7" {{if eq $bo 7}}selected{{end}}>7</option>
@@ -272,7 +272,7 @@
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
-                    <input type="number" name="stage_rule[semifinal][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="number" name="stage_rule[semifinal][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
                 <input type="hidden" name="stage_rule[semifinal][points_margin]" value="2">
             </div>
@@ -283,7 +283,7 @@
                 <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t $.T "admin.event_form.stage_final"}}</span>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
-                    <select name="stage_rule[final][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                    <select name="stage_rule[final][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                         <option value="3" {{if eq $bo 3}}selected{{end}}>3</option>
                         <option value="5" {{if eq $bo 5}}selected{{end}}>5</option>
                         <option value="7" {{if eq $bo 7}}selected{{end}}>7</option>
@@ -292,7 +292,7 @@
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
-                    <input type="number" name="stage_rule[final][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="number" name="stage_rule[final][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
                 <input type="hidden" name="stage_rule[final][points_margin]" value="2">
             </div>

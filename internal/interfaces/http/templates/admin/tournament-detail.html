@@ -11,7 +11,7 @@
                 <div class="flex items-center gap-3 flex-wrap">
                     <h1 class="text-4xl font-extrabold tracking-tight uppercase">{{.Tournament.Name}} <span class="text-white">.</span></h1>
                     {{if .Tournament.FederationEndorsed}}
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-purple-500/10 border border-purple-500/20 text-purple-400 font-bold text-xs uppercase tracking-wide">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-purple-500/10 border border-purple-500/20 text-purple-400 font-bold text-xs uppercase tracking-wide">
                         {{t .T "admin.tournament_detail.federation_endorsed_badge"}}
                     </span>
                     {{end}}
@@ -106,12 +106,12 @@
             <div>
                 <p class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-1">{{t .T "admin.tournament_detail.elo_status_label"}}</p>
                 {{if .Tournament.SkipElo}}
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-bold text-xs uppercase tracking-wide mt-2">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-bold text-xs uppercase tracking-wide mt-2">
                     {{t .T "admin.tournament_detail.non_rated_badge"}}
                 </div>
                 <p class="text-[10px] text-yellow-500/60 mt-3 font-semibold">{{t .T "admin.tournament_detail.non_rated_note"}}</p>
                 {{else}}
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-blue-500/10 border border-blue-500/20 text-blue-500 font-bold text-xs uppercase tracking-wide mt-2">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-500 font-bold text-xs uppercase tracking-wide mt-2">
                     {{t .T "admin.tournament_detail.rated_badge"}}
                 </div>
                 <p class="text-[10px] text-blue-500/60 mt-3 font-semibold">{{t .T "admin.tournament_detail.rated_note"}}</p>
@@ -147,17 +147,17 @@
                     <div class="flex justify-between items-start">
                         <h3 class="font-extrabold uppercase text-lg text-white tracking-wide group-hover:text-white transition-colors">{{.Name}}</h3>
                         {{if eq .Status "finished"}}
-                        <span class="text-[9px] font-black uppercase tracking-widest text-red-500 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded">{{t $.T "status.finished"}}</span>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-red-500 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-sm">{{t $.T "status.finished"}}</span>
                         {{else if .RegistrationOpen}}
-                        <span class="text-[9px] font-black uppercase tracking-widest text-green-500 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded animate-pulse">{{t $.T "admin.tournament_detail.live_registration"}}</span>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-green-500 bg-green-500/10 border border-green-500/20 px-2 py-0.5 rounded-sm animate-pulse">{{t $.T "admin.tournament_detail.live_registration"}}</span>
                         {{else}}
-                        <span class="text-[9px] font-black uppercase tracking-widest text-gray-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded">{{t $.T "status.in_progress"}}</span>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-gray-400 bg-white/5 border border-white/10 px-2 py-0.5 rounded-sm">{{t $.T "status.in_progress"}}</span>
                         {{end}}
                     </div>
                     <div class="flex gap-2 mt-2">
-                        <span class="text-[10px] uppercase font-bold text-gray-400 bg-white/5 px-2 py-1 rounded">{{.Type}}</span>
-                        <span class="text-[10px] uppercase font-bold text-gray-400 bg-white/5 px-2 py-1 rounded">{{.Format}}</span>
-                        <span class="text-[10px] uppercase font-bold text-gray-400 bg-white/5 px-2 py-1 rounded">{{.EventCategory}}</span>
+                        <span class="text-[10px] uppercase font-bold text-gray-400 bg-white/5 px-2 py-1 rounded-sm">{{.Type}}</span>
+                        <span class="text-[10px] uppercase font-bold text-gray-400 bg-white/5 px-2 py-1 rounded-sm">{{.Format}}</span>
+                        <span class="text-[10px] uppercase font-bold text-gray-400 bg-white/5 px-2 py-1 rounded-sm">{{.EventCategory}}</span>
                     </div>
 
                     {{if or (eq .Type "teams") (eq .Type "doubles") (eq .Type "mixed_doubles")}}
@@ -185,7 +185,7 @@
 </div>
 
 {{/* ── Edit Tournament Modal ── */}}
-<div id="edit-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[200]">
+<div id="edit-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
   <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-2xl w-full mx-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
     <button onclick="document.getElementById('edit-tournament-modal').classList.add('hidden')"
             class="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors">
@@ -203,7 +203,7 @@
   </div>
 </div>
 {{/* ── Add Singles Event Modal ── */}}
-<div id="add-event-to-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[200]">
+<div id="add-event-to-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
   <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-lg w-full mx-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
     <button onclick="document.getElementById('add-event-to-tournament-modal').classList.add('hidden')"
             class="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors">
@@ -221,12 +221,12 @@
       {{if .Tournament.SkipElo}}<input type="hidden" name="skipElo" value="on">{{end}}
       <div class="space-y-2">
         <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
-        <input type="text" name="name" placeholder="{{t .T "admin.tournaments.custom_singles_name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+        <input type="text" name="name" placeholder="{{t .T "admin.tournaments.custom_singles_name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
       </div>
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
           <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.format_label"}}</label>
-          <select name="format" onchange="document.getElementById('add-event-pass-count-container').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+          <select name="format" onchange="document.getElementById('add-event-pass-count-container').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
             <option value="groups_elimination" selected>{{t .T "admin.tournaments.fmt_group_ko"}}</option>
             <option value="elimination">{{t .T "admin.tournaments.fmt_elimination"}}</option>
             <option value="round_robin">{{t .T "admin.tournaments.fmt_round_robin"}}</option>
@@ -234,17 +234,17 @@
         </div>
         <div class="space-y-2" id="add-event-pass-count-container">
           <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.pass_count_label"}}</label>
-          <input type="number" name="groupPassCount" value="2" min="1" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white">
+          <input type="number" name="groupPassCount" value="2" min="1" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
         </div>
       </div>
       <div class="space-y-2">
         <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.player_pool_label"}}</label>
         <input type="text" placeholder="{{t .T "admin.event_form.search_players_ph"}}"
                oninput="filterAddEventPlayers(this)"
-               class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:ring-1 focus:ring-white transition-all mb-2">
-        <select name="participant_ids[]" multiple id="add-event-participant-select" class="w-full bg-black/40 border border-white/10 rounded-xl p-2 text-xs text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-40 custom-scrollbar">
+               class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all mb-2">
+        <select name="participant_ids[]" multiple id="add-event-participant-select" class="w-full bg-black/40 border border-white/10 rounded-xl p-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-40 custom-scrollbar">
           {{range .Players}}
-          <option value="{{.ID}}" data-search="{{.FirstNameWithSecond}} {{.LastNameWithSecond}}" class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
+          <option value="{{.ID}}" data-search="{{.FirstNameWithSecond}} {{.LastNameWithSecond}}" class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
           {{end}}
         </select>
       </div>

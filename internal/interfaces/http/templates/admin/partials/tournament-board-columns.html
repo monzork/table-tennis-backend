@@ -51,31 +51,31 @@
         <div class="flex items-center gap-1.5 flex-wrap">
           {{if .TournamentName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">{{.TournamentName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-sm font-mono">{{.TournamentName}}</span>
           {{end}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-0.5 rounded font-mono">{{if
+            class="text-[9px] font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-0.5 rounded-sm font-mono">{{if
             .Stage}}{{.Stage}}{{else}}custom{{end}}</span>
           {{if .DivisionName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded font-mono">{{.DivisionName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-sm font-mono">{{.DivisionName}}</span>
           {{end}}
           {{if eq .Category "men"}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded font-mono">{{t $.T "register.gender_male"}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $.T "register.gender_male"}}</span>
           {{else if eq .Category "women"}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded font-mono">{{t $.T "register.gender_female"}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $.T "register.gender_female"}}</span>
           {{else if .Category}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded font-mono">{{.Category}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-sm font-mono">{{.Category}}</span>
           {{end}}
           {{if .GroupName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded font-mono">{{.GroupName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-sm font-mono">{{.GroupName}}</span>
           {{end}}
           {{if .EstimatedStartTime}}
-            <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 px-2 py-0.5 rounded font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
+            <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 px-2 py-0.5 rounded-sm font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
           {{end}}
         </div>
         {{if .TableNumber}}<span class="text-[9px] font-bold text-yellow-400 font-mono">{{t $.T "board.table"}}
@@ -84,10 +84,10 @@
       </div>
       <div class="space-y-1.5">
         <div class="flex items-center gap-2 bg-white/5 border border-white/5 rounded-xl px-3 py-2">
-          <span class="text-xs font-bold text-white break-words leading-tight min-w-0 flex-1">{{.PlayerAName}}</span>
+          <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{.PlayerAName}}</span>
           {{if .P1InMatch}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded animate-pulse">{{t
+            class="text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-sm animate-pulse">{{t
             $.T "board.in_match"}}</span>
           {{end}}
           {{if .ProjectedEloWinA}}
@@ -99,10 +99,10 @@
           {{end}}
         </div>
         <div class="flex items-center gap-2 bg-white/5 border border-white/5 rounded-xl px-3 py-2">
-          <span class="text-xs font-bold text-white break-words leading-tight min-w-0 flex-1">{{.PlayerBName}}</span>
+          <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{.PlayerBName}}</span>
           {{if .P2InMatch}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded animate-pulse">{{t
+            class="text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-sm animate-pulse">{{t
             $.T "board.in_match"}}</span>
           {{end}}
           {{if .ProjectedEloWinB}}
@@ -119,7 +119,7 @@
         {{if .MatchID}}
         <form hx-post="/matches/{{.MatchID}}/start" hx-swap="none" class="flex gap-1.5 items-center w-full">
           <select name="tableNumber"
-            class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-none focus:border-blue-500/50 w-24">
+            class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-blue-500/50 w-24">
             <option value="">{{t $.T "board.auto"}}</option>
             {{range $.Tables}}
             <option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"
@@ -137,7 +137,7 @@
         <form hx-post="/matches/nil/start?tournamentId={{.EventID}}&p1Id={{.P1Id}}&p2Id={{.P2Id}}&stage={{.Stage}}"
           hx-swap="none" class="flex gap-1.5 items-center w-full">
           <select name="tableNumber"
-            class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-none focus:border-blue-500/50 w-24">
+            class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-blue-500/50 w-24">
             <option value="">{{t $.T "board.auto"}}</option>
             {{range $.Tables}}
             <option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"
@@ -193,32 +193,32 @@
         <div class="flex items-center gap-1.5 flex-wrap">
           {{if .TournamentName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">{{.TournamentName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-sm font-mono">{{.TournamentName}}</span>
           {{end}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-0.5 rounded font-mono">{{if
+            class="text-[9px] font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-0.5 rounded-sm font-mono">{{if
             .Stage}}{{.Stage}}{{else}}custom{{end}}</span>
           {{if .DivisionName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded font-mono">{{.DivisionName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-sm font-mono">{{.DivisionName}}</span>
           {{end}}
           {{if eq .Category "men"}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded font-mono">{{t $.T "register.gender_male"}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $.T "register.gender_male"}}</span>
           {{else if eq .Category "women"}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded font-mono">{{t $.T "register.gender_female"}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $.T "register.gender_female"}}</span>
           {{else if .Category}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded font-mono">{{.Category}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-sm font-mono">{{.Category}}</span>
           {{end}}
           {{if .GroupName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded font-mono">{{.GroupName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-sm font-mono">{{.GroupName}}</span>
           {{end}}
           {{if .HasProposal}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-orange-400 bg-orange-500/10 border border-orange-500/20 px-2 py-0.5 rounded font-mono animate-pulse">{{t $.T "board.proposal_pending"}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-orange-400 bg-orange-500/10 border border-orange-500/20 px-2 py-0.5 rounded-sm font-mono animate-pulse">{{t $.T "board.proposal_pending"}}</span>
           {{end}}
         </div>
         {{if .TableNumber}}<span class="text-[9px] font-bold text-yellow-400 font-mono">{{t $.T "board.table"}}
@@ -227,11 +227,11 @@
       </div>
       <div class="space-y-1.5">
         <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-          <span class="text-xs font-bold text-white break-words leading-tight min-w-0 flex-1">{{.PlayerAName}}</span>
+          <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{.PlayerAName}}</span>
           <span class="text-lg font-black text-white tabular-nums italic">{{.ScoreA}}</span>
         </div>
         <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-          <span class="text-xs font-bold text-white break-words leading-tight min-w-0 flex-1">{{.PlayerBName}}</span>
+          <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{.PlayerBName}}</span>
           <span class="text-lg font-black text-white tabular-nums italic">{{.ScoreB}}</span>
         </div>
       </div>
@@ -285,28 +285,28 @@
         <div class="flex items-center gap-1.5 flex-wrap">
           {{if .TournamentName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">{{.TournamentName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-sm font-mono">{{.TournamentName}}</span>
           {{end}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-0.5 rounded font-mono">{{if
+            class="text-[9px] font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-0.5 rounded-sm font-mono">{{if
             .Stage}}{{.Stage}}{{else}}custom{{end}}</span>
           {{if .DivisionName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded font-mono">{{.DivisionName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-sm font-mono">{{.DivisionName}}</span>
           {{end}}
           {{if eq .Category "men"}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded font-mono">{{t $.T "register.gender_male"}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $.T "register.gender_male"}}</span>
           {{else if eq .Category "women"}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded font-mono">{{t $.T "register.gender_female"}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $.T "register.gender_female"}}</span>
           {{else if .Category}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded font-mono">{{.Category}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-sm font-mono">{{.Category}}</span>
           {{end}}
           {{if .GroupName}}
           <span
-            class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded font-mono">{{.GroupName}}</span>
+            class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-sm font-mono">{{.GroupName}}</span>
           {{end}}
         </div>
         {{if .TableNumber}}<span class="text-[9px] text-gray-600 font-mono">{{t $.T "board.table"}}
@@ -315,14 +315,14 @@
       <div class="space-y-1.5">
         <div
           class="flex items-center gap-2 px-3 py-2 rounded-xl border {{if gt .ScoreA .ScoreB}}bg-green-400/10 border-green-400/20{{else}}bg-white/5 border-white/5{{end}}">
-          <span class="text-xs font-bold text-white break-words leading-tight min-w-0 flex-1">{{.PlayerAName}}</span>
+          <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{.PlayerAName}}</span>
           {{if .EloDeltaA}}<span class="text-[9px] font-bold tabular-nums {{if gt .ScoreA .ScoreB}}text-green-400{{else}}text-red-400{{end}}">{{eloDelta .EloDeltaA}}{{if .EloDeltaIsPreview}}<span class="text-gray-500 italic font-normal ml-0.5">({{t $.T "player_stats.elo_estimated"}})</span>{{end}}</span>{{end}}
           <span
             class="text-lg font-black {{if gt .ScoreA .ScoreB}}text-green-400{{else}}text-gray-500{{end}} tabular-nums italic">{{.ScoreA}}</span>
         </div>
         <div
           class="flex items-center gap-2 px-3 py-2 rounded-xl border {{if gt .ScoreB .ScoreA}}bg-green-400/10 border-green-400/20{{else}}bg-white/5 border-white/5{{end}}">
-          <span class="text-xs font-bold text-white break-words leading-tight min-w-0 flex-1">{{.PlayerBName}}</span>
+          <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{.PlayerBName}}</span>
           {{if .EloDeltaB}}<span class="text-[9px] font-bold tabular-nums {{if gt .ScoreB .ScoreA}}text-green-400{{else}}text-red-400{{end}}">{{eloDelta .EloDeltaB}}{{if .EloDeltaIsPreview}}<span class="text-gray-500 italic font-normal ml-0.5">({{t $.T "player_stats.elo_estimated"}})</span>{{end}}</span>{{end}}
           <span
             class="text-lg font-black {{if gt .ScoreB .ScoreA}}text-green-400{{else}}text-gray-500{{end}} tabular-nums italic">{{.ScoreB}}</span>

@@ -6,13 +6,13 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <title>{{t .T "pin.score_entry"}}</title>
   <meta name="description" content="Submit scores for this table tennis match."/>
-  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/static/dist/tailwind.css">
+  <link rel="stylesheet" href="/static/dist/tailwind.css?v=5">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    @layer base { *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; } }
 
     :root {
       --bg: #08090c;
@@ -20,7 +20,7 @@
       --border: rgba(255,255,255,0.08);
     }
 
-    body {
+    @layer base { body {
       font-family: 'Inter', sans-serif;
       background: var(--bg);
       color: #fff;
@@ -33,7 +33,7 @@
       background-image:
         radial-gradient(ellipse 80% 60% at 50% -10%, rgba(99,102,241,0.15), transparent),
         radial-gradient(ellipse 60% 40% at 90% 90%, rgba(20,184,166,0.08), transparent);
-    }
+    } }
 
     .card {
       width: 100%;
@@ -217,10 +217,10 @@
             <div class="set-row flex items-center gap-3 transition-opacity duration-200">
                 <span class="text-[10px] font-bold text-gray-500 w-10 text-right uppercase tracking-widest">{{t $.T "score_pub.set"}} {{.Number}}</span>
                 <input name="scores[]_a" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" placeholder="A" value="{{.ScoreA}}"
-                    class="flex-1 bg-white/[0.04] border border-white/10 rounded-xl p-4 text-white text-center text-2xl font-black focus:outline-none focus:border-white/30 transition-colors shadow-inner">
+                    class="flex-1 bg-white/4 border border-white/10 rounded-xl p-4 text-white text-center text-2xl font-black focus:outline-hidden focus:border-white/30 transition-colors shadow-inner">
                 <span class="text-gray-600 font-bold text-lg">–</span>
                 <input name="scores[]_b" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" placeholder="B" value="{{.ScoreB}}"
-                    class="flex-1 bg-white/[0.04] border border-white/10 rounded-xl p-4 text-white text-center text-2xl font-black focus:outline-none focus:border-white/30 transition-colors shadow-inner">
+                    class="flex-1 bg-white/4 border border-white/10 rounded-xl p-4 text-white text-center text-2xl font-black focus:outline-hidden focus:border-white/30 transition-colors shadow-inner">
             </div>
             {{end}}
         </div>
@@ -238,7 +238,7 @@
   </div>
 
   <!-- Custom CSS Confirmation Modal -->
-  <div id="custom-confirm-modal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md">
+  <div id="custom-confirm-modal" class="hidden fixed inset-0 z-10000 flex items-center justify-center bg-black/80 backdrop-blur-md">
       <div class="bg-[#111] p-8 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full mx-4 transform transition-all text-center relative overflow-hidden">
           <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-tournaments-none"></div>
           <h3 class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t .T "confirm.title"}}</h3>

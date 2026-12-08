@@ -11,21 +11,21 @@
             <div class="grid grid-cols-2 gap-4">
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest">{{t .T "register.first_name"}}</label>
-                    <input type="text" name="firstName" value="{{if .Player}}{{.Player.FirstName}}{{end}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="text" name="firstName" value="{{if .Player}}{{.Player.FirstName}}{{end}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest">{{t .T "register.last_name"}}</label>
-                    <input type="text" name="lastName" value="{{if .Player}}{{.Player.LastName}}{{end}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white">
+                    <input type="text" name="lastName" value="{{if .Player}}{{.Player.LastName}}{{end}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-4">
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest">{{t .T "register.birthdate"}}</label>
-                    <input type="date" name="birthdate" value="{{if .Player}}{{.Player.Birthdate.Format "2006-01-02"}}{{end}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white [color-scheme:dark]">
+                    <input type="date" name="birthdate" value="{{if .Player}}{{.Player.Birthdate.Format "2006-01-02"}}{{end}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-hidden focus:ring-1 focus:ring-white scheme-dark">
                 </div>
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest">{{t .T "register.gender"}}</label>
-                    <select name="gender" class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white">
+                    <select name="gender" class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-hidden focus:ring-1 focus:ring-white">
                         <option value="M" {{if and .Player (eq .Player.Gender "M")}}selected{{end}}>{{t .T "register.gender_male"}}</option>
                         <option value="F" {{if and .Player (eq .Player.Gender "F")}}selected{{end}}>{{t .T "register.gender_female"}}</option>
                     </select>
@@ -34,7 +34,7 @@
             <div class="grid grid-cols-2 gap-4">
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest">{{t .T "admin.player_form.nationality"}}</label>
-                    <select name="country" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-white appearance-none cursor-pointer">
+                    <select name="country" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-sm text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none cursor-pointer">
                         {{$currentCountry := ""}}{{if .Player}}{{$currentCountry = .Player.Country}}{{end}}
                         {{range countries}}
                             <option value="{{.Code}}" {{if eq .Code $currentCountry}}selected{{end}}>{{.Name}} ({{.Code}})</option>

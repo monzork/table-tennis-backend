@@ -28,7 +28,7 @@
   <form id="board-filters" hx-get="/admin/events/{{.Event.ID}}/board/columns" hx-target="#board-columns" hx-trigger="input from:#board-search delay:300ms, change from:input[type='checkbox'], reload-board from:body" hx-swap="innerHTML focus-scroll:false scroll:none">
     <div class="flex flex-col sm:flex-row gap-4 my-4 bg-white/5 border border-white/10 p-4 rounded-3xl items-start sm:items-center">
       <div class="flex-1 w-full relative">
-        <input type="text" id="board-search" name="q" value="{{.QueryQ}}" placeholder="{{t .T "board.search_ph"}}" class="w-full bg-black/30 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-white/30 transition-colors">
+        <input type="text" id="board-search" name="q" value="{{.QueryQ}}" placeholder="{{t .T "board.search_ph"}}" class="w-full bg-black/30 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-white/30 transition-colors">
         <svg class="w-5 h-5 absolute right-4 top-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
       </div>
       <div class="flex-1 w-full flex flex-wrap gap-2 items-center" id="board-division-chips">
@@ -64,7 +64,7 @@
 
 {{/* ── Score Entry Modal (same as detail page) ── */}}
 <div id="score-modal"
-  class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[200]">
+  class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
   <div class="bg-club-panel border border-white/10 rounded-3xl max-w-md w-full relative shadow-2xl"
     id="score-modal-content">
     <div class="flex items-center justify-between px-8 pt-7 pb-0">
@@ -85,7 +85,7 @@
 </div>
 
 {{/* ── QR Code Modal ── */}}
-<div id="qr-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[200]">
+<div id="qr-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-sm w-full relative shadow-2xl text-center">
     <button onclick="document.getElementById('qr-modal').classList.add('hidden')"
       class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">

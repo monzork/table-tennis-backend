@@ -31,7 +31,7 @@
                    name="q"
                    value="{{.Query}}"
                    placeholder="{{t .T "rankings.search_ph"}}"
-                   class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-white transition-colors placeholder:text-gray-600 text-base sm:text-sm"
+                   class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-hidden focus:border-white transition-colors placeholder:text-gray-600 text-base sm:text-sm"
                    hx-get="{{.CurrentPath}}"
                    hx-trigger="keyup changed delay:300ms"
                    hx-target="#rankings-container"
@@ -58,7 +58,7 @@
                 <label class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 block">{{t .T "rankings.age_label"}}</label>
                 <select id="age-filter"
                         name="age"
-                        class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
+                        class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-hidden focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
                         hx-get="{{.CurrentPath}}"
                         hx-target="#rankings-container"
                         hx-include="[name='q'], #division-filter, #gender-filter, #sort-order, #view-input, #show-inactive"
@@ -74,7 +74,7 @@
                 <label class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 block">{{t .T "rankings.gender_label"}}</label>
                 <select id="gender-filter"
                         name="gender"
-                        class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
+                        class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-hidden focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
                         hx-get="{{.CurrentPath}}"
                         hx-target="#rankings-container"
                         hx-include="[name='q'], #age-filter, #sort-order, #view-input, #show-inactive"
@@ -90,7 +90,7 @@
                 <div class="flex gap-2">
                     <select id="division-filter"
                             name="division"
-                            class="flex-1 bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
+                            class="flex-1 bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-hidden focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
                             hx-get="{{.CurrentPath}}"
                             hx-target="#rankings-container"
                             hx-include="[name='q'], #age-filter, #sort-order, #view-input, #show-inactive"
@@ -111,7 +111,7 @@
                 <label class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-2 block">{{t .T "rankings.sort_label"}}</label>
                 <select id="sort-order"
                         name="sort"
-                        class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-none focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
+                        class="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-white focus:outline-hidden focus:border-white transition-colors appearance-none cursor-pointer text-base sm:text-sm"
                         hx-get="{{.CurrentPath}}"
                         hx-target="#rankings-container"
                         hx-include="[name='q'], #division-filter, #gender-filter, #age-filter, #view-input, #show-inactive"
@@ -131,7 +131,7 @@
 </div>
 
 <!-- Rules Modal -->
-<div id="rules-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[200]">
+<div id="rules-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-lg w-full relative shadow-2xl">
     <button onclick="document.getElementById('rules-modal').classList.add('hidden')" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>

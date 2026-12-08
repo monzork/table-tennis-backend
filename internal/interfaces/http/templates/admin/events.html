@@ -37,7 +37,7 @@
 
 <!-- Add Modal -->
 <div id="add-event-modal"
-     class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] transition-all duration-300"
+     class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-100 transition-all duration-300"
      role="dialog"
      aria-modal="true"
      aria-labelledby="add-event-modal-title"
@@ -55,11 +55,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
-                    <input type="text" name="name" placeholder="{{t .T "admin.events.name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                    <input type="text" name="name" placeholder="{{t .T "admin.events.name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                 </div>
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.game_type_label"}}</label>
-                    <select name="type" onchange="this.value === 'teams' ? document.getElementById('new-team-format-container').classList.remove('hidden') : document.getElementById('new-team-format-container').classList.add('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none" required>
+                    <select name="type" onchange="this.value === 'teams' ? document.getElementById('new-team-format-container').classList.remove('hidden') : document.getElementById('new-team-format-container').classList.add('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none" required>
                         <option value="singles">{{t .T "admin.event_form.singles"}}</option>
                         <option value="doubles">{{t .T "admin.event_form.doubles"}}</option>
                         <option value="teams">{{t .T "admin.event_form.teams"}}</option>
@@ -69,7 +69,7 @@
 
             <div id="new-team-format-container" class="hidden space-y-2">
                 <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.team_format_label"}}</label>
-                <select name="teamFormat" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none">
+                <select name="teamFormat" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none">
                     <option value="olympic">{{t .T "admin.event_form.format_olympic"}}</option>
                     <option value="swaythling">{{t .T "admin.event_form.format_swaythling"}}</option>
                     <option value="corbillon">{{t .T "admin.event_form.format_corbillon"}}</option>
@@ -171,16 +171,16 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.start_date"}}</label>
-                    <input type="date" name="startDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all [color-scheme:dark]">
+                    <input type="date" name="startDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
                 </div>
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.end_date"}}</label>
-                    <input type="date" name="endDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all [color-scheme:dark]">
+                    <input type="date" name="endDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
                 </div>
             </div>
 
             <div class="flex items-center gap-3 bg-black/20 p-4 rounded-xl border border-white/5">
-                <input type="checkbox" id="skipElo" name="skipElo" class="w-5 h-5 rounded border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
+                <input type="checkbox" id="skipElo" name="skipElo" class="w-5 h-5 rounded-sm border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
                 <div>
                     <label for="skipElo" class="text-sm font-bold uppercase tracking-wider text-white/90 cursor-pointer">{{t .T "admin.events.skip_elo_label"}}</label>
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.skip_elo_desc"}}</p>
@@ -188,7 +188,7 @@
             </div>
 
             <div class="flex items-center gap-3 bg-black/20 p-4 rounded-xl border border-white/5">
-                <input type="checkbox" id="hasThirdPlaceMatch" name="hasThirdPlaceMatch" checked class="w-5 h-5 rounded border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
+                <input type="checkbox" id="hasThirdPlaceMatch" name="hasThirdPlaceMatch" checked class="w-5 h-5 rounded-sm border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
                 <div>
                     <label for="hasThirdPlaceMatch" class="text-sm font-bold uppercase tracking-wider text-white/90 cursor-pointer">{{t .T "admin.event_form.third_place_label"}}</label>
                     <p class="text-[10px] text-gray-500">{{t .T "admin.event_form.third_place_desc"}}</p>
@@ -198,21 +198,21 @@
             <div id="group-pass-count-container" class="grid grid-cols-3 gap-4">
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.group_count_label"}}</label>
-                    <input type="number" name="groupCount" value="0" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                    <input type="number" name="groupCount" value="0" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.group_count_desc"}}</p>
                 </div>
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.knockout_pass_label"}}</label>
-                    <input type="number" name="groupPassCount" value="2" min="1" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                    <input type="number" name="groupPassCount" value="2" min="1" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.knockout_pass_desc"}}</p>
                 </div>
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.loser_pass_label"}}</label>
-                    <input type="number" name="losersGroupPassCount" value="0" min="0" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                    <input type="number" name="losersGroupPassCount" value="0" min="0" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.loser_pass_desc"}}</p>
                 </div>
                 <label class="flex items-start gap-3 cursor-pointer">
-                    <input type="checkbox" name="knockoutBracketsCount" value="2" class="w-5 h-5 rounded border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
+                    <input type="checkbox" name="knockoutBracketsCount" value="2" class="w-5 h-5 rounded-sm border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
                     <span>
                         <span class="block text-sm font-bold uppercase tracking-wider text-white/90">{{t .T "admin.event_form.loser_bracket_label"}}</span>
                         <span class="block text-[10px] text-gray-500">{{t .T "admin.event_form.loser_bracket_desc"}}</span>
@@ -237,7 +237,7 @@
                         <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t .T "admin.event_form.stage_group"}}</span>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.best_of"}}</label>
-                            <select name="stage_rule[group][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                            <select name="stage_rule[group][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                                 <option value="3">3</option>
                                 <option value="5" selected>5</option>
                                 <option value="7">7</option>
@@ -246,7 +246,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.pts_to_win"}}</label>
-                            <input type="number" name="stage_rule[group][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                            <input type="number" name="stage_rule[group][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                         </div>
                         <input type="hidden" name="stage_rule[group][points_margin]" value="2">
                     </div>
@@ -256,7 +256,7 @@
                         <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t .T "admin.event_form.stage_r32"}}</span>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.best_of"}}</label>
-                            <select name="stage_rule[r32][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                            <select name="stage_rule[r32][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                                 <option value="3">3</option>
                                 <option value="5" selected>5</option>
                                 <option value="7">7</option>
@@ -265,7 +265,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.pts_to_win"}}</label>
-                            <input type="number" name="stage_rule[r32][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                            <input type="number" name="stage_rule[r32][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                         </div>
                         <input type="hidden" name="stage_rule[r32][points_margin]" value="2">
                     </div>
@@ -275,7 +275,7 @@
                         <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t .T "admin.event_form.stage_r16"}}</span>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.best_of"}}</label>
-                            <select name="stage_rule[r16][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                            <select name="stage_rule[r16][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                                 <option value="3">3</option>
                                 <option value="5" selected>5</option>
                                 <option value="7">7</option>
@@ -284,7 +284,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.pts_to_win"}}</label>
-                            <input type="number" name="stage_rule[r16][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                            <input type="number" name="stage_rule[r16][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                         </div>
                         <input type="hidden" name="stage_rule[r16][points_margin]" value="2">
                     </div>
@@ -294,7 +294,7 @@
                         <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t .T "admin.event_form.stage_qf"}}</span>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.best_of"}}</label>
-                            <select name="stage_rule[quarterfinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                            <select name="stage_rule[quarterfinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                                 <option value="3">3</option>
                                 <option value="5">5</option>
                                 <option value="7" selected>7</option>
@@ -303,7 +303,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.pts_to_win"}}</label>
-                            <input type="number" name="stage_rule[quarterfinal][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                            <input type="number" name="stage_rule[quarterfinal][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                         </div>
                         <input type="hidden" name="stage_rule[quarterfinal][points_margin]" value="2">
                     </div>
@@ -313,7 +313,7 @@
                         <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t .T "admin.event_form.stage_sf"}}</span>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.best_of"}}</label>
-                            <select name="stage_rule[semifinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                            <select name="stage_rule[semifinal][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                                 <option value="3">3</option>
                                 <option value="5">5</option>
                                 <option value="7" selected>7</option>
@@ -322,7 +322,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.pts_to_win"}}</label>
-                            <input type="number" name="stage_rule[semifinal][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                            <input type="number" name="stage_rule[semifinal][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                         </div>
                         <input type="hidden" name="stage_rule[semifinal][points_margin]" value="2">
                     </div>
@@ -332,7 +332,7 @@
                         <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t .T "admin.event_form.stage_final"}}</span>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.best_of"}}</label>
-                            <select name="stage_rule[final][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white appearance-none">
+                            <select name="stage_rule[final][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
                                 <option value="3">3</option>
                                 <option value="5">5</option>
                                 <option value="7" selected>7</option>
@@ -341,7 +341,7 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t .T "admin.event_form.pts_to_win"}}</label>
-                            <input type="number" name="stage_rule[final][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-none focus:ring-1 focus:ring-white">
+                            <input type="number" name="stage_rule[final][points_to_win]" value="11" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
                         </div>
                         <input type="hidden" name="stage_rule[final][points_margin]" value="2">
                     </div>
@@ -372,20 +372,20 @@
                                     hx-params="q,eventCategory,participant_ids[]"
                                     hx-target="#player-selection-grid"
                                     hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
-                                    class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 text-blue-400 transition-all">{{t .T "admin.events.all_male"}}</button>
+                                    class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-sm bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 text-blue-400 transition-all">{{t .T "admin.events.all_male"}}</button>
                                 <button type="button"
                                     hx-post="/players/search/cards?gender=F&selectAll=true"
                                     hx-params="q,eventCategory,participant_ids[]"
                                     hx-target="#player-selection-grid"
                                     hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
-                                    class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded bg-pink-500/10 border border-pink-500/20 hover:bg-pink-500/20 text-pink-400 transition-all">{{t .T "admin.events.all_female"}}</button>
+                                    class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-sm bg-pink-500/10 border border-pink-500/20 hover:bg-pink-500/20 text-pink-400 transition-all">{{t .T "admin.events.all_female"}}</button>
                                 <button type="button"
                                     hx-post="/players/search/cards"
                                     hx-params="q,eventCategory,participant_ids[]"
                                     hx-target="#player-selection-grid"
                                     hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                     onclick="document.getElementById('selected-participants-hidden').innerHTML = ''"
-                                    class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded bg-white/5 border border-white/10 hover:bg-white/10 text-gray-400 transition-all">{{t .T "admin.events.clear"}}</button>
+                                    class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-sm bg-white/5 border border-white/10 hover:bg-white/10 text-gray-400 transition-all">{{t .T "admin.events.clear"}}</button>
                             </div>
                         </div>
 
@@ -399,7 +399,7 @@
                                 hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                 onkeydown="if (event.key === 'Enter') { event.preventDefault(); }"
                                 placeholder="{{t .T "admin.event_form.search_players_ph"}}"
-                                class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-white transition-all pl-10">
+                                class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-hidden focus:border-white transition-all pl-10">
                             <svg class="w-4 h-4 absolute left-3 top-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         </div>
                         
@@ -407,13 +407,13 @@
                             {{range .Players}}
                             <label class="player-card relative cursor-pointer group" data-gender="{{.Gender}}">
                                 <input type="checkbox" value="{{.ID}}" class="hidden peer participant-checkbox">
-                                <div class="p-3 rounded-lg border border-white/5 bg-white/[0.02] peer-checked:border-white/40 peer-checked:bg-white/10 group-hover:bg-white/5 transition-all">
+                                <div class="p-3 rounded-lg border border-white/5 bg-white/2 peer-checked:border-white/40 peer-checked:bg-white/10 group-hover:bg-white/5 transition-all">
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="min-w-0">
-                                            <p class="text-[11px] font-bold text-gray-300 break-words leading-tight">{{.FirstNameWithSecond}} <span class="uppercase">{{.LastNameWithSecond}}</span></p>
+                                            <p class="text-[11px] font-bold text-gray-300 wrap-break-word leading-tight">{{.FirstNameWithSecond}} <span class="uppercase">{{.LastNameWithSecond}}</span></p>
                                             <p class="text-[9px] text-gray-500 font-bold uppercase tracking-tighter">{{.SinglesElo}} ELO • {{.Gender}}</p>
                                         </div>
-                                        <div class="w-4 h-4 rounded border border-white/10 flex items-center justify-center">
+                                        <div class="w-4 h-4 rounded-sm border border-white/10 flex items-center justify-center">
                                             <svg class="w-3 h-3 text-black opacity-0 peer-checked:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
                                         </div>
                                     </div>

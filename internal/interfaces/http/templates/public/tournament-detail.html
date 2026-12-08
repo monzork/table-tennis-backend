@@ -38,12 +38,12 @@
             <div>
                 <p class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-1">{{t .T "pubtd.elo_status"}}</p>
                 {{if .Tournament.SkipElo}}
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-bold text-xs uppercase tracking-wide mt-2">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 font-bold text-xs uppercase tracking-wide mt-2">
                     {{t .T "pubtd.non_rated_badge"}}
                 </div>
                 <p class="text-[10px] text-yellow-500/60 mt-3 font-semibold">{{t .T "pubtd.non_rated_note"}}</p>
                 {{else}}
-                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-blue-500/10 border border-blue-500/20 text-blue-500 font-bold text-xs uppercase tracking-wide mt-2">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-blue-500/10 border border-blue-500/20 text-blue-500 font-bold text-xs uppercase tracking-wide mt-2">
                     {{t .T "pubtd.rated_badge"}}
                 </div>
                 <p class="text-[10px] text-blue-500/60 mt-3 font-semibold">{{t .T "pubtd.rated_note"}}</p>
@@ -68,11 +68,11 @@
             {{range .Tournament.Events}}
             <div class="glass relative rounded-3xl border border-white/10 hover:border-white/20 transition-all duration-300 hover:shadow-2xl hover:-translate-y-1 flex flex-col justify-between group overflow-hidden">
                 {{/* Decorative Top Edge */}}
-                <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-80 group-hover:opacity-100 transition-opacity"></div>
+                <div class="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-80 group-hover:opacity-100 transition-opacity"></div>
 
-                <div class="p-6 sm:p-8 flex-grow flex flex-col">
+                <div class="p-6 sm:p-8 grow flex flex-col">
                     <div class="flex justify-between items-start gap-4 mb-4">
-                        <div class="flex-grow">
+                        <div class="grow">
                             {{if eq .Status "finished"}}
                             <span class="inline-flex mb-2 text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-full">{{t $.T "status.finished"}}</span>
                             {{else if .RegistrationOpen}}
@@ -114,7 +114,7 @@
                         </div>
                     </div>
 
-                    <a href="/categories/{{.ID}}" class="w-full group/btn relative inline-flex items-center justify-center gap-2 bg-white text-black font-extrabold py-3 px-6 rounded-xl transition-all uppercase tracking-widest text-xs hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 focus:ring-offset-black mt-2">
+                    <a href="/categories/{{.ID}}" class="w-full group/btn relative inline-flex items-center justify-center gap-2 bg-white text-black font-extrabold py-3 px-6 rounded-xl transition-all uppercase tracking-widest text-xs hover:bg-gray-100 focus:outline-hidden focus:ring-2 focus:ring-white/50 focus:ring-offset-2 focus:ring-offset-black mt-2">
                         {{t $.T "tourneys.view_bracket"}}
                         <svg class="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                     </a>

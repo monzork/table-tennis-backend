@@ -21,7 +21,7 @@
         <table class="w-full text-left border-collapse block sm:table sm:whitespace-nowrap">
             <thead class="hidden sm:table-header-group">
                 <tr class="bg-black/40 border-b border-white/10">
-                    <th class="p-4 w-12"><input type="checkbox" id="select-all-tournaments" hx-on:change="document.querySelectorAll('.tournament-checkbox').forEach(cb => cb.checked = this.checked)" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer"></th>
+                    <th class="p-4 w-12"><input type="checkbox" id="select-all-tournaments" hx-on:change="document.querySelectorAll('.tournament-checkbox').forEach(cb => cb.checked = this.checked)" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer"></th>
                     <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_name"}}</th>
                     <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_division"}}</th>
                     <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_categories"}}</th>
@@ -42,7 +42,7 @@
 </div>
 
 <!-- Add Modal -->
-<div id="add-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] transition-all duration-300">
+<div id="add-tournament-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-100 transition-all duration-300">
     <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-2xl w-full relative shadow-2xl overflow-y-auto max-h-[90vh]">
         <button hx-on:click="document.getElementById('add-tournament-modal').classList.add('hidden')" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
@@ -56,7 +56,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.name_label"}}</label>
-                    <input type="text" name="name" placeholder="{{t .T "admin.tournaments.name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                    <input type="text" name="name" placeholder="{{t .T "admin.tournaments.name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                 </div>
                 <div class="space-y-2" id="division-select-container">
                     {{template "admin/partials/division-select-options" dict "Divisions" .Divisions}}
@@ -69,7 +69,7 @@
                        hx-trigger="change"
                        hx-target="#division-select-container"
                        hx-swap="innerHTML"
-                       class="w-5 h-5 rounded border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
+                       class="w-5 h-5 rounded-sm border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
                 <div>
                     <label for="skipElo" class="text-sm font-bold uppercase tracking-wider text-white/90 cursor-pointer">{{t .T "admin.tournaments.skip_elo_label"}}</label>
                     <p class="text-[10px] text-gray-500">{{t .T "admin.tournaments.skip_elo_desc"}}</p>
@@ -100,13 +100,13 @@
                                 <span class="text-xs font-bold text-white">♂ {{t $.T "admin.tournaments.singles"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.men"}}</span>
                             </div>
-                            <input type="checkbox" name="autoSinglesMen" checked onchange="toggleCategory(this, 'SinglesMen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoSinglesMen" checked onchange="toggleCategory(this, 'SinglesMen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
                         
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatSinglesMen" onchange="document.getElementById('passCountSinglesMenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatSinglesMen" onchange="document.getElementById('passCountSinglesMenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="groups_elimination" selected>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                     <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
@@ -114,16 +114,16 @@
                             </div>
                             <div class="space-y-1" id="passCountSinglesMenContainer">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountSinglesMen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountSinglesMen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsSinglesMen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsSinglesMen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
                                 {{if eq .Gender "M"}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
                                 {{end}}
                                 {{end}}
                             </select>
@@ -131,10 +131,10 @@
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesMen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -146,13 +146,13 @@
                                 <span class="text-xs font-bold text-white">♀ {{t $.T "admin.tournaments.singles"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.women"}}</span>
                             </div>
-                            <input type="checkbox" name="autoSinglesWomen" checked onchange="toggleCategory(this, 'SinglesWomen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoSinglesWomen" checked onchange="toggleCategory(this, 'SinglesWomen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
                         
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatSinglesWomen" onchange="document.getElementById('passCountSinglesWomenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatSinglesWomen" onchange="document.getElementById('passCountSinglesWomenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="groups_elimination" selected>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                     <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
@@ -160,16 +160,16 @@
                             </div>
                             <div class="space-y-1" id="passCountSinglesWomenContainer">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountSinglesWomen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountSinglesWomen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsSinglesWomen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsSinglesWomen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
                                 {{if eq .Gender "F"}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
                                 {{end}}
                                 {{end}}
                             </select>
@@ -177,10 +177,10 @@
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesSinglesWomen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -192,13 +192,13 @@
                                 <span class="text-xs font-bold text-white">⚤ {{t $.T "admin.tournaments.singles"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.open"}}</span>
                             </div>
-                            <input type="checkbox" name="autoSinglesOpen" onchange="toggleCategory(this, 'SinglesOpen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoSinglesOpen" onchange="toggleCategory(this, 'SinglesOpen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatSinglesOpen" onchange="document.getElementById('passCountSinglesOpenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatSinglesOpen" onchange="document.getElementById('passCountSinglesOpenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="groups_elimination" selected>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                     <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
@@ -206,15 +206,15 @@
                             </div>
                             <div class="space-y-1" id="passCountSinglesOpenContainer">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountSinglesOpen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountSinglesOpen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsSinglesOpen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsSinglesOpen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
-                                <option value="{{.ID}}" class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
+                                <option value="{{.ID}}" class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
                                 {{end}}
                             </select>
                         </div>
@@ -227,13 +227,13 @@
                                 <span class="text-xs font-bold text-white">♂ {{t $.T "admin.tournaments.doubles"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.men"}}</span>
                             </div>
-                            <input type="checkbox" name="autoDoublesMen" checked onchange="toggleCategory(this, 'DoublesMen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoDoublesMen" checked onchange="toggleCategory(this, 'DoublesMen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
                         
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatDoublesMen" onchange="document.getElementById('passCountDoublesMenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatDoublesMen" onchange="document.getElementById('passCountDoublesMenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="elimination" selected>{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                     <option value="groups_elimination">{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
@@ -241,16 +241,16 @@
                             </div>
                             <div class="space-y-1" id="passCountDoublesMenContainer" style="display: none;">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountDoublesMen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountDoublesMen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsDoublesMen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsDoublesMen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
                                 {{if eq .Gender "M"}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.DoublesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.DoublesElo}})</option>
                                 {{end}}
                                 {{end}}
                             </select>
@@ -258,10 +258,10 @@
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -273,13 +273,13 @@
                                 <span class="text-xs font-bold text-white">♀ {{t $.T "admin.tournaments.doubles"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.women"}}</span>
                             </div>
-                            <input type="checkbox" name="autoDoublesWomen" checked onchange="toggleCategory(this, 'DoublesWomen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoDoublesWomen" checked onchange="toggleCategory(this, 'DoublesWomen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
                         
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatDoublesWomen" onchange="document.getElementById('passCountDoublesWomenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatDoublesWomen" onchange="document.getElementById('passCountDoublesWomenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="elimination" selected>{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                     <option value="groups_elimination">{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
@@ -287,16 +287,16 @@
                             </div>
                             <div class="space-y-1" id="passCountDoublesWomenContainer" style="display: none;">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountDoublesWomen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountDoublesWomen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsDoublesWomen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsDoublesWomen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
                                 {{if eq .Gender "F"}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.DoublesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.DoublesElo}})</option>
                                 {{end}}
                                 {{end}}
                             </select>
@@ -304,10 +304,10 @@
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesWomen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -319,13 +319,13 @@
                                 <span class="text-xs font-bold text-white">⚤ {{t $.T "admin.tournaments.doubles"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.mixed"}}</span>
                             </div>
-                            <input type="checkbox" name="autoDoublesMixed" checked onchange="toggleCategory(this, 'DoublesMixed')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoDoublesMixed" checked onchange="toggleCategory(this, 'DoublesMixed')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
                         
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatDoublesMixed" onchange="document.getElementById('passCountDoublesMixedContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatDoublesMixed" onchange="document.getElementById('passCountDoublesMixedContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="elimination" selected>{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                     <option value="groups_elimination">{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
@@ -333,25 +333,25 @@
                             </div>
                             <div class="space-y-1" id="passCountDoublesMixedContainer" style="display: none;">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountDoublesMixed" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountDoublesMixed" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsDoublesMixed[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsDoublesMixed[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.DoublesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.DoublesElo}})</option>
                                 {{end}}
                             </select>
                         </div>
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesDoublesMixed[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -363,13 +363,13 @@
                                 <span class="text-xs font-bold text-white">👥 {{t $.T "admin.tournaments.teams"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.men"}}</span>
                             </div>
-                            <input type="checkbox" name="autoTeamsMen" checked onchange="toggleCategory(this, 'TeamsMen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoTeamsMen" checked onchange="toggleCategory(this, 'TeamsMen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatTeamsMen" onchange="document.getElementById('passCountTeamsMenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatTeamsMen" onchange="document.getElementById('passCountTeamsMenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="round_robin" selected>{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
                                     <option value="groups_elimination">{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
@@ -377,16 +377,16 @@
                             </div>
                             <div class="space-y-1" id="passCountTeamsMenContainer" style="display: none;">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountTeamsMen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountTeamsMen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsTeamsMen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsTeamsMen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
                                 {{if eq .Gender "M"}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
                                 {{end}}
                                 {{end}}
                             </select>
@@ -394,10 +394,10 @@
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -409,13 +409,13 @@
                                 <span class="text-xs font-bold text-white">👥 {{t $.T "admin.tournaments.teams"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.women"}}</span>
                             </div>
-                            <input type="checkbox" name="autoTeamsWomen" checked onchange="toggleCategory(this, 'TeamsWomen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoTeamsWomen" checked onchange="toggleCategory(this, 'TeamsWomen')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatTeamsWomen" onchange="document.getElementById('passCountTeamsWomenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatTeamsWomen" onchange="document.getElementById('passCountTeamsWomenContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="round_robin" selected>{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
                                     <option value="groups_elimination">{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
@@ -423,16 +423,16 @@
                             </div>
                             <div class="space-y-1" id="passCountTeamsWomenContainer" style="display: none;">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountTeamsWomen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountTeamsWomen" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsTeamsWomen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsTeamsWomen[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
                                 {{if eq .Gender "F"}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
                                 {{end}}
                                 {{end}}
                             </select>
@@ -440,10 +440,10 @@
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsWomen[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -455,13 +455,13 @@
                                 <span class="text-xs font-bold text-white">👥 {{t $.T "admin.tournaments.teams"}}</span>
                                 <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t $.T "admin.tournaments.mixed"}}</span>
                             </div>
-                            <input type="checkbox" name="autoTeamsMixed" checked onchange="toggleCategory(this, 'TeamsMixed')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+                            <input type="checkbox" name="autoTeamsMixed" checked onchange="toggleCategory(this, 'TeamsMixed')" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
                             <div class="space-y-1">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                                <select name="formatTeamsMixed" onchange="document.getElementById('passCountTeamsMixedContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                                <select name="formatTeamsMixed" onchange="document.getElementById('passCountTeamsMixedContainer').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                     <option value="round_robin" selected>{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
                                     <option value="groups_elimination">{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                     <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
@@ -469,25 +469,25 @@
                             </div>
                             <div class="space-y-1" id="passCountTeamsMixedContainer" style="display: none;">
                                 <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                                <input type="number" name="groupPassCountTeamsMixed" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                                <input type="number" name="groupPassCountTeamsMixed" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                             </div>
                         </div>
 
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                            <select name="participantIdsTeamsMixed[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                            <select name="participantIdsTeamsMixed[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                                 {{range $.Players}}
-                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
+                                <option value="{{.ID}}" selected class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{.SinglesElo}})</option>
                                 {{end}}
                             </select>
                         </div>
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.age_categories_label"}}</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U11</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U13</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U15</label>
-                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded cursor-pointer"> U17</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u11" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U11</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u13" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U13</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u15" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U15</label>
+                                <label class="flex items-center gap-1 text-[9px] text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategoriesTeamsMixed[]" value="u17" class="age-tier-checkbox accent-white h-3 w-3 bg-black/40 border border-white/10 rounded-sm cursor-pointer"> U17</label>
                             </div>
                         </div>
                     </div>
@@ -501,9 +501,9 @@
                 <p class="text-[10px] text-gray-500">{{t .T "admin.tournaments.custom_singles_hint"}}</p>
                 <div class="space-y-1">
                     <label for="customEventPool" class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">{{t .T "admin.tournaments.elo_pool_label"}}</label>
-                    <select id="customEventPool" name="customEventPool[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-40 custom-scrollbar">
+                    <select id="customEventPool" name="customEventPool[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-40 custom-scrollbar">
                         {{range .Players}}
-                        <option value="{{.ID}}" class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
+                        <option value="{{.ID}}" class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
                         {{end}}
                     </select>
                     <p class="text-[10px] text-gray-500">{{t .T "admin.tournaments.elo_pool_hint"}}</p>
@@ -514,13 +514,13 @@
             <template id="customSinglesTemplate">
                 <div class="p-4 rounded-xl border border-white/5 bg-black/20 space-y-3 custom-singles-block">
                     <div class="flex items-center justify-between border-b border-white/5 pb-2">
-                        <input type="text" name="customEventName___INDEX__" placeholder="{{t .T "admin.tournaments.custom_singles_name_ph"}}" required class="bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-white font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all flex-1 mr-2">
+                        <input type="text" name="customEventName___INDEX__" placeholder="{{t .T "admin.tournaments.custom_singles_name_ph"}}" required class="bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-white font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all flex-1 mr-2">
                         <button type="button" onclick="this.closest('.custom-singles-block').remove()" class="text-red-500 hover:text-red-400 text-[10px] font-bold uppercase tracking-widest border border-red-900/50 hover:border-red-700 px-2 py-1 rounded-lg transition-all">{{t .T "admin.common.delete"}}</button>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                            <select name="customEventFormat___INDEX__" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                            <select name="customEventFormat___INDEX__" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                 <option value="groups_elimination" selected>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                 <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                 <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
@@ -528,21 +528,21 @@
                         </div>
                         <div class="space-y-1">
                             <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                            <input type="number" name="customEventPassCount___INDEX__" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                            <input type="number" name="customEventPassCount___INDEX__" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                         </div>
                     </div>
                     <div class="grid grid-cols-3 gap-2">
                         <div class="space-y-1">
                             <label for="customEventMinElo___INDEX__" class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.min_elo"}}</label>
-                            <input type="number" id="customEventMinElo___INDEX__" name="customEventMinElo___INDEX__" min="0" max="9999" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                            <input type="number" id="customEventMinElo___INDEX__" name="customEventMinElo___INDEX__" min="0" max="9999" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                         </div>
                         <div class="space-y-1">
                             <label for="customEventMaxElo___INDEX__" class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.max_elo"}}</label>
-                            <input type="number" id="customEventMaxElo___INDEX__" name="customEventMaxElo___INDEX__" min="0" max="9999" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                            <input type="number" id="customEventMaxElo___INDEX__" name="customEventMaxElo___INDEX__" min="0" max="9999" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                         </div>
                         <div class="space-y-1">
                             <label for="customEventGender___INDEX__" class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.division_form.gender_label"}}</label>
-                            <select id="customEventGender___INDEX__" name="customEventGender___INDEX__" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                            <select id="customEventGender___INDEX__" name="customEventGender___INDEX__" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                                 <option value="">{{t $.T "admin.division_form.gender_both"}}</option>
                                 <option value="M">{{t $.T "admin.division_form.gender_men"}}</option>
                                 <option value="F">{{t $.T "admin.division_form.gender_women"}}</option>
@@ -551,9 +551,9 @@
                     </div>
                     <div class="space-y-1">
                         <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                        <select name="customEventParticipants___INDEX__[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                        <select name="customEventParticipants___INDEX__[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                             {{range $.Players}}
-                            <option value="{{.ID}}" class="py-1 px-2 hover:bg-white/10 rounded cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
+                            <option value="{{.ID}}" class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
                             {{end}}
                         </select>
                     </div>
@@ -562,9 +562,9 @@
 
             <div class="space-y-2 pt-4 border-t border-white/5">
                 <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.link_existing_label"}}</label>
-                <select name="existingTournamentIds[]" multiple class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-sm text-gray-300 font-semibold focus:outline-none focus:ring-1 focus:ring-white transition-all h-32 custom-scrollbar">
+                <select name="existingTournamentIds[]" multiple class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-sm text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-32 custom-scrollbar">
                     {{range $.Standalone}}
-                    <option value="{{.ID}}" class="py-2 px-3 hover:bg-white/10 rounded cursor-pointer mb-1">{{.Name}} ({{.Format}})</option>
+                    <option value="{{.ID}}" class="py-2 px-3 hover:bg-white/10 rounded-sm cursor-pointer mb-1">{{.Name}} ({{.Format}})</option>
                     {{else}}
                     <option disabled class="text-gray-500 italic">{{t $.T "admin.tournaments.no_standalone"}}</option>
                     {{end}}
@@ -575,11 +575,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-white/5">
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.col_start_date"}}</label>
-                    <input type="date" name="startDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all [color-scheme:dark]">
+                    <input type="date" name="startDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
                 </div>
                 <div class="space-y-2">
                     <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.col_end_date"}}</label>
-                    <input type="date" name="endDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-none focus:ring-1 focus:ring-white transition-all [color-scheme:dark]">
+                    <input type="date" name="endDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
                 </div>
             </div>
 

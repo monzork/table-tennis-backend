@@ -10,9 +10,9 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
     <meta name="twitter:card" content="summary_large_image">
-    <link href="/static/dist/tailwind.css?v=3" rel="stylesheet">
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
-    <script src="https://unpkg.com/htmx.org@1.9.10/dist/ext/ws.js"></script>
+    <link href="/static/dist/tailwind.css?v=5" rel="stylesheet">
+    <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
+    <script src="/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4"></script>
     <script>
       function urlBase64ToUint8Array(base64String) {
         const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -137,11 +137,11 @@
       });
     </script>
     <style>
-        body {
+        @layer base { body {
             background-color: #000;
             color: #fff;
             font-family: 'Inter', system-ui, sans-serif;
-        }
+        } }
         .glass {
             background: rgba(255, 255, 255, 0.05);
             backdrop-filter: blur(10px);
@@ -235,7 +235,7 @@
                                                 {{end}}
                                             </div>
                                             <div class="flex flex-col items-end gap-1">
-                                                <span class="px-2 py-1 rounded bg-white/5 text-[9px] uppercase tracking-widest text-gray-400 font-bold">{{.MatchType}}</span>
+                                                <span class="px-2 py-1 rounded-sm bg-white/5 text-[9px] uppercase tracking-widest text-gray-400 font-bold">{{.MatchType}}</span>
                                                 {{if gt .RoundNumber 0}}<span class="text-[8px] font-bold text-gray-500 uppercase tracking-widest">{{t $.T "pub_detail.match_number"}}{{.RoundNumber}}</span>{{end}}
                                             </div>
                                         </div>
@@ -268,7 +268,7 @@
                                             <!-- Desktop VS -->
                                             <div class="hidden sm:flex px-4 flex-col items-center justify-center shrink-0">
                                                 <span class="text-[10px] font-black uppercase tracking-widest text-gray-600 mb-1">{{t $.T "tv.vs"}}</span>
-                                                <span class="px-1.5 py-0.5 rounded bg-white/5 text-[8px] uppercase tracking-widest text-gray-400">{{.MatchType}}</span>
+                                                <span class="px-1.5 py-0.5 rounded-sm bg-white/5 text-[8px] uppercase tracking-widest text-gray-400">{{.MatchType}}</span>
                                                 {{if gt .RoundNumber 0}}<span class="text-[8px] font-bold text-gray-500 uppercase mt-1">{{t $.T "pub_detail.match_number"}}{{.RoundNumber}}</span>{{end}}
                                             </div>
 
@@ -314,10 +314,10 @@
                                             <div class="flex items-center gap-2 truncate pr-2">
                                                 <span class="text-[10px] font-bold uppercase tracking-widest text-yellow-400/80">{{if .DivisionName}}{{.DivisionName}}{{else}}{{.GroupName}}{{end}} • {{.Stage}}{{if gt .RoundNumber 0}} • {{t $.T "pub_detail.match_number"}}{{.RoundNumber}}{{end}}</span>
                                                 {{if .EstimatedStartTime}}
-                                                  <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
+                                                  <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded-sm font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
                                                 {{end}}
                                             </div>
-                                            <span class="px-2 py-0.5 rounded bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest shrink-0 animate-pulse">{{t $.T "tv.table"}} {{.TableNumber}}</span>
+                                            <span class="px-2 py-0.5 rounded-sm bg-yellow-500 text-black text-[10px] font-black uppercase tracking-widest shrink-0 animate-pulse">{{t $.T "tv.table"}} {{.TableNumber}}</span>
                                         </div>
                                         <div class="flex flex-col sm:flex-row justify-center sm:justify-between items-stretch sm:items-center text-base sm:text-lg gap-1 sm:gap-0">
                                             <div class="sm:w-[45%] text-left sm:text-right font-bold truncate text-white bg-white/5 sm:bg-transparent p-2 sm:p-0 rounded-lg sm:rounded-none">
@@ -346,10 +346,10 @@
                                             <div class="flex items-center gap-2 truncate pr-2">
                                                 <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">{{if .DivisionName}}{{.DivisionName}}{{else}}{{.GroupName}}{{end}} • {{.Stage}}{{if gt .RoundNumber 0}} • {{t $.T "pub_detail.match_number"}}{{.RoundNumber}}{{end}}</span>
                                                 {{if .EstimatedStartTime}}
-                                                  <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400/80 border border-orange-500/20 px-1.5 py-0.5 rounded font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
+                                                  <span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400/80 border border-orange-500/20 px-1.5 py-0.5 rounded-sm font-mono" data-time="{{.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>
                                                 {{end}}
                                             </div>
-                                            <span class="px-2 py-0.5 rounded bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-widest border border-white/10 shrink-0">{{t $.T "tv.waiting"}}</span>
+                                            <span class="px-2 py-0.5 rounded-sm bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-widest border border-white/10 shrink-0">{{t $.T "tv.waiting"}}</span>
                                         </div>
                                         <div class="flex flex-col sm:flex-row justify-center sm:justify-between items-stretch sm:items-center text-base sm:text-lg gap-1 sm:gap-0">
                                             <div class="sm:w-[45%] text-left sm:text-right font-bold truncate text-gray-200 bg-white/5 sm:bg-transparent p-2 sm:p-0 rounded-lg sm:rounded-none">

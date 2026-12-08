@@ -1,7 +1,44 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-@config "../../tailwind.config.js";
-@source "../../internal/interfaces/http/templates/**/*.html";
+@import 'tailwindcss' source(none);
 
+@source "../../internal/interfaces/http/templates";
+@source "../../internal/interfaces/http/handler/*.go";
+@source "../js/*.js";
 
+@theme {
+  --font-sans: Outfit, sans-serif;
+
+  --color-club-red: #ffffff;
+  --color-club-dark: #0a0a0a;
+  --color-club-panel: #111111;
+  --color-club-gold: #e0e0e0;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/* Keep v3's pointer cursor on buttons and grey placeholders. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+}

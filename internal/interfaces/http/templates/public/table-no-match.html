@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <title>{{t .T "table.no_active_match"}} — {{t .T "table.title"}} {{.TableNumber}}</title>
-  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link id="font-inter-jetbrains" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" hx-preserve="true"/>
-  <link rel="stylesheet" href="/static/dist/tailwind.css">
+  <link rel="stylesheet" href="/static/dist/tailwind.css?v=5">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    @layer base { *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; } }
 
     :root {
       --bg: #08090c;
@@ -22,7 +22,7 @@
       --warning: #fbbf24;
     }
 
-    body {
+    @layer base { body {
       font-family: 'Inter', sans-serif;
       background: var(--bg);
       color: #fff;
@@ -35,7 +35,7 @@
       background-image:
         radial-gradient(ellipse 80% 60% at 50% -10%, rgba(99,102,241,0.15), transparent),
         radial-gradient(ellipse 60% 40% at 90% 90%, rgba(20,184,166,0.08), transparent);
-    }
+    } }
 
     .card {
       width: 100%;

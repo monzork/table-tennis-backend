@@ -42,8 +42,8 @@
 
   {{/* Participants */}}
   {{if or (eq .Event.Type "teams") (eq .Event.Type "doubles") (eq .Event.Type "mixed_doubles")}}
-  <details class="space-y-3 group outline-none cursor-pointer">
-    <summary class="flex flex-wrap items-center gap-3 cursor-pointer list-none select-none outline-none">
+  <details class="space-y-3 group outline-hidden cursor-pointer">
+    <summary class="flex flex-wrap items-center gap-3 cursor-pointer list-none select-none outline-hidden">
       <h2 class="text-xs font-bold uppercase text-gray-500 tracking-widest pl-1 flex items-center gap-2">
         <svg class="w-4 h-4 transition-transform group-open:rotate-90 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
         {{t .T "pub_detail.player_pool"}}
@@ -51,7 +51,7 @@
     </summary>
     <div class="flex overflow-x-auto gap-2 pb-2 sm:flex-wrap sm:pb-0 snap-x snap-mandatory px-1 mt-3" style="scrollbar-width: none;">
       {{range .Event.Participants}}
-      <div class="flex-shrink-0 snap-start flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2 cursor-default">
+      <div class="shrink-0 snap-start flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2 cursor-default">
         <div class="w-6 h-6 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-[9px] font-extrabold text-white">
           {{if gt (len .FirstName) 0}}{{slice .FirstName 0 1}}{{else}}?{{end}}
         </div>
@@ -64,8 +64,8 @@
     </div>
   </details>
   {{else}}
-  <details class="space-y-3 group outline-none cursor-pointer" id="participants-section">
-    <summary class="flex flex-wrap items-center gap-3 cursor-pointer list-none select-none outline-none">
+  <details class="space-y-3 group outline-hidden cursor-pointer" id="participants-section">
+    <summary class="flex flex-wrap items-center gap-3 cursor-pointer list-none select-none outline-hidden">
       <h2 class="text-xs font-bold uppercase text-gray-500 tracking-widest pl-1 flex items-center gap-2">
         <svg class="w-4 h-4 transition-transform group-open:rotate-90 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
         {{t .T "pub_detail.participants"}} <span class="text-gray-700 ml-1">({{len .Event.Participants}})</span>
@@ -74,7 +74,7 @@
     <div class="glass rounded-2xl border border-white/10 overflow-hidden mt-3">
       <table class="w-full text-sm">
         <thead>
-          <tr class="border-b border-white/10 bg-white/[0.03]">
+          <tr class="border-b border-white/10 bg-white/3">
             <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 w-10">#</th>
             <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "admin.event_detail.col_player"}}</th>
             <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "admin.event_detail.col_division"}}</th>
@@ -84,7 +84,7 @@
         </thead>
         <tbody class="divide-y divide-white/5">
           {{range .ParticipantRows}}
-          <tr class="hover:bg-white/[0.03] transition-colors">
+          <tr class="hover:bg-white/3 transition-colors">
             <td class="px-4 py-3">
               <span class="text-[11px] font-black text-gray-600 tabular-nums">#{{.Seed}}</span>
             </td>
@@ -98,14 +98,14 @@
             </td>
             <td class="px-4 py-3 hidden sm:table-cell">
               {{if .DivName}}
-              <span class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded">{{.DivName}}</span>
+              <span class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-sm">{{.DivName}}</span>
               {{else}}
               <span class="text-gray-700 text-[10px]">—</span>
               {{end}}
             </td>
             <td class="px-4 py-3 hidden md:table-cell">
               {{if .GroupName}}
-              <span class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded">{{.GroupName}}</span>
+              <span class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-sm">{{.GroupName}}</span>
               {{else}}
               <span class="text-gray-700 text-[10px]">—</span>
               {{end}}
@@ -168,7 +168,7 @@
                  hx-trigger="keyup changed delay:500ms, search"
                  hx-include="[name='status']"
                  hx-indicator="#public-matches-tbody"
-                 class="w-full sm:w-48 bg-white/5 border border-white/10 rounded-full pl-8 pr-4 py-2 sm:py-1.5 text-[10px] font-bold uppercase tracking-wider text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-white transition-all">
+                 class="w-full sm:w-48 bg-white/5 border border-white/10 rounded-full pl-8 pr-4 py-2 sm:py-1.5 text-[10px] font-bold uppercase tracking-wider text-white placeholder-gray-500 focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
           <svg class="w-3.5 h-3.5 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
         </div>
         <select name="status"
@@ -178,7 +178,7 @@
                 hx-trigger="change"
                 hx-include="[name='player_search']"
                 hx-indicator="#public-matches-tbody"
-                class="w-full sm:w-auto bg-white/5 border border-white/10 rounded-full px-4 py-2 sm:py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-300 hover:text-white cursor-pointer focus:outline-none focus:ring-1 focus:ring-white">
+                class="w-full sm:w-auto bg-white/5 border border-white/10 rounded-full px-4 py-2 sm:py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-300 hover:text-white cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-white">
           <option value="all" {{if eq .StatusFilter "all"}}selected{{end}}>{{t .T "status.all"}}</option>
           <option value="scheduled" {{if eq .StatusFilter "scheduled"}}selected{{end}}>{{t .T "status.scheduled"}}</option>
           <option value="in_progress" {{if eq .StatusFilter "in_progress"}}selected{{end}}>{{t .T "status.in_progress"}}</option>
@@ -227,8 +227,8 @@
             <td class="p-4">
                 <div class="flex flex-col items-start gap-1">
                   {{if eq .Status "finished"}}
-                      <span class="px-2.5 py-1 rounded bg-green-500/10 text-green-400 text-[10px] font-bold uppercase tracking-wider border border-green-500/20">{{t $.T "status.finished"}}</span>
-                      <span class="text-sm font-black text-white bg-white/5 px-2 py-0.5 rounded border border-white/10 mt-0.5">{{.ScoreA}} - {{.ScoreB}}</span>
+                      <span class="px-2.5 py-1 rounded-sm bg-green-500/10 text-green-400 text-[10px] font-bold uppercase tracking-wider border border-green-500/20">{{t $.T "status.finished"}}</span>
+                      <span class="text-sm font-black text-white bg-white/5 px-2 py-0.5 rounded-sm border border-white/10 mt-0.5">{{.ScoreA}} - {{.ScoreB}}</span>
                       {{if .RefereeID}}
                         {{$refName := index $.RefereeNames .RefereeID}}
                         {{if $refName}}
@@ -236,10 +236,10 @@
                         {{end}}
                       {{end}}
                   {{else if eq .Status "in_progress"}}
-                      <span class="px-2.5 py-1 rounded bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase tracking-wider border border-blue-500/20">{{t $.T "status.in_progress"}}</span>
-                      <span class="text-sm font-black text-white bg-white/5 px-2 py-0.5 rounded border border-white/10 mt-0.5">{{.ScoreA}} - {{.ScoreB}}{{with .LiveSet}} <span class="text-blue-400">({{.ScoreA}}-{{.ScoreB}})</span>{{end}}</span>
+                      <span class="px-2.5 py-1 rounded-sm bg-blue-500/10 text-blue-400 text-[10px] font-bold uppercase tracking-wider border border-blue-500/20">{{t $.T "status.in_progress"}}</span>
+                      <span class="text-sm font-black text-white bg-white/5 px-2 py-0.5 rounded-sm border border-white/10 mt-0.5">{{.ScoreA}} - {{.ScoreB}}{{with .LiveSet}} <span class="text-blue-400">({{.ScoreA}}-{{.ScoreB}})</span>{{end}}</span>
                   {{else}}
-                      <span class="px-2.5 py-1 rounded bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-wider border border-white/10">{{t $.T "status.scheduled"}}</span>
+                      <span class="px-2.5 py-1 rounded-sm bg-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-wider border border-white/10">{{t $.T "status.scheduled"}}</span>
                       {{if gt .QueuePosition 0}}
                          <span class="text-[9px] font-bold text-gray-500 uppercase tracking-widest whitespace-nowrap mt-1">{{if eq .QueuePosition 1}}{{t $.T "pub_detail.next_match"}}{{else}}{{t $.T "pub_detail.queue_pos"}}{{.QueuePosition}}{{end}}</span>
                       {{end}}
@@ -251,7 +251,7 @@
                 <button hx-get="/public/matches/score/form?matchId={{.ID}}&tournamentId={{$.Event.ID}}&stage={{.Stage}}&bestOf=5"
                         hx-target="#public-score-modal-content"
                         hx-on:click="document.getElementById('public-score-modal').classList.remove('hidden')"
-                        class="bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black text-[10px] font-bold py-1.5 px-4 rounded-full transition-all uppercase tracking-wider shadow-lg shadow-yellow-500/20 active:scale-95">
+                        class="bg-linear-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black text-[10px] font-bold py-1.5 px-4 rounded-full transition-all uppercase tracking-wider shadow-lg shadow-yellow-500/20 active:scale-95">
                   {{t $.T "pub_detail.score"}}
                 </button>
               {{end}}
@@ -267,7 +267,7 @@
                       {{.MatchType}}
                       {{if gt .RoundNumber 0}}<span class="text-[9px] text-gray-500 uppercase">{{t $.T "pub_detail.match_number"}}{{.RoundNumber}}</span>{{end}}
                       {{if .TableNumber}}
-                          <span class="px-1.5 py-0.5 rounded bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 font-mono">T-{{.TableNumber}}</span>
+                          <span class="px-1.5 py-0.5 rounded-sm bg-yellow-500/10 text-yellow-400 border border-yellow-500/20 font-mono">T-{{.TableNumber}}</span>
                       {{end}}
                   </div>
                   <div>
@@ -317,7 +317,7 @@
                   <button hx-get="/public/matches/score/form?matchId={{.ID}}&tournamentId={{$.Event.ID}}&stage={{.Stage}}&bestOf=5"
                           hx-target="#public-score-modal-content"
                           hx-on:click="document.getElementById('public-score-modal').classList.remove('hidden')"
-                          class="w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black text-[11px] font-bold py-3.5 rounded-xl transition-all uppercase tracking-wider shadow-lg shadow-yellow-500/20 active:scale-95 flex items-center justify-center gap-2">
+                          class="w-full bg-linear-to-r from-yellow-500 to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-black text-[11px] font-bold py-3.5 rounded-xl transition-all uppercase tracking-wider shadow-lg shadow-yellow-500/20 active:scale-95 flex items-center justify-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                     {{t $.T "pub_detail.score"}}
                   </button>
@@ -346,7 +346,7 @@
 </div>
 
 {{/* ── Public Score Entry Modal ── */}}
-<div id="public-score-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[200]">
+<div id="public-score-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-200">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-md w-full relative shadow-2xl">
     <button onclick="document.getElementById('public-score-modal').classList.add('hidden')" class="absolute top-6 right-6 text-gray-400 hover:text-white z-10">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>

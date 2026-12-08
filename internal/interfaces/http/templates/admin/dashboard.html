@@ -125,7 +125,7 @@
                 </thead>
                 <tbody class="divide-y divide-white/5 block sm:table-row-group">
                     {{range .Tournaments}}
-                    <tr class="hover:bg-white/[0.02] transition-colors flex flex-col sm:table-row border-b border-white/10 sm:border-b-0 p-5 sm:p-0 relative gap-1.5 sm:gap-0">
+                    <tr class="hover:bg-white/2 transition-colors flex flex-col sm:table-row max-sm:border-b max-sm:border-white/10 p-5 sm:p-0 relative gap-1.5 sm:gap-0">
                         <td class="block sm:table-cell p-0 sm:p-4 text-white uppercase text-xl sm:text-xs font-black mb-1 sm:mb-0">{{.Name}}</td>
                         <td class="block sm:table-cell p-0 sm:p-4 text-gray-400 mb-1 sm:mb-0 flex justify-between items-center sm:table-cell">
                             <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t $.T "admin.dashboard.mob_division"}}</span>
@@ -138,9 +138,9 @@
                         <td class="block sm:table-cell p-0 sm:p-4 text-left sm:text-center mb-1 sm:mb-0 flex justify-between items-center sm:table-cell">
                             <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t $.T "admin.dashboard.mob_auto_elo"}}</span>
                             <span>{{if .SkipElo}}
-                                <span class="text-red-500 text-[10px] font-extrabold uppercase bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded">{{t $.T "admin.dashboard.bypassed"}}</span>
+                                <span class="text-red-500 text-[10px] font-extrabold uppercase bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-sm">{{t $.T "admin.dashboard.bypassed"}}</span>
                             {{else}}
-                                <span class="text-green-400 text-[10px] font-extrabold uppercase bg-green-400/10 border border-green-400/20 px-2 py-0.5 rounded">{{t $.T "admin.dashboard.enabled"}}</span>
+                                <span class="text-green-400 text-[10px] font-extrabold uppercase bg-green-400/10 border border-green-400/20 px-2 py-0.5 rounded-sm">{{t $.T "admin.dashboard.enabled"}}</span>
                             {{end}}</span>
                         </td>
                         <td class="block sm:table-cell p-0 sm:p-4 text-left sm:text-center text-white tabular-nums mb-1 sm:mb-0 flex justify-between items-center sm:table-cell">
@@ -150,7 +150,7 @@
                             <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t $.T "admin.dashboard.mob_duration"}}</span><span>{{.StartDate.Format "Jan 02, 2006"}} - {{.EndDate.Format "Jan 02, 2006"}}</span>
                         </td>
                         <td class="block sm:table-cell p-0 sm:p-4 text-left sm:text-right mt-3 sm:mt-0 pt-4 sm:pt-0 border-t border-white/10 sm:border-t-0 w-full text-center sm:w-auto">
-                            <a href="/admin/tournaments/{{.ID}}" class="inline-block text-red-500 hover:text-red-400 hover:bg-white/5 font-extrabold uppercase tracking-widest text-[10px] py-2 px-4 rounded w-full sm:w-auto sm:px-0 sm:py-0 border border-white/10 sm:border-0">{{t $.T "admin.dashboard.open_details"}}</a>
+                            <a href="/admin/tournaments/{{.ID}}" class="inline-block text-red-500 hover:text-red-400 hover:bg-white/5 font-extrabold uppercase tracking-widest text-[10px] py-2 px-4 rounded-sm w-full sm:w-auto sm:px-0 sm:py-0 border border-white/10 sm:border-0">{{t $.T "admin.dashboard.open_details"}}</a>
                         </td>
                     </tr>
                     {{else}}

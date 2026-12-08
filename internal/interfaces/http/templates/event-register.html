@@ -32,7 +32,7 @@
                     <h2 class="text-xl font-extrabold uppercase tracking-tight text-white leading-tight truncate">{{.Name}}</h2>
                     <p class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mt-1">{{.Type}} · {{.EventCategory}}</p>
                 </div>
-                <div class="ml-4 flex-shrink-0 w-10 h-10 rounded-full border border-white/20 flex items-center justify-center group-hover:border-white/60 group-hover:bg-white/10 transition-all duration-300">
+                <div class="ml-4 shrink-0 w-10 h-10 rounded-full border border-white/20 flex items-center justify-center group-hover:border-white/60 group-hover:bg-white/10 transition-all duration-300">
                     <svg class="w-4 h-4 text-white/50 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                     </svg>
@@ -87,12 +87,12 @@
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.first_name"}}</label>
                             <input type="text" name="firstName" required placeholder="John"
-                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all text-base sm:text-sm">
+                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                         </div>
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.second_name"}}</label>
                             <input type="text" name="secondName" placeholder="Carlos"
-                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all text-base sm:text-sm">
+                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                         </div>
                     </div>
 
@@ -100,12 +100,12 @@
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.last_name"}}</label>
                             <input type="text" name="lastName" required placeholder="Doe"
-                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all text-base sm:text-sm">
+                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                         </div>
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.second_last_name"}}</label>
                             <input type="text" name="secondLastName" placeholder="Gomez"
-                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all text-base sm:text-sm">
+                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                         </div>
                     </div>
 
@@ -113,12 +113,12 @@
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.birthdate"}}</label>
                             <input type="date" name="birthdate" required
-                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all [color-scheme:dark] text-base sm:text-sm">
+                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all scheme-dark text-base sm:text-sm">
                         </div>
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.gender"}}</label>
                             <select name="gender" required
-                                    class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all appearance-none text-base sm:text-sm">
+                                    class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all appearance-none text-base sm:text-sm">
                                 <option value="M">{{t .T "tourney_reg.gender_male"}}</option>
                                 <option value="F">{{t .T "tourney_reg.gender_female"}}</option>
                             </select>
@@ -133,7 +133,7 @@
                                     hx-trigger="change"
                                     hx-target="#tourney-department-container"
                                     hx-swap="innerHTML"
-                                    class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all appearance-none text-base sm:text-sm cursor-pointer">
+                                    class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all appearance-none text-base sm:text-sm cursor-pointer">
                                 {{range countries}}
                                     <option value="{{.Code}}" {{if eq .Code "NIC"}}selected{{end}}>{{.Name}} ({{.Code}})</option>
                                 {{end}}
@@ -148,12 +148,12 @@
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.whatsapp"}}</label>
                             <input type="text" name="whatsAppNumber" placeholder="{{t .T "tourney_reg.whatsapp_ph"}}"
-                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all text-base sm:text-sm">
+                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                         </div>
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "tourney_reg.national_id"}}</label>
                             <input type="text" name="nationalId" placeholder="{{t .T "tourney_reg.national_id_ph"}}"
-                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-none focus:border-white transition-all text-base sm:text-sm">
+                                   class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                         </div>
                     </div>
 

@@ -1,8 +1,8 @@
 {{define "admin/partials/tournament-row"}}
-<tr class="hover:bg-white/5 transition-colors group flex flex-col sm:table-row border-b border-white/10 sm:border-b-0 p-5 sm:p-0 relative gap-1.5 sm:gap-0" id="tournament-{{.Tournament.ID}}">
+<tr class="hover:bg-white/5 transition-colors group flex flex-col sm:table-row max-sm:border-b max-sm:border-white/10 p-5 sm:p-0 relative gap-1.5 sm:gap-0" id="tournament-{{.Tournament.ID}}">
     <td class="block sm:table-cell p-0 sm:p-4 w-auto sm:w-12 mb-1 sm:mb-0">
-        <div class="flex items-center gap-2 bg-white/5 sm:bg-transparent px-3 py-2 sm:p-0 rounded border border-white/10 sm:border-0 mb-2 sm:mb-0">
-            <input type="checkbox" name="ids" value="{{.Tournament.ID}}" class="tournament-checkbox accent-white h-4 w-4 bg-black/40 border border-white/10 rounded cursor-pointer">
+        <div class="flex items-center gap-2 bg-white/5 sm:bg-transparent px-3 py-2 sm:p-0 rounded-sm border border-white/10 sm:border-0 mb-2 sm:mb-0">
+            <input type="checkbox" name="ids" value="{{.Tournament.ID}}" class="tournament-checkbox accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer">
             <span class="sm:hidden text-xs text-gray-500 font-bold uppercase tracking-widest">{{t .T "admin.tournament_row.select_label"}}</span>
         </div>
     </td>
@@ -11,12 +11,12 @@
             <span class="font-bold uppercase text-white tracking-widest text-xl sm:text-base">{{.Tournament.Name}}</span>
             <div class="flex gap-1.5 mt-1">
                 {{if .Tournament.SkipElo}}
-                <span class="text-[8px] font-black uppercase tracking-tighter text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded w-fit border border-yellow-500/20">{{t .T "admin.tournament_row.non_rated"}}</span>
+                <span class="text-[8px] font-black uppercase tracking-tighter text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded-sm w-fit border border-yellow-500/20">{{t .T "admin.tournament_row.non_rated"}}</span>
                 {{else}}
-                <span class="text-[8px] font-black uppercase tracking-tighter text-blue-500 bg-blue-500/10 px-1.5 py-0.5 rounded w-fit border border-blue-500/20">{{t .T "admin.tournament_row.rated"}}</span>
+                <span class="text-[8px] font-black uppercase tracking-tighter text-blue-500 bg-blue-500/10 px-1.5 py-0.5 rounded-sm w-fit border border-blue-500/20">{{t .T "admin.tournament_row.rated"}}</span>
                 {{end}}
                 {{if .Tournament.FederationEndorsed}}
-                <span class="text-[8px] font-black uppercase tracking-tighter text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded w-fit border border-purple-500/20">{{t .T "admin.tournament_row.federation_endorsed"}}</span>
+                <span class="text-[8px] font-black uppercase tracking-tighter text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded-sm w-fit border border-purple-500/20">{{t .T "admin.tournament_row.federation_endorsed"}}</span>
                 {{end}}
             </div>
         </div>
@@ -25,11 +25,11 @@
         <div class="flex items-center gap-2 justify-between w-full sm:justify-start">
             <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500">{{t .T "admin.tournament_row.mob_division"}}</span>
             {{if .Tournament.SkipElo}}
-            <span class="px-2.5 py-1 rounded bg-white/5 border border-white/5 text-gray-500 font-bold">—</span>
+            <span class="px-2.5 py-1 rounded-sm bg-white/5 border border-white/5 text-gray-500 font-bold">—</span>
             {{else if and (eq (len .Tournament.DivisionIDs) 1) (eq (index .Tournament.DivisionIDs 0) "none")}}
-            <span class="px-2.5 py-1 rounded bg-white/5 border border-white/10 font-bold">{{t .T "admin.division_select.open_option_short"}}</span>
+            <span class="px-2.5 py-1 rounded-sm bg-white/5 border border-white/10 font-bold">{{t .T "admin.division_select.open_option_short"}}</span>
             {{else}}
-            <span class="px-2.5 py-1 rounded bg-white/5 border border-white/10 font-bold">{{len .Tournament.DivisionIDs}} {{t .T "admin.tournament_row.divisions_suffix"}}</span>
+            <span class="px-2.5 py-1 rounded-sm bg-white/5 border border-white/10 font-bold">{{len .Tournament.DivisionIDs}} {{t .T "admin.tournament_row.divisions_suffix"}}</span>
             {{end}}
         </div>
     </td>

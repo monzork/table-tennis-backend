@@ -8,12 +8,12 @@
     <div>
         <label for="protection_tournaments" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.protection.tournaments"}}</label>
         <input type="number" id="protection_tournaments" name="protection_tournaments" min="0" max="100" step="1" required value="{{.Settings.ProtectionTournaments}}"
-            class="w-full sm:w-40 bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-white transition-all">
+            class="w-full sm:w-40 bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
     </div>
     <div>
         <label for="relegation_buffer" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.protection.buffer"}}</label>
         <input type="number" id="relegation_buffer" name="relegation_buffer" min="0" max="1000" step="1" required value="{{.Settings.RelegationBuffer}}"
-            class="w-full sm:w-40 bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-white transition-all">
+            class="w-full sm:w-40 bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
     </div>
     <button type="submit" class="bg-white hover:bg-gray-200 text-black font-bold py-3 px-8 rounded-lg uppercase tracking-widest text-sm transition-all">{{t .T "admin.division_form.save"}}</button>
 </form>
