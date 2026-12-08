@@ -8,7 +8,7 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
     <script src="/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4"></script>
-    <link href="/static/dist/tailwind.css?v=5" rel="stylesheet">
+    <link href="/static/dist/tailwind.css?v=6" rel="stylesheet">
     <link href="/static/dist/light-theme.css?v=2" rel="stylesheet">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
     <script>
@@ -271,7 +271,7 @@
     <!-- Screen-reader announcement region -->
     <div id="sr-announcements" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
-    <main class="grow container mx-auto px-6 py-10">
+    <main class="grow container has-[.knockout-bracket]:max-w-none mx-auto px-6 py-10">
         {{embed}}
     </main>
 
@@ -414,5 +414,6 @@
     <!-- External admin JS (cacheable) -->
     <script src="/static/js/admin.js?v=14"></script>
     <script src="/static/js/modal-esc.js?v=1"></script>
+    <script src="/static/js/bracket-fit.js?v=1"></script>
 </body>
 </html>

@@ -185,14 +185,15 @@
                 <div class="flex flex-col">
                   <h4 class="text-xs font-black uppercase text-white tracking-widest">{{.Name}} {{if .Finished}}<span class="text-green-400 ml-1" title="{{t $.T "bracket.all_finished_title"}}">✅</span>{{end}}</h4>
                 </div>
-                <span class="text-[10px] text-gray-500 uppercase tracking-widest">{{len .Players}} {{t $.T "bracket.players"}}</span>
+                <div class="flex items-center gap-4">
+                  <span class="text-[10px] text-gray-500 uppercase tracking-widest">{{len .Players}} {{t $.T "bracket.players"}}</span>
+                  {{if .Finished}}
+                  <span class="flex items-center gap-1 text-[10px] font-bold uppercase text-green-400">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg> {{t $.T "status.finished"}}
+                  </span>
+                  {{end}}
+                </div>
               </div>
-              
-              {{if .Finished}}
-              <div class="absolute top-6 right-6 flex items-center gap-1 text-[10px] font-bold uppercase text-green-400">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg> {{t $.T "status.finished"}}
-              </div>
-              {{end}}
 
               {{/* Standings mini */}}
               <div class="w-full glass rounded-3xl overflow-hidden border border-white/5 my-6 border-white/10 glass-dark scale-95 origin-top">
@@ -373,7 +374,7 @@
                <div class="text-[10px] font-bold uppercase tracking-widest text-blue-400 mb-2">{{t $.T "bracket.mobile_title"}}</div>
                <p class="text-xs text-gray-400">{{t $.T "bracket.mobile_desc_pre"}} <strong class="text-white">{{t $.T "bracket.match_list"}}</strong> {{t $.T "bracket.mobile_desc_suffix"}}</p>
             </div>
-            <div class="hidden sm:flex gap-8 min-w-max px-2 py-4 overflow-x-auto justify-center items-center">
+            <div class="knockout-bracket hidden sm:flex gap-8 px-2 py-4 overflow-x-auto justify-center-safe items-center">
               {{range $ri, $round := .RoundsLeft}}
               <div class="flex flex-col gap-0 bracket-round">
                  <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>
@@ -749,7 +750,7 @@
          <div class="text-[10px] font-bold uppercase tracking-widest text-blue-400 mb-2">{{t $.T "bracket.mobile_title"}}</div>
          <p class="text-xs text-gray-400">{{t $.T "bracket.mobile_desc_pre"}} <strong class="text-white">{{t $.T "bracket.match_list"}}</strong> {{t $.T "bracket.mobile_desc_suffix"}}</p>
       </div>
-      <div class="hidden sm:flex gap-8 min-w-max px-2 py-4 overflow-x-auto justify-center items-center">
+      <div class="knockout-bracket hidden sm:flex gap-8 px-2 py-4 overflow-x-auto justify-center-safe items-center">
         {{range $ri, $round := .RoundsLeft}}
               <div class="flex flex-col gap-0 bracket-round">
                  <div class="proj-round-label text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-4 text-center">{{.Name}}</div>

@@ -29,7 +29,7 @@
     <meta name="twitter:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
     <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
     <script src="/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4"></script>
-    <link href="/static/dist/tailwind.css?v=5" rel="stylesheet">
+    <link href="/static/dist/tailwind.css?v=6" rel="stylesheet">
     <link href="/static/dist/light-theme.css?v=2" rel="stylesheet">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
     
@@ -286,7 +286,7 @@
             </div>
         </div>
     </nav>
-    <main class="grow container mx-auto px-6 py-12">
+    <main class="grow container has-[.knockout-bracket]:max-w-none mx-auto px-6 py-12">
         {{embed}}
     </main>
     <footer class="border-t border-white/10 py-8 text-center text-gray-600 text-xs font-bold tracking-widest uppercase mt-12 bg-black/40">
@@ -338,5 +338,6 @@
         </a>
     </div>
     <script src="/static/js/modal-esc.js?v=1"></script>
+    <script src="/static/js/bracket-fit.js?v=1"></script>
 </body>
 </html>
