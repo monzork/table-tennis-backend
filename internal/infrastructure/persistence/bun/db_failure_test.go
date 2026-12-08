@@ -109,7 +109,7 @@ func TestRepositoriesSurfaceDatabaseFailures(t *testing.T) {
 	divisions := bunRepo.NewDivisionRepository(db)
 	dash := bunRepo.NewDashboardRepository(db)
 	hook := &failNth{}
-	db.AddQueryHook(hook)
+	db.AddQueryHook(hook) //nolint:staticcheck // must hook this db, WithQueryHook returns a copy
 	mID := uuid.MustParse(m.ID)
 	pid := ps[2].ID
 	ops := []struct {

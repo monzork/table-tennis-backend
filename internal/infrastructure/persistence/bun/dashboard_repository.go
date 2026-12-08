@@ -28,15 +28,15 @@ func (r *DashboardRepository) GetStats(ctx context.Context) (dashboard.Stats, er
 	eg, egCtx := errgroup.WithContext(ctx)
 
 	eg.Go(func() (err error) {
-		stats.TotalPlayers, err = ExtractDB(ctx, r.db).NewSelect().Model((*PlayerModel)(nil)).Count(egCtx)
+		stats.TotalPlayers, err = countRows(egCtx, ExtractDB(ctx, r.db).NewSelect().Model((*PlayerModel)(nil)))
 		return err
 	})
 	eg.Go(func() (err error) {
-		stats.TotalTournaments, err = ExtractDB(ctx, r.db).NewSelect().Model((*TournamentModel)(nil)).Count(egCtx)
+		stats.TotalTournaments, err = countRows(egCtx, ExtractDB(ctx, r.db).NewSelect().Model((*TournamentModel)(nil)))
 		return err
 	})
 	eg.Go(func() (err error) {
-		stats.TotalMatches, err = ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Where("status = ?", "finished").Count(egCtx)
+		stats.TotalMatches, err = countRows(egCtx, ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Where("status = ?", "finished"))
 		return err
 	})
 
@@ -131,7 +131,7 @@ func (r *DashboardRepository) GetTopEloGainers(ctx context.Context, limit int) (
 		GroupExpr("p.id, p.first_name, p.last_name").
 		Having("SUM(COALESCE(ep.elo_after_singles - ep.elo_before_singles, 0) + COALESCE(ep.elo_after_doubles - ep.elo_before_doubles, 0)) > 0").
 		OrderExpr("gain DESC").
-		Limit(limit).
+		Limit(int64(limit)).
 		Scan(ctx, &rows)
 	if err != nil {
 		return nil, err

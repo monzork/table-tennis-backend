@@ -68,7 +68,7 @@ func editDB(t *testing.T) (*bun.DB, *failNth) {
 		}
 	}
 	hook := &failNth{}
-	db.AddQueryHook(hook)
+	db.AddQueryHook(hook) //nolint:staticcheck // must hook this db, WithQueryHook returns a copy
 	return db, hook
 }
 

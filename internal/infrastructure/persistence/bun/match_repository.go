@@ -91,11 +91,10 @@ func (r *MatchRepository) GenerateUniquePin(ctx context.Context) string {
 		// Generate a 4-digit PIN (1000–9999) using crypto/rand
 		pinVal := int(binary.BigEndian.Uint32(b[:]))%9000 + 1000
 		pinStr := fmt.Sprintf("%d", pinVal)
-		count, err := ExtractDB(ctx, r.db).NewSelect().
+		count, err := countRows(ctx, ExtractDB(ctx, r.db).NewSelect().
 			Model((*MatchModel)(nil)).
 			Where("pin = ?", pinStr).
-			Where("status != 'finished'").
-			Count(ctx)
+			Where("status != 'finished'"))
 		if err == nil && count == 0 {
 			return pinStr
 		}
@@ -483,12 +482,11 @@ func (r *MatchRepository) CountUnfinishedMatches(ctx context.Context, eventID st
 	if err != nil {
 		return 0, err
 	}
-	return ExtractDB(ctx, r.db).NewSelect().
+	return countRows(ctx, ExtractDB(ctx, r.db).NewSelect().
 		Model((*MatchModel)(nil)).
 		Where("event_id = ?", tID).
 		Where("status NOT IN (?)", bun.List([]string{"finished", "double_forfeit"})).
-		Where("team_match_id IS NULL").
-		Count(ctx)
+		Where("team_match_id IS NULL"))
 }
 
 // CountFinishedMatches counts decided matches, including double forfeits --
@@ -499,12 +497,11 @@ func (r *MatchRepository) CountFinishedMatches(ctx context.Context, eventID stri
 	if err != nil {
 		return 0, err
 	}
-	return ExtractDB(ctx, r.db).NewSelect().
+	return countRows(ctx, ExtractDB(ctx, r.db).NewSelect().
 		Model((*MatchModel)(nil)).
 		Where("event_id = ?", tID).
 		Where("status IN (?)", bun.List([]string{"finished", "double_forfeit"})).
-		Where("team_match_id IS NULL").
-		Count(ctx)
+		Where("team_match_id IS NULL"))
 }
 
 // HasStartedOrFinishedMatches reports whether any match for the event has
@@ -514,11 +511,10 @@ func (r *MatchRepository) HasStartedOrFinishedMatches(ctx context.Context, event
 	if err != nil {
 		return false, err
 	}
-	count, err := ExtractDB(ctx, r.db).NewSelect().
+	count, err := countRows(ctx, ExtractDB(ctx, r.db).NewSelect().
 		Model((*MatchModel)(nil)).
 		Where("event_id = ?", tID).
-		Where("status != ?", "scheduled").
-		Count(ctx)
+		Where("status != ?", "scheduled"))
 	if err != nil {
 		return false, err
 	}
@@ -968,9 +964,8 @@ func (r *MatchRepository) IsTableOccupiedByOtherMatch(ctx context.Context, match
 		return false, err
 	}
 
-	count, err := ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).
-		Where("status = 'in_progress' AND table_number = ? AND id != ?", tableNumber, mUUID).
-		Count(ctx)
+	count, err := countRows(ctx, ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).
+		Where("status = 'in_progress' AND table_number = ? AND id != ?", tableNumber, mUUID))
 
 	if err != nil {
 		return false, err
@@ -1288,7 +1283,7 @@ func (r *MatchRepository) CreateSubMatches(ctx context.Context, cmd event.Create
 
 	// Idempotency: if subs already exist, do nothing
 	var count int
-	count, err = ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Where("team_match_id = ?", parentUUID).Count(ctx)
+	count, err = countRows(ctx, ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Where("team_match_id = ?", parentUUID))
 	if err != nil {
 		return err
 	}

@@ -362,7 +362,7 @@ func (f *failNth) AfterQuery(context.Context, *bun.QueryEvent) {}
 func TestPagesSurviveDatabaseFailures(t *testing.T) {
 	s := newSim(t)
 	hook := &failNth{}
-	s.db.AddQueryHook(hook)
+	s.db.AddQueryHook(hook) //nolint:staticcheck // must hook this db, WithQueryHook returns a copy
 	var created []*event.Event
 	for _, sc := range []scenario{scenarios()[3], scenarios()[11], scenarios()[4]} {
 		e := s.create(sc)

@@ -52,5 +52,5 @@ func (r *AdminRepository) Save(ctx context.Context, a *admin.Admin) error {
 }
 
 func (r *AdminRepository) Count(ctx context.Context) (int, error) {
-	return ExtractDB(ctx, r.db).NewSelect().Model((*AdminModel)(nil)).Count(ctx)
+	return countRows(ctx, ExtractDB(ctx, r.db).NewSelect().Model((*AdminModel)(nil)))
 }

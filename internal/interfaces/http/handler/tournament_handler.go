@@ -847,7 +847,7 @@ func (h *TournamentHandler) Update(c *fiber.Ctx) error {
 	includeIDPhotosInReport := includeIDPhotosVal == "on" || includeIDPhotosVal == "true"
 
 	tablePriorities := make(map[string][]int)
-	c.Request().PostArgs().VisitAll(func(key, value []byte) {
+	for key, value := range c.Request().PostArgs().All() {
 		k := string(key)
 		if strings.HasPrefix(k, "priority_") {
 			divID := strings.TrimPrefix(k, "priority_")
@@ -866,7 +866,7 @@ func (h *TournamentHandler) Update(c *fiber.Ctx) error {
 				tablePriorities[divID] = tables
 			}
 		}
-	})
+	}
 
 	// The marker keeps callers that send only the basic fields from having
 	// their ranking and events read as unticked.

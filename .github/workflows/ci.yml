@@ -60,7 +60,7 @@ jobs:
       - name: Lint
         uses: golangci/golangci-lint-action@v8
         with:
-          version: v2.12.2
+          version: v2.15.0
 
       # Fails only for vulnerabilities this code actually reaches. A newly
       # published one blocks deploys until the dependency or Go is bumped.
