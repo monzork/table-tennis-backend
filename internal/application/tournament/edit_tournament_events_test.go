@@ -39,10 +39,21 @@ func (f *failNth) AfterQuery(context.Context, *bun.QueryEvent) {}
 func editDB(t *testing.T) (*bun.DB, *failNth) {
 	t.Helper()
 	idgen.Register(identity.NewUUIDGenerator())
-	raw, err := sql.Open("sqlite", "file:"+uuid.NewString()+"?mode=memory&cache=shared")
+	dsn := "file:" + uuid.NewString() + "?mode=memory&cache=shared"
+	raw, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A cancelled query can drop raw's only connection, which would take the
+	// in-memory database with it; a second handle keeps it alive.
+	keeper, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := keeper.Ping(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { keeper.Close() })
 	raw.SetMaxOpenConns(1)
 	db := bun.NewDB(raw, sqlitedialect.New())
 	t.Cleanup(func() { db.Close() })
