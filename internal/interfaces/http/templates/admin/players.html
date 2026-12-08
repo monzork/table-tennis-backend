@@ -48,9 +48,7 @@
                 </tr>
             </thead>
             <tbody id="player-list" class="divide-y divide-white/10 block sm:table-row-group">
-                {{range .Players}}
-                    {{template "admin/partials/player-row" (dict "Player" . "T" $.T)}}
-                {{end}}
+                {{template "admin/partials/player-list-rows" (dict "Players" .Players "Next" .Next "T" .T)}}
             </tbody>
         </table>
     </div>

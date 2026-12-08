@@ -154,45 +154,6 @@ func TestPlayerRepository_GetAllSinglesAndDoubles(t *testing.T) {
 	}
 }
 
-func TestPlayerRepository_GetSinglesAndDoublesByGender(t *testing.T) {
-	db := setupTestDB(t)
-	repo := bunRepo.NewPlayerRepository(db)
-	ctx := context.Background()
-
-	m := newTestPlayer(t, "Male", "Player", "M")
-	f := newTestPlayer(t, "Female", "Player", "F")
-	if err := repo.Save(ctx, m); err != nil {
-		t.Fatalf("Save m: %v", err)
-	}
-	if err := repo.Save(ctx, f); err != nil {
-		t.Fatalf("Save f: %v", err)
-	}
-
-	males, err := repo.GetSinglesByGender(ctx, "M")
-	if err != nil {
-		t.Fatalf("GetSinglesByGender: %v", err)
-	}
-	if len(males) != 1 || males[0].ID != m.ID {
-		t.Fatalf("expected 1 male player, got %+v", males)
-	}
-
-	females, err := repo.GetDoublesByGender(ctx, "F")
-	if err != nil {
-		t.Fatalf("GetDoublesByGender: %v", err)
-	}
-	if len(females) != 1 || females[0].ID != f.ID {
-		t.Fatalf("expected 1 female player, got %+v", females)
-	}
-
-	allSingles, err := repo.GetSinglesByGender(ctx, "")
-	if err != nil {
-		t.Fatalf("GetSinglesByGender (all): %v", err)
-	}
-	if len(allSingles) != 2 {
-		t.Fatalf("expected 2 players with empty gender filter, got %d", len(allSingles))
-	}
-}
-
 func TestPlayerRepository_GetByIDs(t *testing.T) {
 	db := setupTestDB(t)
 	repo := bunRepo.NewPlayerRepository(db)
@@ -587,12 +548,6 @@ func TestPlayerRepository_GetAllSinglesAndDoubles_QueryError(t *testing.T) {
 	}
 	if _, err := repo.GetAllDoubles(ctx); err == nil {
 		t.Fatal("expected error from GetAllDoubles with a cancelled context")
-	}
-	if _, err := repo.GetSinglesByGender(ctx, "M"); err == nil {
-		t.Fatal("expected error from GetSinglesByGender with a cancelled context")
-	}
-	if _, err := repo.GetDoublesByGender(ctx, "F"); err == nil {
-		t.Fatal("expected error from GetDoublesByGender with a cancelled context")
 	}
 }
 

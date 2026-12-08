@@ -489,8 +489,10 @@ func (h *PlayerHandler) Search(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 	lang := getLang(c)
+	shown, next := pageOf(c, c.Path(), players)
 	return c.Render("admin/partials/player-list-rows", merge(tMap(lang), fiber.Map{
-		"Players": players,
+		"Players": shown,
+		"Next":    next,
 	}))
 }
 

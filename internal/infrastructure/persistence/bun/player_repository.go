@@ -165,7 +165,7 @@ func (r *PlayerRepository) Save(ctx context.Context, p *player.Player) error {
 
 func (r *PlayerRepository) GetAllSingles(ctx context.Context) ([]*player.Player, error) {
 	var models []PlayerModel
-	err := ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderBy("singles_elo", bun.OrderDesc).Scan(ctx)
+	err := ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderExpr("singles_elo DESC, id").Scan(ctx)
 
 	if err != nil {
 		return nil, err
@@ -175,7 +175,7 @@ func (r *PlayerRepository) GetAllSingles(ctx context.Context) ([]*player.Player,
 
 func (r *PlayerRepository) GetAllDoubles(ctx context.Context) ([]*player.Player, error) {
 	var models []PlayerModel
-	err := ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderBy("doubles_elo", bun.OrderDesc).Scan(ctx)
+	err := ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderExpr("doubles_elo DESC, id").Scan(ctx)
 
 	if err != nil {
 		return nil, err
@@ -185,30 +185,6 @@ func (r *PlayerRepository) GetAllDoubles(ctx context.Context) ([]*player.Player,
 
 func (r *PlayerRepository) GetAll(ctx context.Context) ([]*player.Player, error) {
 	return r.GetAllSingles(ctx)
-}
-
-func (r *PlayerRepository) GetSinglesByGender(ctx context.Context, gender string) ([]*player.Player, error) {
-	var models []PlayerModel
-	q := ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderBy("singles_elo", bun.OrderDesc)
-	if gender != "" {
-		q = q.Where("gender = ?", gender)
-	}
-	if err := q.Scan(ctx); err != nil {
-		return nil, err
-	}
-	return r.mapModelsToDomain(models), nil
-}
-
-func (r *PlayerRepository) GetDoublesByGender(ctx context.Context, gender string) ([]*player.Player, error) {
-	var models []PlayerModel
-	q := ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderBy("doubles_elo", bun.OrderDesc)
-	if gender != "" {
-		q = q.Where("gender = ?", gender)
-	}
-	if err := q.Scan(ctx); err != nil {
-		return nil, err
-	}
-	return r.mapModelsToDomain(models), nil
 }
 
 func (r *PlayerRepository) mapModelsToDomain(models []PlayerModel) []*player.Player {
@@ -325,7 +301,7 @@ func (r *PlayerRepository) Delete(ctx context.Context, id string) error {
 
 func (r *PlayerRepository) Search(ctx context.Context, query string) ([]*player.Player, error) {
 	var models []PlayerModel
-	q := r.applyNameSearch(ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderBy("singles_elo", bun.OrderDesc), query)
+	q := r.applyNameSearch(ExtractDB(ctx, r.db).NewSelect().Model(&models).OrderExpr("singles_elo DESC, id"), query)
 	if err := q.Scan(ctx); err != nil {
 		return nil, err
 	}
@@ -578,4 +554,38 @@ func (r *PlayerRepository) ApplyDivisionBuffer(ctx context.Context, buffer int16
 		Where("division_floor > 0").
 		Exec(ctx)
 	return err
+}
+
+// Standing counts instead of loading the ranking. Ties are ordered by ID, as in
+// GetAllSingles and GetAllDoubles.
+func (r *PlayerRepository) Standing(ctx context.Context, playerID, rankType string) (int, int, error) {
+	column := bun.Ident("singles_elo")
+	if rankType == "doubles" {
+		column = bun.Ident("doubles_elo")
+	}
+	db := ExtractDB(ctx, r.db)
+	ranked := func() *bun.SelectQuery {
+		return db.NewSelect().Model((*PlayerModel)(nil)).Where("inactive = ?", false)
+	}
+	mine := db.NewSelect().Model((*PlayerModel)(nil)).ColumnExpr("?", column).Where("id = ?", playerID)
+
+	var total, ahead, present int
+	err := together(ctx,
+		func(ctx context.Context) (err error) {
+			total, err = countRows(ctx, ranked())
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			ahead, err = countRows(ctx, ranked().Where("(? > (?) OR (? = (?) AND id < ?))", column, mine, column, mine, playerID))
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			present, err = countRows(ctx, ranked().Where("id = ?", playerID))
+			return err
+		},
+	)
+	if err != nil || present == 0 {
+		return 0, total, err
+	}
+	return ahead + 1, total, nil
 }

@@ -226,7 +226,7 @@
     </button>
     <h3 class="text-sm font-black uppercase tracking-widest text-white mb-6">{{t .T "admin.tournament_detail.add_event_modal_title"}}</h3>
     <form hx-post="/events" hx-swap="none"
-          hx-on::after-request="if(event.detail.successful) { location.reload(); }"
+          hx-on::after-request="if(event.target === this && event.detail.successful) { location.reload(); }"
           class="space-y-4">
       <input type="hidden" name="eventId" value="{{.Tournament.ID}}">
       <input type="hidden" name="type" value="singles">
@@ -257,10 +257,7 @@
         <input type="text" placeholder="{{t .T "admin.event_form.search_players_ph"}}"
                oninput="filterAddEventPlayers(this)"
                class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all mb-2">
-        <select name="participant_ids[]" multiple id="add-event-participant-select" class="w-full bg-black/40 border border-white/10 rounded-xl p-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-40 custom-scrollbar">
-          {{range .Players}}
-          <option value="{{.ID}}" data-search="{{.FirstNameWithSecond}} {{.LastNameWithSecond}}" class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
-          {{end}}
+        <select name="participant_ids[]" multiple id="add-event-participant-select" hx-get="/admin/players/options" hx-trigger="intersect once" hx-target="this" hx-swap="beforeend" class="w-full bg-black/40 border border-white/10 rounded-xl p-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-40 custom-scrollbar">
         </select>
       </div>
       <button type="submit" class="w-full bg-white hover:bg-gray-200 text-black font-extrabold py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg mt-2">{{t .T "admin.tournaments.submit_btn"}}</button>

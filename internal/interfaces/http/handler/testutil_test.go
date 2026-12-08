@@ -161,7 +161,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	startKnockoutUC := event.NewStartKnockoutStageUseCase(tournamentRepo, matchRepo, divisionRepo)
 	getEventDetailViewUC := event.NewGetEventDetailViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC)
 	getPublicDetailViewUC := event.NewGetPublicEventDetailViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC)
-	tvDashboardUC := event.NewGetPublicTVDashboardViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC)
+	tvDashboardUC := event.NewGetPublicTVDashboardViewUseCase(getTournamentByIDUC, divisionUC)
 	boardViewUC := event.NewGetBoardViewUseCase(getTournamentByIDUC, divisionUC)
 	editFormViewUC := event.NewGetEditFormViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC)
 
@@ -380,7 +380,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 		return c.Next()
 	})
 
-	adminHandler := handler.NewAdminHandler(playerUC, createTournamentUC, createMatchUC, GetMatchesUC, leaderboardUC, getTournamentsUC, divisionUC, getAllEventsUC)
+	adminHandler := handler.NewAdminHandler(playerUC, createTournamentUC, createMatchUC, GetMatchesUC, leaderboardUC, getTournamentsUC, divisionUC, getAllEventsUC, bunRepo.NewDashboardRepository(db))
 
 	app.Get("/rankings/singles", leaderboardHandler.GetSingles)
 	app.Get("/dashboard", dashboardHandler.Public)
@@ -426,6 +426,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	admin.Get("/players", adminHandler.Players)
 	admin.Get("/players/export", playerHandler.ExportExcel)
 
+	admin.Get("/players/options", adminHandler.PlayerOptions)
 	admin.Get("/tournaments", adminHandler.Tournaments)
 	admin.Get("/tournaments/new", adminHandler.TournamentForm)
 	admin.Get("/tournaments/division-select", adminHandler.DivisionSelect)

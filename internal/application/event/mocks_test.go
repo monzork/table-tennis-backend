@@ -473,14 +473,6 @@ func (m *mockPlayerRepo) GetAllDoubles(ctx context.Context) ([]*playerDomain.Pla
 	return m.GetAll(ctx)
 }
 
-func (m *mockPlayerRepo) GetSinglesByGender(ctx context.Context, gender string) ([]*playerDomain.Player, error) {
-	return nil, nil
-}
-
-func (m *mockPlayerRepo) GetDoublesByGender(ctx context.Context, gender string) ([]*playerDomain.Player, error) {
-	return nil, nil
-}
-
 func (m *mockPlayerRepo) GetByGuardianAccountID(ctx context.Context, accountID string) ([]*playerDomain.Player, error) {
 	return nil, nil
 }
@@ -640,4 +632,8 @@ func (m *mockMatchRepo) SaveAll(ctx context.Context, matches []*tournamentDomain
 		}
 	}
 	return nil
+}
+
+func (m *mockPlayerRepo) Standing(context.Context, string, string) (int, int, error) {
+	return 0, 0, nil
 }

@@ -52,22 +52,17 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 	type result struct {
 		event     *tournamentDomain.Event
 		err       error
-		players   any
 		divisions []*divisionDomain.Division
 		snapshots []tournamentDomain.ParticipantSnapshot
 		officials []tournamentDomain.ParticipantSnapshot
 	}
 	var res result
 	var wg sync.WaitGroup
-	wg.Add(5)
+	wg.Add(4)
 
 	go func() {
 		defer wg.Done()
 		res.event, res.err = uc.getByID.Execute(ctx, tournamentID)
-	}()
-	go func() {
-		defer wg.Done()
-		res.players, _ = uc.leaderboardUC.ExecuteSingles(ctx)
 	}()
 	go func() {
 		defer wg.Done()
@@ -143,9 +138,15 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 
 	rows := BuildParticipantRows(t, res.divisions, playerPins)
 
+	officialIDs := make([]string, len(res.officials))
+	for i, o := range res.officials {
+		officialIDs[i] = o.PlayerID
+	}
+	officialPlayers, _ := uc.leaderboardUC.Players(ctx, officialIDs)
+
 	return &EventDetailView{
 		Event:                 t,
-		Players:               res.players,
+		Players:               officialPlayers,
 		Divisions:             res.divisions,
 		BracketViewModel:      vm,
 		AvailableParticipants: availableParticipants,

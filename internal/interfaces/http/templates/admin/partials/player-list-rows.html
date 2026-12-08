@@ -3,3 +3,4 @@
 {{else}}
     <tr><td colspan="6" class="p-8 text-center text-gray-500 italic uppercase tracking-widest text-xs">{{t .T "admin.player_list.empty"}}</td></tr>
 {{end}}
+{{if .Next}}{{template "partials/load-more" (dict "URL" .Next "Cols" 6 "T" .T)}}{{end}}

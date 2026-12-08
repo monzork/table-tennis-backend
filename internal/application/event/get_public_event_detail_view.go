@@ -3,6 +3,7 @@ package event
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -45,11 +46,10 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 		event     *tournamentDomain.Event
 		err       error
 		divisions []*divisionDomain.Division
-		players   any
 	}
 	var res result
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(2)
 
 	go func() {
 		defer wg.Done()
@@ -58,10 +58,6 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 	go func() {
 		defer wg.Done()
 		res.divisions, _ = uc.divisionUC.GetAll(ctx)
-	}()
-	go func() {
-		defer wg.Done()
-		res.players, _ = uc.leaderboardUC.ExecuteSingles(ctx)
 	}()
 	wg.Wait()
 
@@ -179,17 +175,15 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 
 	// 4. Build a map of Referee IDs to Names
 	refereeNames := make(map[string]string)
-	if allPlayers, ok := res.players.([]*player.Player); ok {
-		for _, m := range t.Matches {
-			if m.RefereeID != nil {
-				for _, p := range allPlayers {
-					if p.ID == *m.RefereeID {
-						refereeNames[*m.RefereeID] = p.FirstNameWithSecond() + " " + p.LastNameWithSecond()
-						break
-					}
-				}
-			}
+	var refereeIDs []string
+	for _, m := range t.Matches {
+		if m.RefereeID != nil && !slices.Contains(refereeIDs, *m.RefereeID) {
+			refereeIDs = append(refereeIDs, *m.RefereeID)
 		}
+	}
+	referees, _ := uc.leaderboardUC.Players(ctx, refereeIDs) // names are best-effort
+	for _, p := range referees {
+		refereeNames[p.ID] = p.FirstNameWithSecond() + " " + p.LastNameWithSecond()
 	}
 
 	// 5. SEO additions

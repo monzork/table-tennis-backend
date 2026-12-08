@@ -82,20 +82,6 @@ func (m *mockPlayerRepo) GetAllDoubles(ctx context.Context) ([]*player.Player, e
 	return m.doubles, nil
 }
 
-func (m *mockPlayerRepo) GetSinglesByGender(ctx context.Context, gender string) ([]*player.Player, error) {
-	if m.errToReturn != nil {
-		return nil, m.errToReturn
-	}
-	return m.singlesGender[gender], nil
-}
-
-func (m *mockPlayerRepo) GetDoublesByGender(ctx context.Context, gender string) ([]*player.Player, error) {
-	if m.errToReturn != nil {
-		return nil, m.errToReturn
-	}
-	return m.doublesGender[gender], nil
-}
-
 func (m *mockPlayerRepo) GetByGuardianAccountID(ctx context.Context, accountID string) ([]*player.Player, error) {
 	return nil, nil
 }
@@ -131,38 +117,6 @@ func TestGetLeaderboardUseCase_Execute(t *testing.T) {
 	})
 }
 
-func TestGetLeaderboardUseCase_ExecuteByGender(t *testing.T) {
-	repo := newMockPlayerRepo()
-	pMale := &player.Player{ID: "1", FirstName: "John", Gender: "M"}
-	pFemale := &player.Player{ID: "2", FirstName: "Jane", Gender: "F"}
-
-	repo.singlesGender["M"] = []*player.Player{pMale}
-	repo.doublesGender["F"] = []*player.Player{pFemale}
-
-	uc := leaderboard.NewGetLeaderboardUseCase(repo)
-	ctx := context.Background()
-
-	t.Run("singles male", func(t *testing.T) {
-		res, err := uc.ExecuteByGender(ctx, "singles", "M")
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(res) != 1 || res[0].Gender != "M" {
-			t.Errorf("expected male player, got %v", res)
-		}
-	})
-
-	t.Run("doubles female", func(t *testing.T) {
-		res, err := uc.ExecuteByGender(ctx, "doubles", "F")
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(res) != 1 || res[0].Gender != "F" {
-			t.Errorf("expected female player, got %v", res)
-		}
-	})
-}
-
 func TestGetLeaderboardUseCase_ExecuteSingles(t *testing.T) {
 	repo := newMockPlayerRepo()
 	p1 := &player.Player{ID: "1", FirstName: "Alice"}
@@ -178,4 +132,8 @@ func TestGetLeaderboardUseCase_ExecuteSingles(t *testing.T) {
 	if len(res) != 1 || res[0].ID != "1" {
 		t.Errorf("expected player 1, got %v", res)
 	}
+}
+
+func (m *mockPlayerRepo) Standing(context.Context, string, string) (int, int, error) {
+	return 0, 0, nil
 }

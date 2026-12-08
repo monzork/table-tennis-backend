@@ -433,11 +433,8 @@
       <form hx-post="/admin/events/{{.Event.ID}}/officials" class="space-y-4" hx-on:submit="document.getElementById('add-official-modal').close()">
         <div class="space-y-2">
           <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.select_player_label"}}</label>
-          <select name="playerId" required class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
+          <select name="playerId" required hx-get="/admin/players/options" hx-trigger="intersect once" hx-target="this" hx-swap="beforeend" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
             <option value="" disabled selected hidden>{{t .T "admin.event_detail.choose_official_ph"}}</option>
-            {{range .Players}}
-            <option value="{{.ID}}">{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-            {{end}}
           </select>
         </div>
         <button type="submit" class="w-full bg-white hover:bg-gray-200 text-black font-extrabold py-3 rounded-xl transition-all uppercase tracking-widest text-[10px]">
@@ -510,11 +507,15 @@
     {{if or (gt $count 1) (gt $teamCount 1)}}
     <div id="bracket-container" class="overflow-x-auto pb-4 custom-scrollbar cursor-grab active:cursor-grabbing"
          hx-get="/admin/events/{{.Event.ID}}"
-         hx-trigger="reload-bracket, reload-bracket from:body, score_updated from:body"
+         hx-trigger="intersect once, reload-bracket, reload-bracket from:body, score_updated from:body"
          hx-select="#bracket-container > *"
          hx-target="#bracket-container"
          hx-swap="innerHTML focus-scroll:false scroll:none">
+      {{if .ShowBracket}}
       {{template "admin/partials/event-bracket" .BracketViewModel}}
+      {{else}}
+      <p class="min-h-96 py-6 text-center text-xs font-bold uppercase tracking-widest text-gray-500">{{t .T "common.loading"}}</p>
+      {{end}}
     </div>
     {{else}}
     <div class="glass rounded-2xl border border-white/10 p-8 text-center text-gray-600">

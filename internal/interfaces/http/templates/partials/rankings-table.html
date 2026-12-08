@@ -99,3 +99,4 @@
 {{else}}
     <tr><td colspan="4" class="p-12 text-center text-gray-500 italic font-light tracking-wider">{{t $.T "rankings_table.no_match"}}</td></tr>
 {{end}}
+{{if .Next}}{{template "partials/load-more" (dict "URL" .Next "Cols" 4 "T" .T)}}{{end}}

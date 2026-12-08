@@ -1,0 +1,3 @@
+{{range .Players}}
+<option value="{{.ID}}" data-search="{{.FirstNameWithSecond}} {{.LastNameWithSecond}}">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
+{{end}}

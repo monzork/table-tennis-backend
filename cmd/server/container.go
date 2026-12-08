@@ -138,7 +138,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 		event.NewStartKnockoutStageUseCase(eventRepo, matchRepo, divisionRepo),
 		event.NewGetEventDetailViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC),
 		event.NewGetPublicEventDetailViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC),
-		event.NewGetPublicTVDashboardViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC),
+		event.NewGetPublicTVDashboardViewUseCase(getTournamentByIDUC, divisionUC),
 		event.NewGetBoardViewUseCase(getTournamentByIDUC, divisionUC),
 		event.NewGetEditFormViewUseCase(getTournamentByIDUC, leaderboardUC, divisionUC),
 	)
@@ -199,7 +199,7 @@ func NewContainer(store *session.Store, cfg Config) *Container {
 	}
 
 	authHandler := handler.NewAuthHandler(store, adminRepo, hasher)
-	adminHandler := handler.NewAdminHandler(playerUC, createTournamentUC, createMatchUC, GetMatchesUC, leaderboardUC, getTournamentsUC, divisionUC, getAllEventsUC)
+	adminHandler := handler.NewAdminHandler(playerUC, createTournamentUC, createMatchUC, GetMatchesUC, leaderboardUC, getTournamentsUC, divisionUC, getAllEventsUC, bun.NewDashboardRepository(bun.DB))
 
 	notificationHandler := handler.NewNotificationHandler(notificationRepo, cfg.VAPIDPublicKey, broadcastNotificationUC)
 

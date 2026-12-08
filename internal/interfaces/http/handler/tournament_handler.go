@@ -371,7 +371,6 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 		"EventAges":       eventAges,
 		"Tournament":      res.tournament,
 		"Divisions":       res.divisions,
-		"Players":         res.players,
 	}), "layouts/admin")
 }
 

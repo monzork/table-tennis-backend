@@ -33,8 +33,10 @@ type Repository interface {
 	GetAll(ctx context.Context) ([]*Player, error)
 	GetAllSingles(ctx context.Context) ([]*Player, error)
 	GetAllDoubles(ctx context.Context) ([]*Player, error)
-	GetSinglesByGender(ctx context.Context, gender string) ([]*Player, error)
-	GetDoublesByGender(ctx context.Context, gender string) ([]*Player, error)
+	// Standing is a player's position (from 1) in the singles or doubles ranking
+	// of active players, and how many are ranked. An inactive or unknown player
+	// has position 0.
+	Standing(ctx context.Context, playerID, rankType string) (rank, total int, err error)
 	GetByGuardianAccountID(ctx context.Context, accountID string) ([]*Player, error)
 }
 

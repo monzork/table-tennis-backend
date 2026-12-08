@@ -8,6 +8,7 @@ import (
 	"table-tennis-backend/internal/application/leaderboard"
 	"table-tennis-backend/internal/application/match"
 	"table-tennis-backend/internal/application/player"
+	"table-tennis-backend/internal/domain/dashboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 
 	"github.com/gofiber/fiber/v2"
@@ -23,6 +24,7 @@ type AdminHandler struct {
 	getTournaments *event.GetTournamentsUseCase
 	divisionUC     *division.DivisionUseCase
 	eventGetAll    *eventUC.GetAllEventsUseCase
+	stats          dashboard.Repository
 
 	// getPendingClaimsUC/approveClaimUC/rejectClaimUC are optional: nil in
 	// older callers/tests just leaves the player-claim review queue empty
@@ -52,6 +54,7 @@ func NewAdminHandler(
 	gt *event.GetTournamentsUseCase,
 	duc *division.DivisionUseCase,
 	ega *eventUC.GetAllEventsUseCase,
+	stats dashboard.Repository,
 ) *AdminHandler {
 	return &AdminHandler{
 		playerUC:       p,
@@ -62,48 +65,26 @@ func NewAdminHandler(
 		getTournaments: gt,
 		divisionUC:     duc,
 		eventGetAll:    ega,
+		stats:          stats,
 	}
 }
 
 func (h *AdminHandler) Dashboard(c *fiber.Ctx) error {
-	type result struct {
+	var (
+		wg          sync.WaitGroup
 		tournaments any
-		events      any
-		players     any
 		divisions   any
-	}
-	var res result
-	var wg sync.WaitGroup
-	wg.Add(4)
-
-	go func() {
-		defer wg.Done()
-		e, _ := h.eventGetAll.Execute(c.Context())
-		res.tournaments = e
-	}()
-	go func() {
-		defer wg.Done()
-		t, _ := h.getTournaments.Execute(c.Context())
-		res.events = t
-	}()
-	go func() {
-		defer wg.Done()
-		p, _ := h.leaderboard.ExecuteSingles(c.Context())
-		res.players = p
-	}()
-	go func() {
-		defer wg.Done()
-		d, _ := h.divisionUC.GetAll(c.Context())
-		res.divisions = d
-	}()
+		stats       dashboard.Stats
+	)
+	wg.Go(func() { tournaments, _ = h.eventGetAll.Execute(c.Context()) })
+	wg.Go(func() { divisions, _ = h.divisionUC.GetAll(c.Context()) })
+	wg.Go(func() { stats, _ = h.stats.GetStats(c.Context()) })
 	wg.Wait()
 
-	lang := getLang(c)
-	return c.Render("admin/dashboard", merge(tMap(lang), fiber.Map{
-		"Tournaments": res.tournaments,
-		"Events":      res.events,
-		"Players":     res.players,
-		"Divisions":   res.divisions,
+	return c.Render("admin/dashboard", merge(tMap(getLang(c)), fiber.Map{
+		"Tournaments": tournaments,
+		"PlayerCount": stats.TotalPlayers,
+		"Divisions":   divisions,
 	}), "layouts/admin")
 }
 
@@ -133,9 +114,11 @@ func (h *AdminHandler) Players(c *fiber.Ctx) error {
 		return c.Status(500).SendString(err.Error())
 	}
 
+	shown, next := pageOf(c, "/players/search", board)
 	lang := getLang(c)
 	return c.Render("admin/players", merge(tMap(lang), fiber.Map{
-		"Players":       board,
+		"Players":       shown,
+		"Next":          next,
 		"Events":        activeTournaments,
 		"PendingClaims": pendingClaims,
 	}), "layouts/admin")
@@ -259,4 +242,13 @@ func (h *AdminHandler) DivisionSelect(c *fiber.Ctx) error {
 	return c.Render("admin/partials/division-select-options", merge(tMap(lang), fiber.Map{
 		"Divisions": selectable,
 	}))
+}
+
+// PlayerOptions fills a player <select> when its dialog is first opened.
+func (h *AdminHandler) PlayerOptions(c *fiber.Ctx) error {
+	players, err := h.leaderboard.ExecuteSingles(c.Context())
+	if err != nil {
+		return ErrorHandler(err)
+	}
+	return c.Render("admin/partials/player-options", fiber.Map{"Players": players})
 }

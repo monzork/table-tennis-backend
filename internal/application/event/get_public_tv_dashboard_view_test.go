@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/leaderboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 )
@@ -14,9 +13,8 @@ import (
 func TestGetPublicTVDashboardViewUseCase_Execute(t *testing.T) {
 	newUC := func(repo *mockRepo, divRepo *mockDivisionRepo, playerRepo *mockPlayerRepo) *GetPublicTVDashboardViewUseCase {
 		getByID := NewGetTournamentByIDUseCase(repo)
-		leaderboardUC := leaderboard.NewGetLeaderboardUseCase(playerRepo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
-		return NewGetPublicTVDashboardViewUseCase(getByID, leaderboardUC, divisionUC)
+		return NewGetPublicTVDashboardViewUseCase(getByID, divisionUC)
 	}
 
 	build := func(t *tournamentDomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {

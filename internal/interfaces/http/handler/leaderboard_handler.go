@@ -62,114 +62,6 @@ func filterActivePlayers(players []*player.Player, showInactive bool) []*player.
 	return active
 }
 
-type DivisionGroup struct {
-	Division *divisionDomain.Division
-	Players  []*player.Player
-}
-
-func (h *LeaderboardHandler) getGroupedPlayers(c *fiber.Ctx, rankType string) ([]DivisionGroup, error) {
-	var players []*player.Player
-	var divisions []*divisionDomain.Division
-	var pErr, dErr error
-	var wg sync.WaitGroup
-
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		players, pErr = h.getUC.Execute(c.Context(), rankType)
-	}()
-	go func() {
-		defer wg.Done()
-		divisions, dErr = h.divisionUC.GetAll(c.Context())
-	}()
-	wg.Wait()
-
-	if pErr != nil {
-		return nil, pErr
-	}
-	if dErr != nil {
-		return nil, dErr
-	}
-
-	var filteredDivisions []*divisionDomain.Division
-	for _, d := range divisions {
-		if d.ID != "none" && d.Name != "No Division" {
-			filteredDivisions = append(filteredDivisions, d)
-		}
-	}
-	divisions = filteredDivisions
-
-	var groups []DivisionGroup
-
-	for _, div := range divisions {
-		var divPlayers []*player.Player
-		for _, p := range players {
-			if div.ContainsElo(p.DivisionEloFor("", rankType)) {
-				divPlayers = append(divPlayers, p)
-			}
-		}
-
-		if len(divPlayers) > 0 {
-			groups = append(groups, DivisionGroup{
-				Division: div,
-				Players:  divPlayers,
-			})
-		}
-	}
-
-	return groups, nil
-}
-
-func (h *LeaderboardHandler) getGroupedPlayersByGender(c *fiber.Ctx, rankType string, gender string) ([]DivisionGroup, error) {
-	var players []*player.Player
-	var divisions []*divisionDomain.Division
-	var pErr, dErr error
-	var wg sync.WaitGroup
-
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		players, pErr = h.getUC.ExecuteByGender(c.Context(), rankType, gender)
-	}()
-	go func() {
-		defer wg.Done()
-		divisions, dErr = h.divisionUC.GetAll(c.Context())
-	}()
-	wg.Wait()
-
-	if pErr != nil {
-		return nil, pErr
-	}
-	if dErr != nil {
-		return nil, dErr
-	}
-
-	var filteredDivisions []*divisionDomain.Division
-	for _, d := range divisions {
-		if d.ID != "none" && d.Name != "No Division" {
-			filteredDivisions = append(filteredDivisions, d)
-		}
-	}
-	divisions = filteredDivisions
-
-	var groups []DivisionGroup
-	for _, div := range divisions {
-		var divPlayers []*player.Player
-		for _, p := range players {
-			if div.ContainsElo(p.DivisionEloFor("", rankType)) {
-				divPlayers = append(divPlayers, p)
-			}
-		}
-		if len(divPlayers) > 0 {
-			groups = append(groups, DivisionGroup{
-				Division: div,
-				Players:  divPlayers,
-			})
-		}
-	}
-	return groups, nil
-}
-
 func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title string) error {
 	query := c.Query("q")
 	divFilter := c.Query("division")
@@ -242,9 +134,11 @@ func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title 
 
 	lang := getLang(c)
 	tMap := i18n.PrecomputedMaps[lang]
+	groups, next := pageRanking(c, result.Groups)
 
 	data := fiber.Map{
-		"Groups":        result.Groups,
+		"Groups":        groups,
+		"Next":          next,
 		"Type":          title,
 		"RankType":      rankType,
 		"ActiveTab":     rankType,
@@ -265,6 +159,10 @@ func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title 
 	}
 
 	if c.Get("HX-Request") == "true" && c.Get("HX-Boosted") != "true" {
+		// The "load more" row wants rows only, not the table around them.
+		if c.QueryInt("page") > 1 {
+			return c.Render("partials/rankings-table", data)
+		}
 		// Fragment responses (search/filter/sort keystrokes) never compute the
 		// distribution chart -- it would otherwise be recomputed on every
 		// request instead of once per full page load.

@@ -7,7 +7,6 @@ import (
 	"sync"
 
 	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/leaderboard"
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
@@ -24,16 +23,14 @@ type PublicTVDashboardView struct {
 }
 
 type GetPublicTVDashboardViewUseCase struct {
-	getByID       *GetTournamentByIDUseCase
-	leaderboardUC *leaderboard.GetLeaderboardUseCase
-	divisionUC    *division.DivisionUseCase
+	getByID    *GetTournamentByIDUseCase
+	divisionUC *division.DivisionUseCase
 }
 
-func NewGetPublicTVDashboardViewUseCase(getByID *GetTournamentByIDUseCase, leaderboardUC *leaderboard.GetLeaderboardUseCase, divisionUC *division.DivisionUseCase) *GetPublicTVDashboardViewUseCase {
+func NewGetPublicTVDashboardViewUseCase(getByID *GetTournamentByIDUseCase, divisionUC *division.DivisionUseCase) *GetPublicTVDashboardViewUseCase {
 	return &GetPublicTVDashboardViewUseCase{
-		getByID:       getByID,
-		leaderboardUC: leaderboardUC,
-		divisionUC:    divisionUC,
+		getByID:    getByID,
+		divisionUC: divisionUC,
 	}
 }
 
@@ -46,11 +43,10 @@ func (uc *GetPublicTVDashboardViewUseCase) Execute(
 		event     *tournamentDomain.Event
 		err       error
 		divisions []*divisionDomain.Division
-		players   any
 	}
 	var res result
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(2)
 
 	go func() {
 		defer wg.Done()
@@ -59,10 +55,6 @@ func (uc *GetPublicTVDashboardViewUseCase) Execute(
 	go func() {
 		defer wg.Done()
 		res.divisions, _ = uc.divisionUC.GetAll(ctx)
-	}()
-	go func() {
-		defer wg.Done()
-		res.players, _ = uc.leaderboardUC.ExecuteSingles(ctx)
 	}()
 	wg.Wait()
 

@@ -176,10 +176,12 @@ func (h *EventHandler) Detail(c *fiber.Ctx) error {
 	}
 
 	return c.Render("admin/event-detail", merge(tMap(lang), fiber.Map{
-		"Event":                 view.Event,
-		"Players":               view.Players,
-		"Divisions":             view.Divisions,
-		"BracketViewModel":      view.BracketViewModel,
+		"Event":            view.Event,
+		"Players":          view.Players,
+		"Divisions":        view.Divisions,
+		"BracketViewModel": view.BracketViewModel,
+		// Sent only when the bracket container asks for it, on scroll or update.
+		"ShowBracket":           c.Get("HX-Target") == "bracket-container",
 		"AvailableParticipants": view.AvailableParticipants,
 		"StatusFilter":          statusFilter,
 		"PlayerSearch":          playerSearch,

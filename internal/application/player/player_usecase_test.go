@@ -143,20 +143,6 @@ func (m *mockPlayerRepo) GetAllDoubles(ctx context.Context) ([]*playerDomain.Pla
 	return m.GetAll(ctx)
 }
 
-func (m *mockPlayerRepo) GetSinglesByGender(ctx context.Context, gender string) ([]*playerDomain.Player, error) {
-	var result []*playerDomain.Player
-	for _, p := range m.players {
-		if p.Gender == gender {
-			result = append(result, p)
-		}
-	}
-	return result, nil
-}
-
-func (m *mockPlayerRepo) GetDoublesByGender(ctx context.Context, gender string) ([]*playerDomain.Player, error) {
-	return m.GetSinglesByGender(ctx, gender)
-}
-
 func (m *mockPlayerRepo) GetByGuardianAccountID(ctx context.Context, accountID string) ([]*playerDomain.Player, error) {
 	var result []*playerDomain.Player
 	for _, p := range m.players {
@@ -469,4 +455,8 @@ Alice,Smith,1995-01-01
 			t.Error("expected parse error in Errors slice")
 		}
 	})
+}
+
+func (m *mockPlayerRepo) Standing(context.Context, string, string) (int, int, error) {
+	return 0, 0, nil
 }
