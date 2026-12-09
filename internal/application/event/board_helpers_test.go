@@ -496,3 +496,21 @@ func TestMarkWaiting(t *testing.T) {
 		t.Error("nobody who has played, so no wait")
 	}
 }
+
+// Scheduled, in-progress and finished cards name players the same way, in full.
+func TestBoardCardsNameEveryStatusInFull(t *testing.T) {
+	a := &playerDomain.Player{ID: "a", FirstName: "Ana", SecondName: "Maria", LastName: "Lopez", SecondLastName: "Diaz"}
+	b := &playerDomain.Player{ID: "b", FirstName: "Bo", SecondName: "Li", LastName: "Chan", SecondLastName: "Wong"}
+	table := 1
+	e := &tournamentDomain.Event{ID: "e", Type: "singles", Format: "round_robin", Participants: []*playerDomain.Player{a, b}, Matches: []tournamentDomain.Match{
+		{ID: "m1", Status: tournamentDomain.StatusInProgress, Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}, TableNumber: &table},
+		{ID: "m2", Status: tournamentDomain.StatusFinished, Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}},
+	}}
+	_, inProgress, finished := BuildBoardCards(e, nil)
+	const wantA, wantB = "Ana Maria Lopez Diaz", "Bo Li Chan Wong"
+	for name, cards := range map[string][]BoardCard{"in progress": inProgress, "finished": finished} {
+		if len(cards) != 1 || cards[0].PlayerAName != wantA || cards[0].PlayerBName != wantB {
+			t.Errorf("%s card must name players in full, got %+v", name, cards)
+		}
+	}
+}

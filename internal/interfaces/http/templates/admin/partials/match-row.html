@@ -11,7 +11,7 @@
         <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 block mb-1">{{t .T "pub_detail.mob_player_a"}}</span>
         {{range $index, $p := .Match.TeamA}}
             <div class="{{if eq $.Match.WinnerTeam "A"}}text-white font-bold{{else}}text-gray-300{{end}}">
-                {{$p.FirstName}} <span class="uppercase font-bold">{{$p.LastName}}</span>
+                {{$p.FirstNameWithSecond}} <span class="uppercase font-bold">{{$p.LastNameWithSecond}}</span>
             </div>
         {{end}}
     </td>
@@ -20,7 +20,7 @@
         <span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 block mb-1">{{t .T "pub_detail.mob_player_b"}}</span>
         {{range $index, $p := .Match.TeamB}}
             <div class="{{if eq $.Match.WinnerTeam "B"}}text-white font-bold{{else}}text-gray-300{{end}}">
-                {{$p.FirstName}} <span class="uppercase font-bold">{{$p.LastName}}</span>
+                {{$p.FirstNameWithSecond}} <span class="uppercase font-bold">{{$p.LastNameWithSecond}}</span>
             </div>
         {{end}}
     </td>
@@ -53,7 +53,7 @@
                     <button type="submit" class="bg-white hover:bg-gray-200 text-black font-bold py-2 sm:py-1 px-4 sm:px-3 text-xs rounded-sm transition-all uppercase tracking-wider">{{t .T "admin.match_row.finish_btn"}}</button>
                 </form>
                 {{if .Match.Pin}}
-                <button type="button" data-match-id="{{.Match.ID}}" data-matchup="{{range $i, $p := .Match.TeamA}}{{if $i}} & {{end}}{{$p.FirstName}} {{$p.LastName}}{{end}} vs {{range $i, $p := .Match.TeamB}}{{if $i}} & {{end}}{{$p.FirstName}} {{$p.LastName}}{{end}}"
+                <button type="button" data-match-id="{{.Match.ID}}" data-matchup="{{range $i, $p := .Match.TeamA}}{{if $i}} & {{end}}{{$p.FirstNameWithSecond}} {{$p.LastNameWithSecond}}{{end}} vs {{range $i, $p := .Match.TeamB}}{{if $i}} & {{end}}{{$p.FirstNameWithSecond}} {{$p.LastNameWithSecond}}{{end}}"
                         data-table-number="{{if .Match.TableNumber}}{{.Match.TableNumber}}{{end}}"
                         onclick="showQRCodeModal(this.dataset.matchId, this.dataset.matchup, this.dataset.tableNumber, '', '{{.Match.EventID}}')"
                         class="inline-flex items-center justify-center sm:justify-start gap-1.5 text-[9px] font-bold uppercase tracking-wider text-indigo-400 hover:text-indigo-300 transition-colors bg-white/5 sm:bg-transparent py-2 sm:py-0 rounded-sm mt-1 sm:mt-0"
@@ -65,8 +65,8 @@
             </div>
         {{else if eq .Match.Status "scheduled"}}
             <button hx-post="/matches/{{.Match.ID}}/start" hx-swap="outerHTML focus-scroll:false scroll:none" hx-target="#match-row-{{.Match.ID}}"
-                    data-p1="{{range $i, $p := .Match.TeamA}}{{if $i}} y {{end}}{{$p.FirstName}} {{$p.LastName}}{{end}}"
-                    data-p2="{{range $i, $p := .Match.TeamB}}{{if $i}} y {{end}}{{$p.FirstName}} {{$p.LastName}}{{end}}"
+                    data-p1="{{range $i, $p := .Match.TeamA}}{{if $i}} y {{end}}{{$p.FirstNameWithSecond}} {{$p.LastNameWithSecond}}{{end}}"
+                    data-p2="{{range $i, $p := .Match.TeamB}}{{if $i}} y {{end}}{{$p.FirstNameWithSecond}} {{$p.LastNameWithSecond}}{{end}}"
                     class="w-full sm:w-auto bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white font-bold py-2 sm:py-1.5 px-3.5 rounded-sm transition-all uppercase tracking-wider text-[10px]">
                 {{t .T "admin.match_row.start_match_btn"}}
             </button>

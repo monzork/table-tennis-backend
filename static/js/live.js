@@ -130,13 +130,12 @@
         setTimeout(() => say(0), 700);
     }
 
-    // Table first, so players know where to go; commas give the voice its pauses.
+    // Players first, then the table; commas give the voice its pauses.
     function announceMatch(playerA, playerB, table, stage, division) {
-        const parts = [];
+        const parts = [`${playerA}, contra ${playerB}.`];
         if (table && table.trim() !== '') parts.push(`Mesa ${table}.`);
         if (STAGE_LABELS_ES[stage]) parts.push(`${STAGE_LABELS_ES[stage]}.`);
         if (division && division.trim() !== '') parts.push(`${division}.`);
-        parts.push(`${playerA}, contra ${playerB}.`);
         speak(parts.join(' '), 2);
     }
 
