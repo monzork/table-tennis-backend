@@ -27,9 +27,17 @@ func GetTeamDisplayName(team []*player.Player, tournamentType string) string {
 }
 
 // GetTournamentPlaces determines the 1st, 2nd, and 3rd place winners of a finished event.
+// Both semifinal losers share 3rd, joined with " & ", the champion's victim first.
 func GetTournamentPlaces(t *Event) (first, second, third string) {
+	first, second, thirds := Podium(t)
+	return first, second, strings.Join(thirds, " & ")
+}
+
+// Podium is GetTournamentPlaces with the thirds kept apart. In elimination
+// formats the third who lost the semifinal to the champion comes first.
+func Podium(t *Event) (first, second string, thirds []string) {
 	if t.Status != StatusFinished {
-		return "", "", ""
+		return "", "", nil
 	}
 
 	if t.Format == "elimination" || t.Format == "groups_elimination" {
@@ -56,19 +64,23 @@ func GetTournamentPlaces(t *Event) (first, second, third string) {
 		}
 
 		// 3rd Place: Semifinal losers
-		var semiLosers []string
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == "semifinal" && m.Status == StatusFinished && m.TeamMatchID == nil {
-				if m.WinnerTeam == "A" {
-					semiLosers = append(semiLosers, GetTeamDisplayName(m.TeamB, t.Type))
-				} else if m.WinnerTeam == "B" {
-					semiLosers = append(semiLosers, GetTeamDisplayName(m.TeamA, t.Type))
-				}
+			if m.Stage != "semifinal" || m.Status != StatusFinished || m.TeamMatchID != nil {
+				continue
 			}
-		}
-		if len(semiLosers) > 0 {
-			third = strings.Join(semiLosers, " & ")
+			winner, loser := m.TeamA, m.TeamB
+			if m.WinnerTeam == "B" {
+				winner, loser = m.TeamB, m.TeamA
+			} else if m.WinnerTeam != "A" {
+				continue
+			}
+			name := GetTeamDisplayName(loser, t.Type)
+			if first != "" && GetTeamDisplayName(winner, t.Type) == first {
+				thirds = append([]string{name}, thirds...)
+			} else {
+				thirds = append(thirds, name)
+			}
 		}
 
 	} else if t.Format == "round_robin" {
@@ -95,10 +107,10 @@ func GetTournamentPlaces(t *Event) (first, second, third string) {
 				second = GetTeamDisplayName([]*player.Player{standings[1].Player}, t.Type)
 			}
 			if len(standings) > 2 {
-				third = GetTeamDisplayName([]*player.Player{standings[2].Player}, t.Type)
+				thirds = []string{GetTeamDisplayName([]*player.Player{standings[2].Player}, t.Type)}
 			}
 		}
 	}
 
-	return first, second, third
+	return first, second, thirds
 }

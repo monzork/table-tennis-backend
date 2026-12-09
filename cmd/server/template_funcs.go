@@ -124,6 +124,14 @@ func SetupTemplateEngine() *web.Templates {
 		}
 		return b.String()
 	})
+	// dict builds a map from key, value pairs, to hand a partial more than one value.
+	engine.AddFunc("dict", func(kv ...any) map[string]any {
+		m := make(map[string]any, len(kv)/2)
+		for i := 0; i+1 < len(kv); i += 2 {
+			m[fmt.Sprint(kv[i])] = kv[i+1]
+		}
+		return m
+	})
 	engine.AddFunc("safeHTML", func(s string) template.HTML {
 		return template.HTML(s)
 	})

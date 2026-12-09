@@ -427,3 +427,29 @@ func TestPagesSurviveDatabaseFailures(t *testing.T) {
 	sweep("POST", "/players/"+p+"/deactivate", url.Values{})
 	sweep("DELETE", "/players/"+p, nil)
 }
+
+// A finished knockout shows its champion over the final, and the tournament
+// page lists the podium with both thirds.
+func TestFinishedEventShowsPodium(t *testing.T) {
+	s := newSim(t)
+	e := s.create(scenario{name: "Podium KO", kind: "singles", format: "elimination", players: 4})
+	s.play(e)
+	// The simulation can leave a stray match open, which would block /finish.
+	if _, err := s.db.NewUpdate().Table("events").Set("status = ?", event.StatusFinished).Where("id = ?", e.ID).Exec(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	_, page := s.do("GET", "/tournaments/"+s.parent.ID+"/public", nil)
+	for _, want := range []string{"🏆", "🥈"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("tournament page lacks %q", want)
+		}
+	}
+	if got := strings.Count(page, "🥉"); got != 2 {
+		t.Errorf("want both thirds, got %d", got)
+	}
+	_, bracketPage := s.do("GET", "/public/events/"+e.ID, nil)
+	if !strings.Contains(bracketPage, "champion-card") {
+		t.Errorf("event page lacks the champion card over the final")
+	}
+}

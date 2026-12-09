@@ -314,6 +314,13 @@ func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 		}
 		return b.String()
 	})
+	engine.AddFunc("dict", func(kv ...any) map[string]any {
+		m := map[string]any{}
+		for i := 0; i+1 < len(kv); i += 2 {
+			m[fmt.Sprint(kv[i])] = kv[i+1]
+		}
+		return m
+	})
 	engine.AddFunc("safeHTML", func(s string) template.HTML {
 		return template.HTML(s)
 	})

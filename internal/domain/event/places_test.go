@@ -83,7 +83,7 @@ func TestGetTournamentPlaces_Elimination(t *testing.T) {
 	if second != "Jane Doe" {
 		t.Errorf("Expected second to be Jane Doe, got %v", second)
 	}
-	if third != "Alice Wonder & Charlie Brown" {
+	if third != "Charlie Brown & Alice Wonder" {
 		t.Errorf("Expected third to be Alice Wonder & Charlie Brown, got %v", third)
 	}
 }

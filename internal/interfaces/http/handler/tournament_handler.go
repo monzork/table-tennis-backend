@@ -257,7 +257,17 @@ func (h *TournamentHandler) PublicDetail(c *web.Ctx) error {
 		sortEventsForPublicDisplay(res.tournament.Events, res.divisions)
 	}
 
+	podiums := map[string]web.Map{}
+	if res.tournament != nil {
+		for _, e := range res.tournament.Events {
+			if first, second, thirds := domainEvent.Podium(e); first != "" {
+				podiums[e.ID] = web.Map{"First": first, "Second": second, "Thirds": thirds}
+			}
+		}
+	}
+
 	return c.Render("public/tournament-detail", merge(tMap(lang), web.Map{
+		"Podiums":      podiums,
 		"Tournament":   res.tournament,
 		"Divisions":    res.divisions,
 		"Type":         "Events", // highlight events tab in layout

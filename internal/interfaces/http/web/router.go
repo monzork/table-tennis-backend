@@ -215,7 +215,13 @@ func (a *App) Static(prefix, root string, opts ...Static) {
 			return c.Next()
 		}
 		if opt.MaxAge > 0 {
-			c.Set("Cache-Control", "public, max-age="+strconv.Itoa(opt.MaxAge))
+			cc := "public, max-age=" + strconv.Itoa(opt.MaxAge)
+			// A ?v= URL changes when the file does, and fonts are named by hash:
+			// neither is ever stale, so the browser need not ask again.
+			if c.r.URL.Query().Get("v") != "" || strings.HasSuffix(c.r.URL.Path, ".woff2") {
+				cc = "public, max-age=31536000, immutable"
+			}
+			c.Set("Cache-Control", cc)
 		}
 		key, now := c.r.URL.Path, time.Now()
 		mu.RLock()
