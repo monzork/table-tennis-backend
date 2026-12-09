@@ -159,3 +159,22 @@ func (uc *StartMatchUseCase) Execute(ctx context.Context, cmd event.StartMatchCo
 		PlayerBName: pBName,
 	}, nil
 }
+
+// MoveTable puts a match in progress on another table, refusing one that another
+// match in progress already has.
+func (uc *StartMatchUseCase) MoveTable(ctx context.Context, matchID string, table int) (eventID string, err error) {
+	m, err := uc.matchRepo.GetByID(ctx, matchID)
+	if err != nil {
+		return "", errs.NotFound("Match not found")
+	}
+	if m.Status != event.StatusInProgress {
+		return "", errs.Invalid("only a match in progress can change table")
+	}
+	if table < 1 {
+		return "", errs.Invalid("table number must be at least 1")
+	}
+	if taken, _ := uc.matchRepo.IsTableOccupiedByOtherMatch(ctx, m.ID, table); taken {
+		return "", event.ErrTableOccupied
+	}
+	return m.EventID, uc.matchRepo.UpdateMetadata(ctx, m.ID, m.RefereeID, &table)
+}

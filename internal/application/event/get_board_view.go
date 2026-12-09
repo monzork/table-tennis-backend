@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"sync"
+	"time"
 
 	"table-tennis-backend/internal/application/division"
 	divisionDomain "table-tennis-backend/internal/domain/division"
@@ -64,6 +65,7 @@ func (uc *GetBoardViewUseCase) Execute(ctx context.Context, id string, f BoardFi
 	scheduled, inProgress, finished := BuildBoardCards(res.event, res.divisions)
 	allDivs := DistinctNames(slices.Concat(scheduled, inProgress, finished), func(c BoardCard) string { return c.DivisionName })
 
+	MarkNextUp(scheduled, time.Now())
 	finishedHits := f.Filter(finished)
 	return &BoardView{
 		Event:         res.event,

@@ -3,6 +3,7 @@ package tournament
 import (
 	"context"
 	"slices"
+	"time"
 
 	"table-tennis-backend/internal/application/event"
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
@@ -37,6 +38,7 @@ func (uc *GetBoardDataUseCase) View(ctx context.Context, id string, filter Board
 	b.Categories = event.DistinctNames(cards, func(c event.BoardCard) string { return c.Category })
 
 	b.Stages = event.DistinctNames(cards, func(c event.BoardCard) string { return c.Stage })
+	event.MarkNextUp(scheduled, time.Now())
 	finishedHits := filter.Filter(finished)
 	b.Scheduled, b.InProgress = filter.Filter(scheduled), filter.Filter(inProgress)
 	b.Finished, b.FinishedTotal = filter.Recent(finishedHits), len(finishedHits)

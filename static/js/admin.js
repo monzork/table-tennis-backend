@@ -654,3 +654,57 @@ document.addEventListener('DOMContentLoaded', () => {
         if (wasDown) { wasDown = false; htmx.trigger(document.body, 'score_updated'); }
     });
 })();
+
+// ── Board: waiting time and a flash on what just changed ──────────────────
+(function () {
+    const es = document.documentElement.lang === 'es';
+
+    // "Waiting 23 min", turning amber then red the longer someone is left idle.
+    function tickWaiting() {
+        document.querySelectorAll('.waiting-since').forEach(el => {
+            const since = new Date(el.dataset.time);
+            if (isNaN(since)) return;
+            const mins = Math.max(0, Math.floor((Date.now() - since) / 60000));
+            el.textContent = (es ? 'Esperando ' : 'Waiting ') + mins + ' min';
+            el.classList.toggle('text-gray-400', mins < 15);
+            el.classList.toggle('text-yellow-400', mins >= 15 && mins < 30);
+            el.classList.toggle('text-red-400', mins >= 30);
+        });
+    }
+    setInterval(tickWaiting, 30000);
+    document.addEventListener('htmx:afterSettle', tickWaiting);
+    document.addEventListener('DOMContentLoaded', tickWaiting);
+
+    // After a live update, flash the cards that are new or whose scores or
+    // players changed. The signature leaves out controls, whose table options
+    // change whenever any table frees up.
+    let lastLive = 0;
+    document.addEventListener('score_updated', () => { lastLive = Date.now(); });
+    const board = () => document.getElementById('board-columns');
+    const signatures = root => {
+        const m = new Map();
+        root.querySelectorAll('[data-card]').forEach(el => {
+            const c = el.cloneNode(true);
+            c.querySelectorAll('select, button, details').forEach(x => x.remove());
+            m.set(el.dataset.card, c.textContent.replace(/\s+/g, ' ').trim());
+        });
+        return m;
+    };
+    let before = null;
+    document.addEventListener('htmx:beforeSwap', e => {
+        if (e.detail.target === board()) before = signatures(e.detail.target);
+    });
+    document.addEventListener('htmx:afterSettle', e => {
+        if (e.detail.target !== board() || !before) return;
+        const prev = before;
+        before = null;
+        if (Date.now() - lastLive > 15000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        signatures(e.detail.target).forEach((sig, key) => {
+            if (prev.get(key) === sig) return;
+            const el = e.detail.target.querySelector('[data-card="' + CSS.escape(key) + '"]');
+            if (el) el.animate(
+                [{ boxShadow: '0 0 0 3px rgba(250,204,21,.9)' }, { boxShadow: '0 0 0 0 rgba(250,204,21,0)' }],
+                { duration: 2000, easing: 'ease-out' });
+        });
+    });
+})();

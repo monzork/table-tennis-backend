@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -418,6 +419,29 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 }
 
 // Start sets a match status to in_progress, persists to DB, broadcasts WS update, and renders updated row.
+// MoveTable moves a running match to another table and refreshes the boards.
+func (h *MatchHandler) MoveTable(c *fiber.Ctx) error {
+	table, err := strconv.Atoi(c.FormValue("tableNumber"))
+	if err != nil {
+		return fiber.NewError(fiber.StatusBadRequest, "tableNumber is required")
+	}
+	matchID := c.Params("id")
+	eventID, err := h.startMatchUC.MoveTable(c.Context(), matchID, table)
+	if errors.Is(err, event.ErrTableOccupied) {
+		c.Set("HX-Trigger", toastTrigger(fmt.Sprintf(msg(c, "msg.table_n_occupied"), table), "error"))
+		return c.SendStatus(fiber.StatusConflict)
+	}
+	if err != nil {
+		return ErrorHandler(err)
+	}
+	h.broadcastToTournamentOrEvent(c, eventID, map[string]string{
+		"tournament":   "score_updated",
+		"tournamentId": eventID,
+		"matchId":      matchID,
+	})
+	return c.SendStatus(fiber.StatusOK)
+}
+
 func (h *MatchHandler) Start(c *fiber.Ctx) error {
 	matchID := c.Params("id")
 	if matchID == "" {

@@ -24,7 +24,7 @@
 <form {{if $C.MatchID}}hx-post="/matches/{{$C.MatchID}}/start"{{else}}hx-post="/matches/nil/start?tournamentId={{$eid}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}&stage={{$C.Stage}}"{{end}} hx-swap="none" class="flex gap-1.5 items-center flex-1 min-w-0" data-p1="{{$C.PlayerAName}}" data-p2="{{$C.PlayerBName}}">
   <select name="tableNumber" class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-blue-500/50 w-24">
     <option value="">{{t .B.T "board.auto"}}</option>
-    {{range .B.Tables}}<option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"{{else}}class="text-white bg-black"{{end}}>T{{.Number}} {{if .IsUsed}}{{t $.B.T "board.used"}}{{else}}{{t $.B.T "board.free"}}{{end}}</option>{{end}}
+    {{range .B.Tables}}<option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"{{else}}class="text-white bg-black"{{end}}{{if and $C.NextUp (eq .Number $.B.NextTable)}} selected{{end}}>T{{.Number}} {{if .IsUsed}}{{t $.B.T "board.used"}}{{else}}{{t $.B.T "board.free"}}{{end}}</option>{{end}}
   </select>
   <button type="submit" class="flex-1 text-[10px] font-bold uppercase tracking-widest text-blue-400 border border-blue-500/20 hover:border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 rounded-lg py-2 transition-all">{{t .B.T "board.start"}}</button>
 </form>
@@ -52,10 +52,12 @@
 
 {{define "admin/partials/board-card-scheduled"}}
 {{$C := .C}}{{$T := .B.T}}
-<div class="board-card glass rounded-2xl border border-white/5 bg-black/20 p-4 flex flex-col gap-3">
+<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-s" class="board-card glass rounded-2xl border {{if $C.NextUp}}border-emerald-400/50 ring-1 ring-emerald-400/30{{else}}border-white/5{{end}} bg-black/20 p-4 flex flex-col gap-3">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-1.5 flex-wrap">
       {{template "admin/partials/board-chips" .}}
+      {{if $C.NextUp}}<span class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-sm font-mono">▶ {{t $T "board.next_up"}}</span>{{end}}
+      {{if $C.WaitingSince}}<span class="waiting-since text-[9px] font-black uppercase tracking-widest text-gray-400 px-2 py-0.5 rounded-sm font-mono" data-time="{{$C.WaitingSince.Format "2006-01-02T15:04:05Z07:00"}}"></span>{{end}}
       {{if $C.EstimatedStartTime}}<span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 px-2 py-0.5 rounded-sm font-mono" data-time="{{$C.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>{{end}}
     </div>
     {{if $C.TableNumber}}<span class="text-[9px] font-bold text-yellow-400 font-mono">{{t $T "board.table"}} {{$C.TableNumber}}</span>{{end}}
@@ -73,7 +75,7 @@
     </div>
   </div>
   {{template "admin/partials/board-submatches" $C}}
-  <div class="flex gap-1.5 items-center w-full mt-1">
+  <div class="proj-hide flex gap-1.5 items-center w-full mt-1">
     {{template "admin/partials/board-start-form" .}}
     {{template "admin/partials/board-forfeit-menu" .}}
   </div>
@@ -82,7 +84,7 @@
 
 {{define "admin/partials/board-card-progress"}}
 {{$C := .C}}{{$T := .B.T}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
-<div class="board-card glass rounded-2xl border border-yellow-500/20 bg-yellow-400/5 p-4 flex flex-col gap-3">
+<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-p" class="board-card glass rounded-2xl border border-yellow-500/20 bg-yellow-400/5 p-4 flex flex-col gap-3">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-1.5 flex-wrap">
       {{template "admin/partials/board-chips" .}}
@@ -107,10 +109,11 @@
     <span class="text-sm font-black text-yellow-400 font-mono tracking-widest line-through opacity-50">{{$C.Pin}}</span>
   </div>
   {{end}}
-  <div class="flex gap-1.5 w-full">
+  <div class="proj-hide flex gap-1.5 w-full">
     <button class="flex-1 text-[10px] font-bold uppercase tracking-widest text-yellow-400 hover:text-yellow-300 border border-yellow-400/20 hover:border-yellow-400/40 bg-yellow-400/10 hover:bg-yellow-400/20 rounded-lg py-2 transition-all"
       onclick="openScoreModal('/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}')">{{t $T "board.edit_score"}}</button>
     {{if $C.MatchID}}
+    {{template "admin/partials/board-move-table" .}}
     <button type="button" data-match-id="{{$C.MatchID}}" data-matchup="{{$C.PlayerAName}} vs {{$C.PlayerBName}}" data-table-number="{{if $C.TableNumber}}{{$C.TableNumber}}{{end}}"
       onclick="showQRCodeModal(this.dataset.matchId, this.dataset.matchup, this.dataset.tableNumber, '{{.B.ParentID}}', '{{$eid}}')"
       class="px-3 text-yellow-500 hover:text-yellow-300 border border-yellow-400/20 hover:border-yellow-400/40 bg-yellow-400/10 hover:bg-yellow-400/20 rounded-lg transition-all flex items-center justify-center" title="{{t $T "board.show_qr_code"}}">{{template "admin/partials/icon-qr" "w-4 h-4"}}</button>
@@ -121,7 +124,7 @@
 
 {{define "admin/partials/board-card-finished"}}
 {{$C := .C}}{{$T := .B.T}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
-<div class="board-card glass rounded-2xl border border-green-500/10 bg-green-400/5 p-4 flex flex-col gap-2 opacity-80">
+<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-f" class="board-card glass rounded-2xl border border-green-500/10 bg-green-400/5 p-4 flex flex-col gap-2 opacity-80">
   <div class="flex items-center justify-between gap-2">
     {{template "admin/partials/board-chips" .}}
     {{if $C.TableNumber}}<span class="text-[9px] text-gray-600 font-mono">{{t $T "board.table"}} {{$C.TableNumber}}</span>{{end}}
@@ -142,4 +145,13 @@
   <button class="proj-hide w-full text-[9px] font-bold uppercase tracking-widest text-gray-500 hover:text-gray-400 border border-white/5 hover:border-white/10 rounded-lg py-1.5 transition-all mt-1"
     onclick="openScoreModal('/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}')">{{t $T "board.edit"}}</button>
 </div>
+{{end}}
+
+{{/* Moves a running match to a free table. */}}
+{{define "admin/partials/board-move-table"}}
+<select onchange="if (this.value) htmx.ajax('POST', '/matches/{{.C.MatchID}}/table', {values: {tableNumber: this.value}, swap: 'none'})" title="{{t .B.T "board.move_table"}}" aria-label="{{t .B.T "board.move_table"}}"
+  class="w-24 text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-yellow-400/50">
+  <option value="">⇄ {{t .B.T "board.move_table"}}</option>
+  {{range .B.Tables}}{{if not .IsUsed}}<option value="{{.Number}}" class="text-white bg-black">T{{.Number}}</option>{{end}}{{end}}
+</select>
 {{end}}

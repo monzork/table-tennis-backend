@@ -30,6 +30,12 @@ type BoardCard struct {
 	Category           string
 	EstimatedStartTime *time.Time
 	UpdatedAt          *time.Time // last change to the match, to list the latest finished first
+	// NextUp marks the match to call next: first in the queue with both players
+	// free and rested.
+	NextUp bool
+	// WaitingSince is when the longest-idle of the match's free players last
+	// finished a match; nil when none of them has played yet.
+	WaitingSince *time.Time
 
 	// HasProposal is true when a player has submitted a score proposal for
 	// this match that's still awaiting confirmation (by the opponent or an

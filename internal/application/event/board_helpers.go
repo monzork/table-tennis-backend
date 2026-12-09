@@ -410,6 +410,7 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 	}
 
 	SortByTable(inProgress)
+	markWaiting(t.Matches, scheduled)
 	return
 }
 
@@ -562,4 +563,60 @@ func shortGroupName(name string) string {
 		return short
 	}
 	return name
+}
+
+// markWaiting sets WaitingSince on the scheduled cards from when each free
+// player last finished a match in this event.
+func markWaiting(matches []tournamentDomain.Match, scheduled []BoardCard) {
+	lastPlayed := map[string]time.Time{}
+	for _, m := range matches {
+		if m.TeamMatchID != nil || m.Status != tournamentDomain.StatusFinished || m.UpdatedAt == nil {
+			continue
+		}
+		for _, side := range [][]*playerDomain.Player{m.TeamA, m.TeamB} {
+			for _, p := range side {
+				if m.UpdatedAt.After(lastPlayed[p.ID]) {
+					lastPlayed[p.ID] = *m.UpdatedAt
+				}
+			}
+		}
+	}
+	for i := range scheduled {
+		c := &scheduled[i]
+		for _, w := range []struct {
+			id      string
+			playing bool
+		}{{c.P1Id, c.P1InMatch}, {c.P2Id, c.P2InMatch}} {
+			at, ok := lastPlayed[w.id]
+			if !ok || w.playing {
+				continue
+			}
+			if c.WaitingSince == nil || at.Before(*c.WaitingSince) {
+				at := at
+				c.WaitingSince = &at
+			}
+		}
+	}
+}
+
+// MarkNextUp flags the first card in the queue whose players are both free and
+// past their rest.
+func MarkNextUp(scheduled []BoardCard, now time.Time) {
+	for i := range scheduled {
+		c := &scheduled[i]
+		if c.P1Id != "" && c.P2Id != "" && !c.P1InMatch && !c.P2InMatch && (c.EstimatedStartTime == nil || !c.EstimatedStartTime.After(now)) {
+			c.NextUp = true
+			return
+		}
+	}
+}
+
+// FirstFreeTable is the lowest free table number, 0 when every table is taken.
+func FirstFreeTable(tables []TableVM) int {
+	for _, t := range tables {
+		if !t.IsUsed {
+			return t.Number
+		}
+	}
+	return 0
 }

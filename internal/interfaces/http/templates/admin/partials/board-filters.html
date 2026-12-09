@@ -17,7 +17,7 @@
 {{$P := .P}}
 <div id="board-offline" hidden role="alert" class="mt-4 px-4 py-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold uppercase tracking-widest">{{t $P.T "board.offline_banner"}}</div>
 <form id="board-filters" hx-get="{{.URL}}" hx-target="#board-columns" hx-trigger="input from:#board-search delay:300ms, change from:input[type='checkbox'], change from:#board-table, score_updated from:body" hx-swap="innerHTML focus-scroll:false scroll:none">
-  <div class="flex flex-col gap-4 my-4 bg-white/5 border border-white/10 p-4 rounded-3xl">
+  <div class="proj-hide flex flex-col gap-4 my-4 bg-white/5 border border-white/10 p-4 rounded-3xl">
     <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
       <div class="flex-1 w-full relative">
         <input type="text" id="board-search" name="q" value="{{$P.QueryQ}}" placeholder="{{t $P.T "board.search_ph"}}" class="w-full bg-black/30 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-white/30 transition-colors">

@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
+	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/tournament"
 )
 
@@ -44,6 +45,7 @@ func boardData(lang string, b tournament.Board) fiber.Map {
 		"Finished":      b.Finished,
 		"FinishedTotal": b.FinishedTotal,
 		"Tables":        b.Tables,
+		"NextTable":     event.FirstFreeTable(b.Tables),
 	})
 }
 

@@ -451,3 +451,48 @@ func TestBuildBoardCards_RestPeriod(t *testing.T) {
 		t.Errorf("walkover must not impose rest, got %v", d)
 	}
 }
+
+func TestMarkNextUp(t *testing.T) {
+	now := time.Now()
+	later := now.Add(10 * time.Minute)
+	cards := []BoardCard{
+		{P1Id: "a", P2Id: "b", P1InMatch: true},            // a is playing
+		{P1Id: "c", P2Id: "d", EstimatedStartTime: &later}, // still resting
+		{P1Id: "", P2Id: "e"},                              // opponent not decided
+		{P1Id: "f", P2Id: "g"},
+		{P1Id: "h", P2Id: "i"},
+	}
+	MarkNextUp(cards, now)
+	for i, want := range []bool{false, false, false, true, false} {
+		if cards[i].NextUp != want {
+			t.Errorf("card %d NextUp = %v, want %v", i, cards[i].NextUp, want)
+		}
+	}
+	if FirstFreeTable([]TableVM{{Number: 1, IsUsed: true}, {Number: 2}, {Number: 3}}) != 2 || FirstFreeTable([]TableVM{{Number: 1, IsUsed: true}}) != 0 {
+		t.Error("FirstFreeTable must be the lowest free number, 0 when none")
+	}
+}
+
+func TestMarkWaiting(t *testing.T) {
+	at := func(m int) *time.Time { d := time.Date(2026, 1, 1, 10, m, 0, 0, time.UTC); return &d }
+	a, b, c := &playerDomain.Player{ID: "a"}, &playerDomain.Player{ID: "b"}, &playerDomain.Player{ID: "c"}
+	matches := []tournamentDomain.Match{
+		{Status: tournamentDomain.StatusFinished, TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}, UpdatedAt: at(5)},
+		{Status: tournamentDomain.StatusFinished, TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{c}, UpdatedAt: at(20)},
+		{Status: tournamentDomain.StatusInProgress, TeamA: []*playerDomain.Player{b}, TeamB: []*playerDomain.Player{c}, UpdatedAt: at(50)},
+	}
+	cards := []BoardCard{{P1Id: "a", P2Id: "b"}, {P1Id: "a", P2Id: "d"}, {P1Id: "b", P2Id: "c", P1InMatch: true}, {P1Id: "d", P2Id: "e"}}
+	markWaiting(matches, cards)
+	if w := cards[0].WaitingSince; w == nil || !w.Equal(*at(5)) {
+		t.Errorf("the longest-idle player sets the wait: a played last at :20, b at :05; got %v", w)
+	}
+	if w := cards[1].WaitingSince; w == nil || !w.Equal(*at(20)) {
+		t.Errorf("a player who has not played does not count: got %v", w)
+	}
+	if w := cards[2].WaitingSince; w == nil || !w.Equal(*at(20)) {
+		t.Errorf("a player already playing is not waiting; c last finished at :20, got %v", w)
+	}
+	if cards[3].WaitingSince != nil {
+		t.Error("nobody who has played, so no wait")
+	}
+}

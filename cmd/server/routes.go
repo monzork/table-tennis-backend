@@ -253,6 +253,7 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	api.Post("/matches/create", c.MatchHandler.Create)
 	api.Post("/matches/finish", c.MatchHandler.Finish)
 	api.Post("/matches/:id/start", c.MatchHandler.Start)
+	api.Post("/matches/:id/table", c.MatchHandler.MoveTable)
 	api.Post("/matches/:id/reset", c.MatchHandler.Reset)
 	api.Get("/matches/:id/score-form", c.MatchHandler.ShowScoreForm)
 	api.Put("/matches/:id/score", c.MatchHandler.UpdateScore)

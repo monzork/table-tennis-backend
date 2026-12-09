@@ -669,6 +669,7 @@ func (h *EventHandler) boardData(c *fiber.Ctx, view *event.BoardView) fiber.Map 
 		"Finished":      view.Finished,
 		"FinishedTotal": view.FinishedTotal,
 		"Tables":        event.WithMatches(tables, view.Running),
+		"NextTable":     event.FirstFreeTable(tables),
 	})
 }
 

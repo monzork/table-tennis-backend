@@ -47,6 +47,12 @@
         /* Hide admin-only controls */
         body.proj .proj-hide { display: none !important; }
 
+        /* Tables view on the projector: one big tile per table, readable from the back of the hall */
+        body.proj .proj-tile { background: #fff !important; border: 2px solid #ccc !important; }
+        body.proj .proj-tile > div:first-child span:first-child { font-size: 4rem !important; line-height: 1 !important; }
+        body.proj .proj-tile .text-xs { font-size: 1.4rem !important; line-height: 1.2 !important; }
+        body.proj .proj-tile .text-lg { font-size: 2.2rem !important; }
+
         /* ---- Typography ---- */
         body.proj .text-white,
         body.proj .text-white\/90 { color: #111 !important; }
@@ -293,7 +299,7 @@
     </dialog>
 
     <!-- External admin JS (cacheable) -->
-    <script src="/static/js/admin.js?v=21"></script>
+    <script src="/static/js/admin.js?v=22"></script>
     <script src="/static/js/bracket-fit.js?v=1"></script>
 </body>
 </html>

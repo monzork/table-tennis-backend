@@ -533,6 +533,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	api.Post("/matches/create", matchHandler.Create)
 	api.Post("/matches/finish", matchHandler.Finish)
 	api.Post("/matches/:id/start", matchHandler.Start)
+	api.Post("/matches/:id/table", matchHandler.MoveTable)
 	api.Put("/matches/:id/score", matchHandler.UpdateScore)
 	api.Get("/matches/:id/score", matchHandler.ShowScoreForm)
 	api.Post("/matches/:id/reset", matchHandler.Reset)

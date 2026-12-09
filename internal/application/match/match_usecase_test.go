@@ -129,6 +129,9 @@ func (m *mockMatchRepo) IsTableOccupiedByOtherMatch(ctx context.Context, matchID
 	return m.occupiedTables[tableNumber], nil
 }
 func (m *mockMatchRepo) UpdateMetadata(ctx context.Context, matchID string, refereeID *string, tableNumber *int) error {
+	if match, ok := m.matches[matchID]; ok {
+		match.TableNumber = tableNumber
+	}
 	return nil
 }
 func (m *mockMatchRepo) ResetMatch(ctx context.Context, matchID string) error {
@@ -1274,4 +1277,30 @@ func (m *mockMatchRepo) SaveAll(ctx context.Context, matches []*eventDomain.Matc
 
 func (m *mockPlayerRepo) Standing(context.Context, string, string) (int, int, error) {
 	return 0, 0, nil
+}
+
+func TestStartMatchUseCase_MoveTable(t *testing.T) {
+	matchRepo := newMockMatchRepo()
+	uc := match.NewStartMatchUseCase(matchRepo, newMockEventRepo(), newMockGrandRepo(), nil)
+	ctx := context.Background()
+	two := 2
+	_ = matchRepo.Save(ctx, &eventDomain.Match{ID: "run", EventID: "e1", Status: eventDomain.StatusInProgress, TableNumber: &two})
+	_ = matchRepo.Save(ctx, &eventDomain.Match{ID: "wait", EventID: "e1", Status: eventDomain.StatusScheduled})
+
+	if ev, err := uc.MoveTable(ctx, "run", 5); err != nil || ev != "e1" || *matchRepo.matches["run"].TableNumber != 5 {
+		t.Fatalf("a running match moves to a free table: event %q, err %v", ev, err)
+	}
+	matchRepo.occupiedTables[6] = true
+	if _, err := uc.MoveTable(ctx, "run", 6); !errors.Is(err, eventDomain.ErrTableOccupied) {
+		t.Fatalf("a taken table is refused, got %v", err)
+	}
+	if _, err := uc.MoveTable(ctx, "wait", 3); err == nil {
+		t.Fatal("a match not yet started has no table to move")
+	}
+	if _, err := uc.MoveTable(ctx, "run", 0); err == nil {
+		t.Fatal("table numbers start at 1")
+	}
+	if _, err := uc.MoveTable(ctx, "missing", 3); err == nil {
+		t.Fatal("an unknown match is refused")
+	}
 }

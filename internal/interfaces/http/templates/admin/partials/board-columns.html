@@ -68,11 +68,11 @@
 {{/* ── Tables view: one tile per table, playing or free ── */}}
 <div class="hidden group-data-[view=tables]:grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start">
   {{range .Tables}}
-  <div class="rounded-3xl border p-4 flex flex-col gap-3 {{if .IsUsed}}border-red-500/30 bg-red-500/5{{else}}border-emerald-500/30 bg-emerald-500/5{{end}}">
+  <div class="proj-tile rounded-3xl border p-4 flex flex-col gap-3 {{if .IsUsed}}border-red-500/30 bg-red-500/5{{else}}border-emerald-500/30 bg-emerald-500/5{{end}}">
     <div class="flex items-center gap-3">
       <span class="text-3xl font-black font-mono tracking-tighter text-white">{{.Number}}</span>
       <span class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest {{if .IsUsed}}text-red-400{{else}}text-emerald-400{{end}}"><span class="w-2 h-2 rounded-full {{if .IsUsed}}bg-red-500 animate-pulse{{else}}bg-emerald-500{{end}}"></span>{{if .IsUsed}}{{t $B.T "board.in_progress"}}{{else}}{{t $B.T "board.available"}}{{end}}</span>
-      <span class="ml-auto">{{template "admin/partials/board-table-qr" (dict "Number" .Number "B" $B)}}</span>
+      <span class="ml-auto proj-hide">{{template "admin/partials/board-table-qr" (dict "Number" .Number "B" $B)}}</span>
     </div>
     {{if .Match}}
       {{template "admin/partials/board-card-progress" (dict "C" .Match "B" $B)}}
@@ -99,12 +99,12 @@
 {{/* A free table: pick a match that can start now and seat it here. */}}
 {{define "admin/partials/board-seat"}}
 {{$n := .Number}}{{$B := .B}}
-<div class="flex gap-1.5 items-center">
+<div class="proj-hide flex gap-1.5 items-center">
   <select class="seat-pick min-w-0 flex-1 text-[11px] font-bold bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-emerald-500/50">
     <option value="">{{t $B.T "board.seat_match"}}</option>
     {{range $B.Scheduled}}{{if not (or .P1InMatch .P2InMatch)}}
     {{$eid := $B.EventID}}{{if .EventID}}{{$eid = .EventID}}{{end}}
-    <option value="{{if .MatchID}}/matches/{{.MatchID}}/start{{else}}/matches/nil/start?tournamentId={{$eid}}&p1Id={{.P1Id}}&p2Id={{.P2Id}}&stage={{.Stage}}{{end}}">{{.PlayerAName}} vs {{.PlayerBName}}</option>
+    <option {{if .NextUp}}selected {{end}}value="{{if .MatchID}}/matches/{{.MatchID}}/start{{else}}/matches/nil/start?tournamentId={{$eid}}&p1Id={{.P1Id}}&p2Id={{.P2Id}}&stage={{.Stage}}{{end}}">{{.PlayerAName}} vs {{.PlayerBName}}</option>
     {{end}}{{end}}
   </select>
   <button type="button" onclick="seatMatch(this, {{$n}})" class="shrink-0 text-[10px] font-bold uppercase tracking-widest text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg px-3 py-2 transition-all">{{t $B.T "board.start"}}</button>
