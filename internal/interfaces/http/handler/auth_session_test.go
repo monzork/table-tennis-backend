@@ -14,6 +14,8 @@ import (
 )
 
 func TestAuthHandler_LoginRotatesSessionAndUpgradesWeakHash(t *testing.T) {
+	testHashCost = bcrypt.DefaultCost // the app must want a stronger hash than the planted weak one
+	t.Cleanup(func() { testHashCost = bcrypt.MinCost })
 	app, db, _, err := SetupTestApp()
 	if err != nil {
 		t.Fatalf("setup: %v", err)

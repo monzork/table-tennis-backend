@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"golang.org/x/crypto/bcrypt"
 	"strings"
 	"table-tennis-backend/internal/domain/bracket"
 	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
@@ -50,6 +51,11 @@ var (
 	store  *web.SessionStore
 )
 
+// testHashCost is bcrypt's cheapest cost: the default makes every test app pay
+// for hashing the admin password, which is slow and far slower under -race.
+// A test of the hash upgrade raises it. Tests here do not run in parallel.
+var testHashCost = bcrypt.MinCost
+
 func SetupTestDB() (*bun.DB, error) {
 	db, err := sql.Open("sqlite", "file::memory:?mode=memory&cache=shared")
 	if err != nil {
@@ -94,7 +100,7 @@ func SetupTestDB() (*bun.DB, error) {
 	}
 
 	adminRepo := bunRepo.NewAdminRepository(bunDB)
-	hasher := securityInfra.NewBcryptHasher()
+	hasher := securityInfra.NewBcryptHasherWithCost(testHashCost)
 	hashed, _ := hasher.Hash("password")
 	a, _ := adminDomain.NewAdmin(idgen.Generate(), "admin", hashed)
 	adminRepo.Save(ctx, a)
@@ -206,7 +212,7 @@ func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 	adminRepo := bunRepo.NewAdminRepository(db)
 
 	store = web.NewSessionStore(web.SessionConfig{})
-	authHandler := handler.NewAuthHandler(store, adminRepo, securityInfra.NewBcryptHasher())
+	authHandler := handler.NewAuthHandler(store, adminRepo, securityInfra.NewBcryptHasherWithCost(testHashCost))
 	authMiddleware := middleware.Protected(store)
 
 	engine := web.NewTemplates(views.Templates("../templates"), ".html")
