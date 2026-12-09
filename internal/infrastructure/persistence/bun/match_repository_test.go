@@ -1110,3 +1110,29 @@ func TestMatchRepository_DeleteMatches(t *testing.T) {
 		t.Fatal("expected match to be deleted")
 	}
 }
+
+func TestMatchRepository_GroupStageFinished(t *testing.T) {
+	f := newMatchTestFixture(t)
+	ctx := context.Background()
+
+	if done, err := f.matchRepo.GroupStageFinished(ctx, f.tournament.ID); err != nil || done {
+		t.Fatalf("no group matches: want false, got %v, %v", done, err)
+	}
+	m := f.newMatch(t, "group")
+	if err := f.matchRepo.Save(ctx, m); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if done, _ := f.matchRepo.GroupStageFinished(ctx, f.tournament.ID); done {
+		t.Fatal("an unplayed group match: want false")
+	}
+	m.Status = event.StatusFinished
+	if err := f.matchRepo.Save(ctx, m); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if done, err := f.matchRepo.GroupStageFinished(ctx, f.tournament.ID); err != nil || !done {
+		t.Fatalf("all group matches finished: want true, got %v, %v", done, err)
+	}
+	if _, err := f.matchRepo.GroupStageFinished(ctx, "not-a-uuid"); err == nil {
+		t.Fatal("expected error for an invalid event ID")
+	}
+}

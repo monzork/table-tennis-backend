@@ -108,9 +108,14 @@ func (h *BracketHub) broadcastRaw(tournamentID string, payload []byte) {
 	}
 	h.mu.RUnlock()
 
+	// One writer per viewer, so a stalled viewer holds up only itself (up to
+	// wsWriteTimeout) instead of everyone queued behind it. Waiting here keeps
+	// consecutive broadcasts in order for each viewer.
+	var wg sync.WaitGroup
 	for conn, client := range targets {
-		client.write(conn, payload)
+		wg.Go(func() { client.write(conn, payload) })
 	}
+	wg.Wait()
 }
 
 // WsBracketHandler is the Fiber handler for /ws/brackets/:tournamentId

@@ -61,3 +61,41 @@ func TestBracketHub_ConcurrentBroadcastToLiveConnection(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// Every viewer of a room gets each message, in order, even with several
+// viewers (they are written to in parallel).
+func TestBracketHub_BroadcastReachesEveryViewerInOrder(t *testing.T) {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	app.Get("/ws/brackets/:tournamentId", fiberws.New(handler.WsBracketHandler))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	go func() { _ = app.Listener(ln) }()
+	defer func() { _ = app.Shutdown() }()
+
+	const room, viewers = "parallel-room", 5
+	var conns []*websocket.Conn
+	for i := 0; i < viewers; i++ {
+		c, _, err := websocket.DefaultDialer.Dial("ws://"+ln.Addr().String()+"/ws/brackets/"+room, nil)
+		if err != nil {
+			t.Fatalf("dial: %v", err)
+		}
+		defer c.Close()
+		conns = append(conns, c)
+	}
+	time.Sleep(100 * time.Millisecond)
+
+	handler.GlobalBracketHub.Broadcast(room, map[string]string{"n": "1"})
+	handler.GlobalBracketHub.BroadcastHTML(room, "<tr>two</tr>")
+
+	for i, c := range conns {
+		for _, want := range []string{`{"n":"1"}`, "<tr>two</tr>"} {
+			_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
+			_, msg, err := c.ReadMessage()
+			if err != nil || string(msg) != want {
+				t.Fatalf("viewer %d: want %q, got %q (%v)", i, want, msg, err)
+			}
+		}
+	}
+}

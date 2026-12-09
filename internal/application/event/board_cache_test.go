@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 func TestBoardCacheSharesOneBuild(t *testing.T) {
@@ -98,3 +99,56 @@ func TestInvalidateBoardsMapsRooms(t *testing.T) {
 		t.Fatalf("an event room invalidates that event's board, got build %d", v)
 	}
 }
+
+// A board rendered several ways is stored as "id|variant"; dropping the id
+// drops every variant, and no other board.
+func TestBoardCacheInvalidateDropsVariants(t *testing.T) {
+	c := NewBoardCache[int]()
+	builds := 0
+	build := func() (int, error) { builds++; return builds, nil }
+	for _, k := range []string{"e1|en|columns", "e1|es|tables", "e10|en|columns"} {
+		c.Get(k, build)
+	}
+	c.Invalidate("e1")
+	before := builds
+	c.Get("e1|en|columns", build)
+	c.Get("e1|es|tables", build)
+	if builds != before+2 {
+		t.Fatalf("both variants of e1 are rebuilt, got %d builds", builds-before)
+	}
+	c.Get("e10|en|columns", build)
+	if builds != before+2 {
+		t.Fatal("e10 only shares a prefix of the id and must stay cached")
+	}
+}
+
+// A key that aliases a reused buffer (c.Params in Fiber) must not corrupt the maps.
+func TestBoardCacheKeepsItsOwnCopyOfKeys(t *testing.T) {
+	c := NewBoardCache[int]()
+	buf := []byte("board-1")
+	builds := 0
+	build := func() (int, error) { builds++; return builds, nil }
+	c.Get(unsafeString(buf), build)
+	copy(buf, "xxxxxxx") // the request buffer is reused
+	c.Invalidate("board-1")
+	c.Get("board-1", build)
+	if builds != 2 {
+		t.Fatalf("invalidating the original key must reach the cached board, got %d builds", builds)
+	}
+}
+
+func TestBoardCacheBoundsStoredVariants(t *testing.T) {
+	c := NewBoardCache[int]()
+	now := time.Now()
+	c.now = func() time.Time { return now }
+	for i := 0; i < maxBoardEntries; i++ {
+		c.Get("e|"+string(rune('a'+i%26))+time.Duration(i).String(), func() (int, error) { return i, nil })
+	}
+	now = now.Add(2 * BoardCacheTTL) // all of them are now expired
+	c.Get("e|one-more", func() (int, error) { return 1, nil })
+	if len(c.entries) != 1 {
+		t.Fatalf("expired variants are swept when the store is full, %d left", len(c.entries))
+	}
+}
+
+func unsafeString(b []byte) string { return unsafe.String(&b[0], len(b)) }

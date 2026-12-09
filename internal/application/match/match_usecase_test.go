@@ -54,6 +54,9 @@ func (m *mockMatchRepo) Save(ctx context.Context, match *eventDomain.Match) erro
 func (m *mockMatchRepo) CountUnfinishedMatches(ctx context.Context, tournamentID string) (int, error) {
 	return 0, nil
 }
+func (m *mockMatchRepo) GroupStageFinished(ctx context.Context, eventID string) (bool, error) {
+	return false, nil
+}
 func (m *mockMatchRepo) CountFinishedMatches(ctx context.Context, tournamentID string) (int, error) {
 	return 0, nil
 }

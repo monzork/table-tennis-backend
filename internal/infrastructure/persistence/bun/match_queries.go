@@ -91,6 +91,25 @@ func (r *MatchRepository) CountFinishedMatches(ctx context.Context, eventID stri
 		Where("team_match_id IS NULL"))
 }
 
+// GroupStageFinished reports whether the event has group matches and all are
+// finished (rubbers of a team tie don't count; the tie does).
+func (r *MatchRepository) GroupStageFinished(ctx context.Context, eventID string) (bool, error) {
+	tID, err := uuid.Parse(eventID)
+	if err != nil {
+		return false, err
+	}
+	group := func() *bun.SelectQuery {
+		return ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).
+			Where("event_id = ? AND stage = 'group' AND team_match_id IS NULL", tID)
+	}
+	unfinished, err := countRows(ctx, group().Where("status <> ?", event.StatusFinished))
+	if err != nil || unfinished > 0 {
+		return false, err
+	}
+	total, err := countRows(ctx, group())
+	return total > 0, err
+}
+
 // HasStartedOrFinishedMatches reports whether any match for the event has
 // already been played or is being played, i.e. it's unsafe to wipe and regenerate.
 func (r *MatchRepository) HasStartedOrFinishedMatches(ctx context.Context, eventID string) (bool, error) {

@@ -598,6 +598,9 @@ type MatchRepository interface {
 	Save(ctx context.Context, m *Match) error
 	CountUnfinishedMatches(ctx context.Context, eventID string) (int, error)
 	CountFinishedMatches(ctx context.Context, eventID string) (int, error)
+	// GroupStageFinished is the stored-matches form of the GroupStageFinished
+	// function: group matches exist and every one (rubbers aside) is finished.
+	GroupStageFinished(ctx context.Context, eventID string) (bool, error)
 	GetAll(ctx context.Context) ([]*Match, error)
 	GetByID(ctx context.Context, id string) (*Match, error)
 	// GetState reads only the match itself, in one query: TeamA and TeamB carry

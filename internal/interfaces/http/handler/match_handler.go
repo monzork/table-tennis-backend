@@ -260,16 +260,13 @@ func (h *MatchHandler) resolveOrCreateMatch(c *fiber.Ctx, matchID, eventID, stag
 // publishScoreUpdate tells viewers about a saved score and, when it has just
 // finished the match, announces the result.
 func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string, wasFinished bool, updatedMatch *event.Match) {
-	// Broadcast real-time update to all bracket viewers for this event
+	// Names are only spoken in the "finished" notice, so an in-progress point
+	// (the common, per-point case) loads nothing but the broadcast itself.
+	justFinished := !wasFinished && updatedMatch != nil && updatedMatch.Status == event.StatusFinished
 	var nameA, nameB string
-	if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
-		for i := range t.Matches {
-			if t.Matches[i].ID == matchID {
-				matched := &t.Matches[i]
-				nameA = noticeName(matched.TeamA)
-				nameB = noticeName(matched.TeamB)
-				break
-			}
+	if justFinished {
+		if full, err := h.matchRepo.GetByID(c.Context(), matchID); err == nil {
+			nameA, nameB = noticeName(full.TeamA), noticeName(full.TeamB)
 		}
 	}
 	matchName := nameA + " vs " + nameB
@@ -279,27 +276,27 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 		"tournamentId": eventID,
 		"matchId":      matchID,
 	}
+	// Sets-won is all a board card shows, so tell the boards which score this is and
+	// let them skip a reload when their card already matches. Only sent when the
+	// caller loaded the sets, and never for team ties (their card shows rubbers).
+	if m := updatedMatch; m != nil && len(m.Sets) > 0 && m.Status != event.StatusFinished && m.MatchType != "teams" && m.TeamMatchID == nil {
+		broadcastData["scoreA"], broadcastData["scoreB"] = strconv.Itoa(m.ScoreA()), strconv.Itoa(m.ScoreB())
+	}
 	if updatedMatch != nil && updatedMatch.Status == event.StatusFinished {
 		broadcastData["matchStatus"] = string(event.StatusFinished)
-		winStr := resultText(c, updatedMatch.WinnerTeam, nameA, nameB, matchName)
-		if !wasFinished {
+		if justFinished {
+			winStr := resultText(c, updatedMatch.WinnerTeam, nameA, nameB, matchName)
 			broadcastData["message"] = fmt.Sprintf(msg(c, "msg.finished_result"), winStr)
 		}
 	}
 
 	h.broadcastToTournamentOrEvent(c, eventID, broadcastData)
 
-	if !wasFinished && updatedMatch != nil && updatedMatch.Status == event.StatusFinished {
-		if t, err := h.tournamentRepo.GetByID(c.Context(), eventID); err == nil {
-			if updatedMatch.Stage == "group" && event.GroupStageFinished(t.Matches) {
-				h.broadcastToTournamentOrEvent(c, eventID, map[string]string{
-					"event": "group_stage_finished",
-				})
-			}
-		}
+	if justFinished {
+		h.announceGroupStageFinished(c, eventID, updatedMatch.Stage)
 	}
 
-	if !wasFinished && updatedMatch != nil && updatedMatch.Status == event.StatusFinished && h.broadcastPushUC != nil {
+	if justFinished && h.broadcastPushUC != nil {
 		winStr := broadcastData["message"]    // "Match finished: nameA defeated nameB"
 		title := msg(c, "msg.match_finished") // read before the goroutine: c is reused
 		go func() {
@@ -309,6 +306,17 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 				URL:   "/events/" + eventID + "/tv",
 			})
 		}()
+	}
+}
+
+// announceGroupStageFinished tells the boards when the match that just finished
+// was the last of the group stage. One count query, only for group matches.
+func (h *MatchHandler) announceGroupStageFinished(c *fiber.Ctx, eventID, stage string) {
+	if stage != "group" {
+		return
+	}
+	if done, err := h.matchRepo.GroupStageFinished(c.Context(), eventID); err == nil && done {
+		h.broadcastToTournamentOrEvent(c, eventID, map[string]string{"event": "group_stage_finished"})
 	}
 }
 

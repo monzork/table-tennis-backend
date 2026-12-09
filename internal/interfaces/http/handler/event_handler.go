@@ -677,11 +677,17 @@ func (h *EventHandler) boardData(c *fiber.Ctx, view *event.BoardView) fiber.Map 
 }
 
 func (h *EventHandler) BoardColumns(c *fiber.Ctx) error {
-	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), boardFilter(c))
+	err := renderBoardColumns(c, c.Params("id"), func() (fiber.Map, error) {
+		view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), boardFilter(c))
+		if err != nil {
+			return nil, err
+		}
+		return h.boardData(c, view), nil
+	})
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	return renderBoardColumns(c, h.boardData(c, view))
+	return nil
 }
 
 func (h *EventHandler) ToggleSeedingLock(c *fiber.Ctx) error {

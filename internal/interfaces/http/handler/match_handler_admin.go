@@ -397,13 +397,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 	h.broadcastToTournamentOrEvent(c, body.EventID, broadcastData)
 
 	if scored != nil && scored.Status == event.StatusFinished && prevStatus != event.StatusFinished {
-		if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
-			if scored.Stage == "group" && event.GroupStageFinished(t.Matches) {
-				h.broadcastToTournamentOrEvent(c, body.EventID, map[string]string{
-					"event": "group_stage_finished",
-				})
-			}
-		}
+		h.announceGroupStageFinished(c, body.EventID, scored.Stage)
 	}
 
 	// If this was a sub-match, return to the team matchup form instead of refreshing

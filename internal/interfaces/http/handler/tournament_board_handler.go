@@ -3,7 +3,9 @@ package handler
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/event"
@@ -44,21 +46,68 @@ func boardView(c *fiber.Ctx) string {
 	return "columns"
 }
 
-// renderBoardColumns renders a board's columns with a version of what it shows.
+// boardPage is a rendered board and the version of what it shows.
+type boardPage struct {
+	body    []byte
+	version string
+}
+
+// renderedBoards lets the screens watching one board share a single render: the
+// same events that drop a built board (a broadcast on its room) drop these too.
+var renderedBoards = event.NewBoardCache[boardPage]()
+
+// boardPageKey names one rendering of a board: its id, then everything that
+// changes the HTML. The client's own version (v) is left out, being the point
+// of the comparison. "" when the filter has free text, which would make an
+// unbounded number of variants.
+func boardPageKey(c *fiber.Ctx, id string) string {
+	if c.Query("q") != "" {
+		return ""
+	}
+	var args []string
+	c.Context().QueryArgs().VisitAll(func(k, v []byte) {
+		if string(k) != "v" {
+			args = append(args, string(k)+"="+string(v))
+		}
+	})
+	sort.Strings(args)
+	return id + "|" + getLang(c) + "|" + boardView(c) + "|" + strings.Join(args, "&")
+}
+
+// renderBoardColumns serves a board's columns with a version of what they show.
+// build loads the board's data and runs only when no fresh render is shared.
 // A screen that sends the version it already has (query v) is answered 204, which
 // htmx does not swap, so an update that changed nothing visible costs it nothing.
-func renderBoardColumns(c *fiber.Ctx, data fiber.Map) error {
-	if err := c.Render("admin/partials/board-columns", data); err != nil {
+func renderBoardColumns(c *fiber.Ctx, id string, build func() (fiber.Map, error)) error {
+	render := func() (boardPage, error) {
+		data, err := build()
+		if err != nil {
+			return boardPage{}, err
+		}
+		if err := c.Render("admin/partials/board-columns", data); err != nil {
+			return boardPage{}, err
+		}
+		body := append([]byte(nil), c.Response().Body()...)
+		c.Response().ResetBody()
+		sum := sha1.Sum(body)
+		return boardPage{body: body, version: hex.EncodeToString(sum[:8])}, nil
+	}
+	var page boardPage
+	var err error
+	if key := boardPageKey(c, id); key != "" {
+		page, err = renderedBoards.Get(key, render)
+	} else {
+		page, err = render()
+	}
+	if err != nil {
 		return err
 	}
-	sum := sha1.Sum(c.Response().Body())
-	version := hex.EncodeToString(sum[:8])
-	c.Set("X-Board-Version", version)
-	if c.Query("v") == version {
-		c.Response().ResetBody()
-		c.Status(fiber.StatusNoContent)
+	c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+	c.Set("X-Board-Version", page.version)
+	if c.Query("v") == page.version {
+		return c.SendStatus(fiber.StatusNoContent)
 	}
-	return nil
+	return c.Send(page.body)
 }
 
 func boardData(c *fiber.Ctx, b tournament.Board) fiber.Map {
@@ -105,11 +154,17 @@ func (h *TournamentHandler) PublicTVDashboard(c *fiber.Ctx) error {
 }
 
 func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
-	b, err := h.getBoardUC.View(c.Context(), c.Params("id"), boardFilter(c))
+	err := renderBoardColumns(c, c.Params("id"), func() (fiber.Map, error) {
+		b, err := h.getBoardUC.View(c.Context(), c.Params("id"), boardFilter(c))
+		if err != nil {
+			return nil, err
+		}
+		return boardData(c, b), nil
+	})
 	if err != nil {
 		return c.SendString("<div class='text-red-400'>" + msg(c, "msg.board_error") + "</div>")
 	}
-	return renderBoardColumns(c, boardData(c, b))
+	return nil
 }
 
 func (h *TournamentHandler) TournamentHealth(c *fiber.Ctx) error {

@@ -3,6 +3,7 @@ package handler
 import (
 	"fmt"
 	"strconv"
+	matchApp "table-tennis-backend/internal/application/match"
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
@@ -162,6 +163,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	// as loaded from the DB rather than clearing an existing assignment,
 	// otherwise every public score update (e.g. via the table-QR flow) would
 	// silently un-assign the match from its table.
+	storedTable := m.TableNumber
 	tableNumberStr := c.FormValue("tableNumber")
 	if tableNumberStr != "" {
 		if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
@@ -180,7 +182,10 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		s := *m.RefereeID
 		refereeStr = &s
 	}
-	_ = h.matchRepo.UpdateMetadata(c.Context(), matchID, refereeStr, m.TableNumber)
+	metadataChanged := !samePtr(refereeStr, m.RefereeID) || !samePtr(m.TableNumber, storedTable)
+	if metadataChanged {
+		_ = h.matchRepo.UpdateMetadata(c.Context(), matchID, refereeStr, m.TableNumber)
+	}
 
 	// Support split A/B scores from form
 	if len(body.Scores) == 0 {
@@ -196,29 +201,36 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	}
 
 	isForfeit := c.FormValue("forfeit") == "true"
-	if err := h.updateScoreUC.Execute(c.Context(), matchID, body.Scores, body.EventID, body.Stage, isForfeit); err != nil {
-		return inlineError(c, "", err)
+	// A retried or double-tapped submit of what is already stored changes
+	// nothing: skip the save (and its Elo and group work) and the broadcast.
+	unchanged := !metadataChanged && !isForfeit && m.Status == event.StatusInProgress && h.storedSetsMatch(c, matchID, body.Scores)
+	if !unchanged {
+		if err := h.updateScoreUC.Execute(c.Context(), matchID, body.Scores, body.EventID, body.Stage, isForfeit); err != nil {
+			return inlineError(c, "", err)
+		}
 	}
 
 	// Fetch updated status to check if finished
-	updatedMatch, err := h.matchRepo.GetState(c.Context(), m.ID)
+	updatedMatch, err := m, error(nil)
+	if !unchanged {
+		updatedMatch, err = h.matchRepo.GetState(c.Context(), m.ID)
+	}
 	if err == nil && m.Status != event.StatusFinished && updatedMatch.Status == event.StatusFinished {
 		// If it's a referee submission, notify admin
 		if isRefereeSubmission && m.RefereeID != nil {
-			refPlayer, _ := h.playerRepo.GetById(c.Context(), *m.RefereeID)
-			refName := msg(c, "msg.referee")
-			if refPlayer != nil {
-				refName = refPlayer.FullName()
+			// Referee and both sides in one query.
+			idA, idB := playerIDOrEmpty(m.TeamA), playerIDOrEmpty(m.TeamB)
+			names := map[string]string{}
+			if people, err := h.playerRepo.GetByIDs(c.Context(), []string{*m.RefereeID, idA, idB}); err == nil {
+				for _, p := range people {
+					names[p.ID] = p.FullName()
+				}
 			}
-
-			// Get player/team names for the message
-			var pAName, pBName string
-			if pA, err := h.playerRepo.GetById(c.Context(), playerIDOrEmpty(m.TeamA)); err == nil {
-				pAName = pA.FullName()
+			refName := names[*m.RefereeID]
+			if refName == "" {
+				refName = msg(c, "msg.referee")
 			}
-			if pB, err := h.playerRepo.GetById(c.Context(), playerIDOrEmpty(m.TeamB)); err == nil {
-				pBName = pB.FullName()
-			}
+			pAName, pBName := names[idA], names[idB]
 
 			tableInfo := ""
 			if m.TableNumber != nil {
@@ -234,7 +246,9 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 		}
 	}
 
-	h.publishScoreUpdate(c, body.EventID, matchID, m.Status == event.StatusFinished, updatedMatch)
+	if !unchanged {
+		h.publishScoreUpdate(c, body.EventID, matchID, m.Status == event.StatusFinished, updatedMatch)
+	}
 
 	if c.Get("HX-Request") != "" {
 		if updatedMatch != nil && updatedMatch.Status == event.StatusFinished {
@@ -294,4 +308,31 @@ func closedToPublic(c *fiber.Ctx, status event.Status) bool {
 
 func matchClosed(c *fiber.Ctx) error {
 	return c.SendString("<div class='text-red-400 font-mono text-sm'>" + i18n.PrecomputedMaps[getLang(c)]["score_pub.match_closed"] + "</div>")
+}
+
+// storedSetsMatch reports whether raw, the submitted set scores, is exactly
+// what the match already stores.
+func (h *MatchHandler) storedSetsMatch(c *fiber.Ctx, matchID string, raw []string) bool {
+	want, err := matchApp.ParseSetScores(raw)
+	if err != nil || len(want) == 0 {
+		return false
+	}
+	have, err := h.matchRepo.GetSets(c.Context(), matchID)
+	if err != nil || len(have) != len(want) {
+		return false
+	}
+	for i := range want {
+		if have[i].Number != want[i].Number || have[i].ScoreA != want[i].ScoreA || have[i].ScoreB != want[i].ScoreB {
+			return false
+		}
+	}
+	return true
+}
+
+// samePtr reports whether two optional values are both unset or equal.
+func samePtr[T comparable](a, b *T) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }

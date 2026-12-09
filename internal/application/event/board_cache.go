@@ -62,7 +62,11 @@ func (c *BoardCache[T]) Get(key string, build func() (T, error)) (T, error) {
 		return f.val, f.err
 	}
 	f := &boardFlight[T]{version: v, done: make(chan struct{})}
+	// Keys often come from c.Params, which aliases a request buffer Fiber reuses:
+	// a key kept in a map must be its own copy.
+	key = strings.Clone(key)
 	c.flights[key] = f
+	c.version[key] = v
 	c.mu.Unlock()
 
 	f.val, f.err = build()
@@ -72,6 +76,13 @@ func (c *BoardCache[T]) Get(key string, build func() (T, error)) (T, error) {
 		delete(c.flights, key)
 	}
 	if f.err == nil && c.version[key] == f.version {
+		if len(c.entries) >= maxBoardEntries {
+			for k, e := range c.entries { // expired entries are dead weight
+				if c.now().Sub(e.at) >= c.ttl {
+					delete(c.entries, k)
+				}
+			}
+		}
 		c.entries[key] = boardEntry[T]{version: f.version, at: c.now(), val: f.val}
 	}
 	c.mu.Unlock()
@@ -79,12 +90,23 @@ func (c *BoardCache[T]) Get(key string, build func() (T, error)) (T, error) {
 	return f.val, f.err
 }
 
-// Invalidate drops the board under key; a build in flight is not reused after it.
+// maxBoardEntries bounds the stored boards when keys carry variants (filters, language).
+const maxBoardEntries = 512
+
+// Invalidate drops the board under key, and every variant stored as "key|...";
+// a build in flight is not reused after it.
 func (c *BoardCache[T]) Invalidate(key string) {
 	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.version[key]++
 	delete(c.entries, key)
-	c.mu.Unlock()
+	prefix := key + "|"
+	for k := range c.version {
+		if strings.HasPrefix(k, prefix) {
+			c.version[k]++
+			delete(c.entries, k)
+		}
+	}
 }
 
 type boardInvalidator interface{ Invalidate(key string) }

@@ -715,8 +715,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // waits longer than REFRESH_MS however many points arrive.)
     const REFRESH_MS = 800;
     let lastLive = 0, refreshTimer = 0;
-    document.addEventListener('score_updated', () => {
+    document.addEventListener('score_updated', e => {
         lastLive = Date.now();
+        // A live point that leaves the sets won unchanged changes nothing a card shows.
+        const d = e.detail || {};
+        if (d.scoreA !== undefined && !d.matchStatus) {
+            const card = document.querySelector('[data-card="' + CSS.escape(d.matchId + '-p') + '"]');
+            if (card && card.dataset.sig.startsWith(d.scoreA + '-' + d.scoreB + '|')) return;
+        }
         if (refreshTimer || !document.getElementById('board-filters')) return;
         refreshTimer = setTimeout(() => { refreshTimer = 0; htmx.trigger(document.body, 'board-refresh'); }, REFRESH_MS);
     });
