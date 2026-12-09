@@ -36,6 +36,16 @@ func TestAuthHandler_LoginRotatesSessionAndUpgradesWeakHash(t *testing.T) {
 		t.Fatalf("save: %v", err)
 	}
 
+	// The database is shared by every test in this process, so leave the admin
+	// with a cheap hash again: later logins would otherwise pay for the upgrade.
+	t.Cleanup(func() {
+		cheap, _ := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.MinCost)
+		if a, err := repo.GetByUsername(ctx, "admin"); err == nil {
+			a.PasswordHash = string(cheap)
+			_ = repo.Save(ctx, a)
+		}
+	})
+
 	login := func(cookie *http.Cookie) *http.Cookie {
 		t.Helper()
 		form := url.Values{"username": {"admin"}, "password": {"password"}}
