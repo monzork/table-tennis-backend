@@ -83,6 +83,8 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 	app.Get("/score/t/:tournamentId/table/:tableNumber/live", c.MatchHandler.ShowTableLiveScorePage)
 	app.Get("/score/e/:eventId/table/:tableNumber/live", c.MatchHandler.ShowTableLiveScorePage)
 	app.Post("/score/:matchId/live", c.MatchHandler.UpdateLiveScore)
+	app.Post("/score/t/:tournamentId/table/:tableNumber/live", c.MatchHandler.UpdateTableLiveScore)
+	app.Post("/score/e/:eventId/table/:tableNumber/live", c.MatchHandler.UpdateTableLiveScore)
 
 	// QR Code generation endpoint
 	app.Get("/qr", c.QRHandler.Generate)

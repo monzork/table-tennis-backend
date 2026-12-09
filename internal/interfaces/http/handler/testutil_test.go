@@ -401,6 +401,8 @@ func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 	app.Get("/score/t/:tournamentId/table/:tableNumber/live", matchHandler.ShowTableLiveScorePage)
 	app.Get("/score/e/:eventId/table/:tableNumber/live", matchHandler.ShowTableLiveScorePage)
 	app.Post("/score/:matchId/live", matchHandler.UpdateLiveScore)
+	app.Post("/score/t/:tournamentId/table/:tableNumber/live", matchHandler.UpdateTableLiveScore)
+	app.Post("/score/e/:eventId/table/:tableNumber/live", matchHandler.UpdateTableLiveScore)
 	app.Post("/public/matches/start", matchHandler.Start)
 	app.Post("/public/matches/:id/start", matchHandler.Start)
 	app.Get("/public/score/:matchId", matchHandler.ShowMatchScorePage)

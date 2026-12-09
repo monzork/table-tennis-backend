@@ -126,3 +126,97 @@ func TestLiveScore(t *testing.T) {
 		}
 	})
 }
+
+// A table's QR code names the event and the table, not a match: its scoreboard
+// finds the match playing there each time, so one code serves the table all day.
+func TestTableLiveScore(t *testing.T) {
+	app, db, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	eventID, firstID := seedLiveMatch(t, db)
+	path := "/score/e/" + eventID + "/table/3/live"
+
+	do := func(method, path, body string) (int, liveResponse) {
+		t.Helper()
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", web.MIMEApplicationJSON)
+		resp, err := app.Test(req, -1)
+		if err != nil {
+			t.Fatalf("%s %s: %v", method, path, err)
+		}
+		raw, _ := io.ReadAll(resp.Body)
+		var r liveResponse
+		_ = json.Unmarshal(raw, &r)
+		return resp.StatusCode, r
+	}
+
+	// The page is told to post to the table, and says which match it shows.
+	_, page := func() (int, string) {
+		resp, _ := app.Test(httptest.NewRequest("GET", path, nil), -1)
+		raw, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(raw)
+	}()
+	if !strings.Contains(page, `"postUrl":"`+path+`"`) || !strings.Contains(page, firstID) {
+		t.Error("the table's page posts to the table's own address")
+	}
+
+	// Points are found by table, with or without the match the page shows.
+	if code, r := do("POST", path, `{"matchId":"`+firstID+`","base":[],"sets":[{"a":2,"b":1}]}`); code != 200 || len(r.Sets) != 1 || r.Sets[0].A != 2 {
+		t.Fatalf("point by table: %d %+v", code, r)
+	}
+	if code, r := do("POST", path, `{}`); code != 200 || len(r.Sets) != 1 {
+		t.Errorf("a refresh without a match id answers for the table's match: %d %+v", code, r)
+	}
+	if code, r := do("POST", "/score/"+firstID+"/live", `{}`); code != 200 || r.Sets[0].A != 2 {
+		t.Errorf("the same score by match id: %d %+v", code, r)
+	}
+
+	// The match ends and leaves the table: its page still gets the result, and a free table has none to give.
+	won := `[{"a":11,"b":2},{"a":11,"b":3},{"a":11,"b":4}]`
+	if code, r := do("POST", path, `{"matchId":"`+firstID+`","base":[{"a":2,"b":1}],"sets":`+won+`}`); code != 200 || r.Status != "finished" {
+		t.Fatalf("finishing by table: %d %+v", code, r)
+	}
+	if code, r := do("POST", path, `{"matchId":"`+firstID+`"}`); code != 200 || r.Status != "finished" || len(r.Sets) != 3 {
+		t.Errorf("a finished match still answers for its page: %d %+v", code, r)
+	}
+	if code, _ := do("POST", path, `{}`); code != 404 {
+		t.Errorf("a table with no match and no id has nothing to say, got %d", code)
+	}
+	if code, _ := do("POST", path, `{"matchId":"not-a-uuid"}`); code != 404 {
+		t.Errorf("an unknown match id on an empty table, got %d", code)
+	}
+
+	// The next match starts on the table: the old page is told, the new one carries on.
+	ctx := context.Background()
+	a, b, next := uuid.New(), uuid.New(), uuid.New()
+	for _, p := range []*bunRepo.PlayerModel{{ID: a, FirstName: "Cy", LastName: "Tres", SinglesElo: 1000, DoublesElo: 1000}, {ID: b, FirstName: "Di", LastName: "Cuatro", SinglesElo: 1000, DoublesElo: 1000}} {
+		if _, err := db.NewInsert().Model(p).Exec(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	table := 3
+	ev, _ := uuid.Parse(eventID)
+	if _, err := db.NewInsert().Model(&bunRepo.MatchModel{ID: next, EventID: ev, MatchType: "singles", TeamAPlayer1ID: a, TeamBPlayer1ID: b, Status: "in_progress", Stage: "group", TableNumber: &table}).Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if code, r := do("POST", path, `{"matchId":"`+firstID+`"}`); code != 409 || r.Error != "moved" {
+		t.Errorf("the old page is told the table moved on: %d %+v", code, r)
+	}
+	if code, r := do("POST", path, `{"matchId":"`+next.String()+`","base":[],"sets":[{"a":1,"b":0}]}`); code != 200 || len(r.Sets) != 1 {
+		t.Errorf("the new match is scored by table: %d %+v", code, r)
+	}
+
+	for p, want := range map[string]int{
+		"/score/e/" + eventID + "/table/0/live": 400,
+		"/score/e/nope/table/3/live":            400,
+		"/score/e/" + eventID + "/table/x/live": 400,
+	} {
+		if code, _ := do("POST", p, `{}`); code != want {
+			t.Errorf("POST %s: expected %d, got %d", p, want, code)
+		}
+	}
+	if code, _ := do("POST", path, `{`); code != 400 {
+		t.Errorf("bad body: got %d", code)
+	}
+}

@@ -227,10 +227,11 @@
     }
 
     async function post(payload) {
-      const res = await fetch('/score/' + config.matchId + '/live', {
+      const res = await fetch(config.postUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        // A table's page finds its match by table, so it says which one it shows.
+        body: JSON.stringify({ matchId: config.matchId, ...payload }),
         signal: AbortSignal.timeout(10000),
       });
       return { code: res.status, body: await res.json().catch(() => ({})) };
@@ -253,6 +254,9 @@
           winner = body.winner;
           setSync('ok', text.saved);
           again = true;
+        } else if (code === 409 && body.error === 'moved') {
+          location.reload(); // another match is on this table now
+          return;
         } else if (code === 409) {
           adopt(body);
           $('message').textContent = body.error === 'closed' ? text.closed : text.conflict;
@@ -278,6 +282,7 @@
       if (sending || !same(sets, acked)) return;
       try {
         const { code, body } = await post({});
+        if (code === 409 && body.error === 'moved') return location.reload();
         if (code === 200 && !sending && same(sets, acked)) { adopt(body); render(); }
       } catch (e) {}
     }
