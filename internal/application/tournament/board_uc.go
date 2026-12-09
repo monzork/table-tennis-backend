@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"sync"
 	matchDomain "table-tennis-backend/internal/domain/event"
 	"time"
 
@@ -16,22 +17,38 @@ import (
 type GetBoardDataUseCase struct {
 	eventRepo    eventDomain.Repository
 	divisionRepo divisionDomain.Repository
+	cache        *event.BoardCache[*builtBoard]
 }
 
 func NewGetBoardDataUseCase(eventRepo eventDomain.Repository, divisionRepo divisionDomain.Repository) *GetBoardDataUseCase {
 	return &GetBoardDataUseCase{
 		eventRepo:    eventRepo,
 		divisionRepo: divisionRepo,
+		cache:        event.NewBoardCache[*builtBoard](),
 	}
 }
 
 func (uc *GetBoardDataUseCase) Execute(ctx context.Context, idStr string) (*eventDomain.Tournament, []*divisionDomain.Division, []event.BoardCard, []event.BoardCard, []event.BoardCard, error) {
-	e, err := uc.eventRepo.GetByIDDeep(ctx, idStr)
+	// The tournament and the divisions are independent reads.
+	var (
+		e    *eventDomain.Tournament
+		err  error
+		divs []*divisionDomain.Division
+		wg   sync.WaitGroup
+	)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		e, err = uc.eventRepo.GetByIDDeep(ctx, idStr)
+	}()
+	go func() {
+		defer wg.Done()
+		divs, _ = uc.divisionRepo.GetAll(ctx)
+	}()
+	wg.Wait()
 	if err != nil {
 		return nil, nil, nil, nil, nil, err
 	}
-
-	divs, _ := uc.divisionRepo.GetAll(ctx)
 
 	var inProgress []event.BoardCard
 	var finished []event.BoardCard
@@ -49,9 +66,8 @@ func (uc *GetBoardDataUseCase) Execute(ctx context.Context, idStr string) (*even
 	lastActivity := make(map[string]time.Time)
 
 	for _, t := range e.Events {
-		s, i, f := event.BuildBoardCards(t, divs)
-
 		vm := bracket.BuildBracket(t, divs, nil)
+		s, i, f := event.BuildBoardCardsWith(t, divs, vm)
 		for _, dv := range vm.Divisions {
 			divPlayerCounts[dv.Name] += len(dv.Players)
 		}

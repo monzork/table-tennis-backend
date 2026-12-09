@@ -47,6 +47,10 @@
         /* Hide admin-only controls */
         body.proj .proj-hide { display: none !important; }
 
+        /* Columns scroll on their own on a screen; on the projector they simply grow */
+        body.proj [data-col] { max-height: none !important; overflow: visible !important; }
+        body.proj .bg-black\/60 { background: rgba(255, 255, 255, .92) !important; }
+
         /* Tables view on the projector: one big tile per table, readable from the back of the hall */
         body.proj .proj-tile { background: #fff !important; border: 2px solid #ccc !important; }
         body.proj .proj-tile > div:first-child span:first-child { font-size: 4rem !important; line-height: 1 !important; }
@@ -299,7 +303,7 @@
     </dialog>
 
     <!-- External admin JS (cacheable) -->
-    <script src="/static/js/admin.js?v=22"></script>
+    <script src="/static/js/admin.js?v=23"></script>
     <script src="/static/js/bracket-fit.js?v=1"></script>
 </body>
 </html>

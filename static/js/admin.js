@@ -580,58 +580,92 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// The boards re-render #board-columns on every score update. Keep the page
-// scroll and each match's chosen table across that swap, otherwise starting
-// or updating one match jumps to the bottom and resets every table dropdown.
+// The boards re-render #board-columns after score updates. Keep the page scroll,
+// each column's scroll and each match's chosen table across that swap, otherwise
+// starting or updating one match jumps around and resets every table dropdown.
 (function () {
     const isBoard = e => e.detail.target && e.detail.target.id === 'board-columns';
     const key = f => f.getAttribute('hx-post');
+    const tableSelects = root => root.querySelectorAll('form[hx-post] select[name="tableNumber"]');
     let saved = null;
     document.addEventListener('htmx:beforeSwap', e => {
-        if (!isBoard(e)) return;
-        saved = { y: window.scrollY, tables: {} };
-        e.detail.target.querySelectorAll('form[hx-post] select[name="tableNumber"]').forEach(s => {
-            if (s.value) saved.tables[key(s.form)] = s.value;
-        });
+        if (!isBoard(e) || !e.detail.shouldSwap) return; // a 204 swaps nothing
+        saved = { y: window.scrollY, cols: [...e.detail.target.querySelectorAll('[data-col]')].map(c => c.scrollTop), tables: {} };
+        tableSelects(e.detail.target).forEach(s => { if (s.value) saved.tables[key(s.form)] = s.value; });
     });
     document.addEventListener('htmx:afterSettle', e => {
         if (!isBoard(e) || !saved) return;
-        e.detail.target.querySelectorAll('form[hx-post] select[name="tableNumber"]').forEach(s => {
+        tableSelects(e.detail.target).forEach(s => {
             const v = saved.tables[key(s.form)];
-            const opt = v && [...s.options].find(o => o.value === v && !o.disabled);
-            if (opt) s.value = v;
+            if (!v || s.value === v) return;
+            // Dropdowns hold only their placeholder until used, so add the option back, unless the table was taken meanwhile.
+            if (document.querySelector('#board-table-options option[value="' + v + '"]')?.disabled) return;
+            s.add(new Option('T' + v, v, true, true));
         });
+        e.detail.target.querySelectorAll('[data-col]').forEach((c, i) => { c.scrollTop = saved.cols[i] || 0; });
         window.scrollTo(0, saved.y);
         saved = null;
     });
 })();
 
-// ── Board: columns/tables view, seating, menus, connection banner ─────────
+// ── Board: columns/tables view, shared dropdown options, seating, menus, connection banner ──
 (function () {
-    const KEY = 'board-view';
     const board = () => document.getElementById('board-columns');
-    function setView(view) {
+    // The server renders the view named by this cookie, so it is the one source of truth.
+    const cookieView = () => (document.cookie.match(/(?:^|; )board-view=(columns|tables)/) || [])[1] || 'columns';
+    function showView(view) {
         const b = board();
-        if (!b) return;
-        b.dataset.view = view;
+        if (b) b.dataset.view = view;
         document.querySelectorAll('[data-board-view-btn]').forEach(btn =>
             btn.setAttribute('aria-pressed', btn.dataset.boardViewBtn === view));
-        try { localStorage.setItem(KEY, view); } catch (e) {}
     }
-    // The view lives on #board-columns itself, which re-renders only replace the inside of.
-    function initView() {
-        let v = 'columns';
-        try { v = localStorage.getItem(KEY) || v; } catch (e) {}
-        setView(v);
+    function switchView(view) {
+        const b = board();
+        if (!b || b.dataset.view === view) return;
+        document.cookie = 'board-view=' + view + '; path=/; max-age=31536000; SameSite=Lax';
+        showView(view);
+        const v = document.querySelector('#board-filters [name="v"]');
+        if (v) v.value = ''; // never let the server answer "unchanged" to a view change
+        const skeleton = document.getElementById('board-skeleton');
+        if (skeleton) b.replaceChildren(skeleton.content.cloneNode(true));
+        htmx.trigger(document.body, 'board-view-changed');
     }
+    const initView = () => showView(cookieView());
     document.addEventListener('DOMContentLoaded', initView);
     document.addEventListener('htmx:load', e => { if (e.target === document.body || e.target.id === 'board-filters') initView(); });
     document.addEventListener('click', e => {
         const btn = e.target.closest('[data-board-view-btn]');
-        if (btn) setView(btn.dataset.boardViewBtn);
+        if (btn) switchView(btn.dataset.boardViewBtn);
         // A "more" menu closes when anything outside it is clicked.
         document.querySelectorAll('details.board-menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
     });
+
+    // Dropdowns arrive with only their placeholder; the lists live once per response in <template>s
+    // and are copied in the first time a dropdown is touched.
+    const LISTS = { tables: 'board-table-options', 'free-tables': 'board-table-options', seat: 'board-seat-options' };
+    function fill(e) {
+        const s = e.target.closest && e.target.closest('select[data-fill]');
+        if (!s || s.dataset.filled) return;
+        const tpl = document.getElementById(LISTS[s.dataset.fill]);
+        if (!tpl) return;
+        s.dataset.filled = '1';
+        const keep = s.value;
+        [...s.options].forEach(o => { if (o.value) o.remove(); });
+        let options = [...tpl.content.cloneNode(true).children];
+        if (s.dataset.fill === 'free-tables') options = options.filter(o => !o.disabled);
+        s.append(...options);
+        s.value = keep;
+    }
+    document.addEventListener('focusin', fill);
+    document.addEventListener('mousedown', fill, true);
+
+    // "+N more": tick "show all" in the filter form so the choice survives refreshes.
+    window.showAllBoard = function () {
+        const all = document.querySelector('#board-filters [name="all"]');
+        if (!all || all.checked) return;
+        all.checked = true;
+        all.dispatchEvent(new Event('change', { bubbles: true }));
+    };
 
     // Seat the picked match on a free table (tables view).
     window.seatMatch = function (btn, table) {
@@ -655,7 +689,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 })();
 
-// ── Board: waiting time and a flash on what just changed ──────────────────
+// ── Board: live refresh, waiting time and a flash on what just changed ──────
 (function () {
     const es = document.documentElement.lang === 'es';
 
@@ -675,24 +709,33 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('htmx:afterSettle', tickWaiting);
     document.addEventListener('DOMContentLoaded', tickWaiting);
 
-    // After a live update, flash the cards that are new or whose scores or
-    // players changed. The signature leaves out controls, whose table options
-    // change whenever any table frees up.
-    let lastLive = 0;
-    document.addEventListener('score_updated', () => { lastLive = Date.now(); });
+    // Every scored point broadcasts score_updated, so a busy hall would reload the board several
+    // times a second on every screen. The first event schedules one reload shortly after, and
+    // the events that follow ride along with it. (A fixed window, not a debounce: it never
+    // waits longer than REFRESH_MS however many points arrive.)
+    const REFRESH_MS = 800;
+    let lastLive = 0, refreshTimer = 0;
+    document.addEventListener('score_updated', () => {
+        lastLive = Date.now();
+        if (refreshTimer || !document.getElementById('board-filters')) return;
+        refreshTimer = setTimeout(() => { refreshTimer = 0; htmx.trigger(document.body, 'board-refresh'); }, REFRESH_MS);
+    });
+
+    // The server tags each board with a version and answers 204 when the board a screen
+    // already shows is still the current one; send back the version of the last full answer.
+    document.addEventListener('htmx:afterRequest', e => {
+        if (!e.detail.elt || e.detail.elt.id !== 'board-filters' || !e.detail.xhr) return;
+        const version = e.detail.xhr.getResponseHeader('X-Board-Version');
+        const input = e.detail.elt.querySelector('[name="v"]');
+        if (version && input) input.value = version;
+    });
+
+    // After a live update, flash the cards that are new or whose data-sig changed.
     const board = () => document.getElementById('board-columns');
-    const signatures = root => {
-        const m = new Map();
-        root.querySelectorAll('[data-card]').forEach(el => {
-            const c = el.cloneNode(true);
-            c.querySelectorAll('select, button, details').forEach(x => x.remove());
-            m.set(el.dataset.card, c.textContent.replace(/\s+/g, ' ').trim());
-        });
-        return m;
-    };
+    const signatures = root => new Map([...root.querySelectorAll('[data-card]')].map(el => [el.dataset.card, el.dataset.sig]));
     let before = null;
     document.addEventListener('htmx:beforeSwap', e => {
-        if (e.detail.target === board()) before = signatures(e.detail.target);
+        if (e.detail.target === board() && e.detail.shouldSwap) before = signatures(e.detail.target);
     });
     document.addEventListener('htmx:afterSettle', e => {
         if (e.detail.target !== board() || !before) return;

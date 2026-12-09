@@ -2,9 +2,11 @@ package tournament_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
+	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/tournament"
 	subEvent "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
@@ -28,5 +30,38 @@ func TestBoardViewKeepsHiddenTablesBusy(t *testing.T) {
 	}
 	if len(board.InProgress) != 0 || len(board.Tables) != 3 || !board.Tables[1].IsUsed {
 		t.Errorf("cards %d, tables %+v", len(board.InProgress), board.Tables)
+	}
+}
+
+// The tournament board cuts the queue to the first matches, counts all of them,
+// and is rebuilt after a broadcast to its room.
+func TestBoardViewScheduledLimitAndRebuild(t *testing.T) {
+	repo := newMockEventRepo()
+	ev, _ := subEvent.NewEvent("t1", "Singles", "singles", "elimination", "open", "", time.Now(), time.Now(), nil, 1, nil, false)
+	for i := 0; i < event.ScheduledLimit+3; i++ {
+		a := &playerDomain.Player{ID: fmt.Sprintf("a%d", i), FirstName: "A"}
+		b := &playerDomain.Player{ID: fmt.Sprintf("b%d", i), FirstName: "B"}
+		ev.Matches = append(ev.Matches, subEvent.Match{ID: fmt.Sprintf("m%d", i), Status: subEvent.StatusScheduled, MatchType: "singles", Stage: "group",
+			TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}})
+	}
+	repo.events["e1"] = &tournamentDomain.Tournament{ID: "e1", Name: "First", NumTables: 2, Events: []*subEvent.Event{ev}}
+	uc := tournament.NewGetBoardDataUseCase(repo, newMockDivisionRepo())
+	ctx := context.Background()
+
+	b, err := uc.View(ctx, "e1", tournament.BoardFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.Scheduled) != event.ScheduledLimit || len(b.ScheduledAll) != event.ScheduledLimit+3 || b.ScheduledTotal != event.ScheduledLimit+3 {
+		t.Fatalf("limit %d, all %d, total %d", len(b.Scheduled), len(b.ScheduledAll), b.ScheduledTotal)
+	}
+
+	repo.events["e1"] = &tournamentDomain.Tournament{ID: "e1", Name: "Second", NumTables: 2, Events: []*subEvent.Event{ev}}
+	if b, _ = uc.View(ctx, "e1", tournament.BoardFilter{}); b.Tournament.Name != "First" {
+		t.Error("within the cache window a second screen is served the shared build")
+	}
+	event.InvalidateBoards("tournament_e1")
+	if b, _ = uc.View(ctx, "e1", tournament.BoardFilter{}); b.Tournament.Name != "Second" {
+		t.Error("after a broadcast to the tournament's room the board is rebuilt")
 	}
 }

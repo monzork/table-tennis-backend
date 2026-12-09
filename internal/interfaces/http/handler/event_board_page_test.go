@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"context"
+	"fmt"
 	"html"
 	"io"
 	"net/http/httptest"
@@ -85,27 +86,47 @@ func TestEventBoardTablesViewAndMenus(t *testing.T) {
 		t.Fatalf("event: %v", err)
 	}
 
-	req := httptest.NewRequest("GET", "/events/"+e.ID+"/board", nil)
-	req.Header.Set("Cookie", getSessionCookie(app))
-	resp, err := app.Test(req, -1)
-	if err != nil {
-		t.Fatalf("request: %v", err)
+	page := func(extraCookie string) string {
+		req := httptest.NewRequest("GET", "/events/"+e.ID+"/board", nil)
+		req.Header.Set("Cookie", getSessionCookie(app)+extraCookie)
+		resp, err := app.Test(req, -1)
+		if err != nil {
+			t.Fatalf("request: %v", err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		return string(b)
 	}
-	b, _ := io.ReadAll(resp.Body)
-	body := string(b)
-	if !strings.Contains(body, "Ana Tiles vs Eva Tiles") && !strings.Contains(body, "Eva Tiles vs Ana Tiles") {
-		t.Error("the waiting match is named in full")
-	}
-	for _, want := range []string{
-		`data-board-view-btn="tables"`, `data-view="columns"`, // the view switch
-		`class="seat-pick`,                     // a free table offers the waiting match
-		`class="board-menu`, `"walkover": "A"`, // walkovers sit in the menu
-		`id="board-offline"`, // the connection banner
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("page is missing %s", want)
+	check := func(name, body string, want, notWant []string) {
+		for _, w := range want {
+			if !strings.Contains(body, w) {
+				t.Errorf("%s: page is missing %s", name, w)
+			}
+		}
+		for _, w := range notWant {
+			if strings.Contains(body, w) {
+				t.Errorf("%s: page must not contain %s", name, w)
+			}
 		}
 	}
+
+	// Columns view (the default): one active view, shared dropdown lists, walkovers in a menu.
+	columns := page("")
+	if !strings.Contains(columns, "Ana Tiles vs Eva Tiles") && !strings.Contains(columns, "Eva Tiles vs Ana Tiles") {
+		t.Error("the waiting match is named in full in the shared seat list")
+	}
+	check("columns", columns, []string{
+		`data-board-view-btn="tables"`, `data-view="columns"`, // the view switch
+		`<div data-col `, `data-sig="`, // scrolling columns, cheap change signature
+		`data-fill="tables"`, `id="board-table-options"`, `id="board-seat-options"`, // dropdowns filled from shared lists
+		`class="board-menu`, `"walkover": "A"`, // walkovers sit in the menu
+		`id="board-offline"`, `id="board-skeleton"`, // the connection banner, the view-switch skeleton
+		`name="v"`, `board-refresh from:body`, `hx-sync="this:replace"`, // version token, coalesced reloads
+	}, []string{`class="seat-pick`, `class="proj-tile`, `score_updated from:body`})
+
+	// Tables view, chosen by the board-view cookie: tiles only, no columns.
+	tiles := page("; board-view=tables")
+	check("tables", tiles, []string{`data-view="tables"`, `class="seat-pick`, `data-fill="seat"`, `class="proj-tile`, `id="board-seat-options"`},
+		[]string{`<div data-col `, `data-fill="tables"`})
 }
 
 // A running match can move to another table, and the board shows the new
@@ -159,16 +180,19 @@ func TestBoardMoveTableAndNextUp(t *testing.T) {
 	if id == nil {
 		t.Fatal("a running match has a move-table control")
 	}
-	for _, want := range []string{`data-card="` + id[1] + `-p"`, `proj-tile`, `proj-hide`} {
+	for _, want := range []string{`data-card="` + id[1] + `-p"`, `<div data-col `, `proj-hide`} {
 		if !strings.Contains(board, want) {
 			t.Errorf("board is missing %s", want)
 		}
 	}
 	// The server refuses a table held by any running match, in any event, and the
 	// shared test database holds some, so move to the first offered table it accepts.
-	sel := regexp.MustCompile(`(?s)/matches/` + id[1] + `/table.*?</select>`).FindString(board)
+	if !strings.Contains(board, `data-fill="free-tables"`) {
+		t.Error("the move control is filled from the shared table list")
+	}
+	sel := regexp.MustCompile(`(?s)id="board-table-options">(.*?)</template>`).FindString(board)
 	var moved string
-	for _, o := range regexp.MustCompile(`<option value="(\d+)"`).FindAllStringSubmatch(sel, -1) {
+	for _, o := range regexp.MustCompile(`<option value="(\d+)">`).FindAllStringSubmatch(sel, -1) {
 		if code, _ := do("POST", "/matches/"+id[1]+"/table", url.Values{"tableNumber": {o[1]}}); code == 200 {
 			moved = o[1]
 			break
@@ -186,5 +210,91 @@ func TestBoardMoveTableAndNextUp(t *testing.T) {
 	}
 	if code, _ := do("POST", "/matches/"+id[1]+"/table", url.Values{"tableNumber": {moved}}); code != 200 {
 		t.Errorf("moving to the table it already holds is allowed, got %d", code)
+	}
+}
+
+// A long scheduled list shows its first cards with a "+N more" button, and all of
+// them once "show all" is ticked.
+func TestBoardScheduledShowMore(t *testing.T) {
+	app, db, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	ctx := context.Background()
+	var players []*playerDomain.Player
+	for i := 0; i < 7; i++ { // 7 players round robin = 21 matches, one more than the board lists
+		p, _ := playerDomain.NewPlayer(uuid.New().String(), fmt.Sprintf("Pl%d", i), "More", time.Now(), "F", "", "", "")
+		if err := bunRepo.NewPlayerRepository(db).Save(ctx, p); err != nil {
+			t.Fatalf("player: %v", err)
+		}
+		players = append(players, p)
+	}
+	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "More", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
+		t.Fatalf("event: %v", err)
+	}
+	get := func(query string) string {
+		req := httptest.NewRequest("GET", "/events/"+e.ID+"/board"+query, nil)
+		req.Header.Set("Cookie", getSessionCookie(app))
+		resp, err := app.Test(req, -1)
+		if err != nil {
+			t.Fatalf("request: %v", err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		return string(b)
+	}
+	if body := get(""); !strings.Contains(body, `onclick="showAllBoard()"`) {
+		t.Error("a limited scheduled column offers +N more")
+	}
+	if body := get("?all=1"); strings.Contains(body, `onclick="showAllBoard()"`) {
+		t.Error("with show-all ticked there is nothing more to show")
+	}
+}
+
+// The columns reload answers 204 when nothing on the board changed since the
+// version the client holds, and the view cookie picks the tables view.
+func TestBoardColumnsConditionalAndView(t *testing.T) {
+	app, db, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	ctx := context.Background()
+	var players []*playerDomain.Player
+	for _, name := range []string{"Ana", "Eva"} {
+		p, _ := playerDomain.NewPlayer(uuid.New().String(), name, "Cond", time.Now(), "F", "", "", "")
+		if err := bunRepo.NewPlayerRepository(db).Save(ctx, p); err != nil {
+			t.Fatalf("player: %v", err)
+		}
+		players = append(players, p)
+	}
+	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "Cond", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	e.NumTables = 2
+	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
+		t.Fatalf("event: %v", err)
+	}
+	cookie := getSessionCookie(app)
+	get := func(query, extraCookie string) (int, string, string) {
+		req := httptest.NewRequest("GET", "/events/"+e.ID+"/board/columns"+query, nil)
+		req.Header.Set("Cookie", cookie+extraCookie)
+		resp, err := app.Test(req, -1)
+		if err != nil {
+			t.Fatalf("request: %v", err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(b), resp.Header.Get("X-Board-Version")
+	}
+
+	code, body, version := get("", "")
+	if code != 200 || version == "" || body == "" {
+		t.Fatalf("first load: %d, version %q, body %q", code, version, body)
+	}
+	if code, body, _ := get("?v="+version, ""); code != 204 || body != "" {
+		t.Errorf("an unchanged board is a 204 with no body, got %d with %d bytes", code, len(body))
+	}
+	if code, _, _ := get("?v=stale", ""); code != 200 {
+		t.Errorf("a different version gets the board, got %d", code)
+	}
+	if _, tiles, _ := get("", "; board-view=tables"); !strings.Contains(tiles, `class="proj-tile`) {
+		t.Error("the board-view cookie selects the tables view")
 	}
 }

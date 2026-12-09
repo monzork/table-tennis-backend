@@ -22,9 +22,9 @@
 {{define "admin/partials/board-start-form"}}
 {{$C := .C}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
 <form {{if $C.MatchID}}hx-post="/matches/{{$C.MatchID}}/start"{{else}}hx-post="/matches/nil/start?tournamentId={{$eid}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}&stage={{$C.Stage}}"{{end}} hx-swap="none" class="flex gap-1.5 items-center flex-1 min-w-0" data-p1="{{$C.PlayerAName}}" data-p2="{{$C.PlayerBName}}">
-  <select name="tableNumber" class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-blue-500/50 w-24">
+  <select name="tableNumber" data-fill="tables" class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-blue-500/50 w-24">
     <option value="">{{t .B.T "board.auto"}}</option>
-    {{range .B.Tables}}<option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"{{else}}class="text-white bg-black"{{end}}{{if and $C.NextUp (eq .Number $.B.NextTable)}} selected{{end}}>T{{.Number}} {{if .IsUsed}}{{t $.B.T "board.used"}}{{else}}{{t $.B.T "board.free"}}{{end}}</option>{{end}}
+    {{if and $C.NextUp .B.NextTable}}<option value="{{.B.NextTable}}" selected>T{{.B.NextTable}}</option>{{end}}
   </select>
   <button type="submit" class="flex-1 text-[10px] font-bold uppercase tracking-widest text-blue-400 border border-blue-500/20 hover:border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 rounded-lg py-2 transition-all">{{t .B.T "board.start"}}</button>
 </form>
@@ -52,7 +52,7 @@
 
 {{define "admin/partials/board-card-scheduled"}}
 {{$C := .C}}{{$T := .B.T}}
-<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-s" class="board-card glass rounded-2xl border {{if $C.NextUp}}border-emerald-400/50 ring-1 ring-emerald-400/30{{else}}border-white/5{{end}} bg-black/20 p-4 flex flex-col gap-3">
+<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-s" data-sig="{{template "admin/partials/board-card-sig" $C}}" class="board-card glass rounded-2xl border {{if $C.NextUp}}border-emerald-400/50 ring-1 ring-emerald-400/30{{else}}border-white/5{{end}} bg-black/20 p-4 flex flex-col gap-3">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-1.5 flex-wrap">
       {{template "admin/partials/board-chips" .}}
@@ -84,7 +84,7 @@
 
 {{define "admin/partials/board-card-progress"}}
 {{$C := .C}}{{$T := .B.T}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
-<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-p" class="board-card glass rounded-2xl border border-yellow-500/20 bg-yellow-400/5 p-4 flex flex-col gap-3">
+<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-p" data-sig="{{template "admin/partials/board-card-sig" $C}}" class="board-card glass rounded-2xl border border-yellow-500/20 bg-yellow-400/5 p-4 flex flex-col gap-3">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-1.5 flex-wrap">
       {{template "admin/partials/board-chips" .}}
@@ -124,7 +124,7 @@
 
 {{define "admin/partials/board-card-finished"}}
 {{$C := .C}}{{$T := .B.T}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
-<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-f" class="board-card glass rounded-2xl border border-green-500/10 bg-green-400/5 p-4 flex flex-col gap-2 opacity-80">
+<div data-card="{{if $C.MatchID}}{{$C.MatchID}}{{else}}{{$C.P1Id}}-{{$C.P2Id}}-{{$C.Stage}}{{end}}-f" data-sig="{{template "admin/partials/board-card-sig" $C}}" class="board-card glass rounded-2xl border border-green-500/10 bg-green-400/5 p-4 flex flex-col gap-2 opacity-80">
   <div class="flex items-center justify-between gap-2">
     {{template "admin/partials/board-chips" .}}
     {{if $C.TableNumber}}<span class="text-[9px] text-gray-600 font-mono">{{t $T "board.table"}} {{$C.TableNumber}}</span>{{end}}
@@ -149,9 +149,11 @@
 
 {{/* Moves a running match to a free table. */}}
 {{define "admin/partials/board-move-table"}}
-<select onchange="if (this.value) htmx.ajax('POST', '/matches/{{.C.MatchID}}/table', {values: {tableNumber: this.value}, swap: 'none'})" title="{{t .B.T "board.move_table"}}" aria-label="{{t .B.T "board.move_table"}}"
+<select data-fill="free-tables" onchange="if (this.value) htmx.ajax('POST', '/matches/{{.C.MatchID}}/table', {values: {tableNumber: this.value}, swap: 'none'})" title="{{t .B.T "board.move_table"}}" aria-label="{{t .B.T "board.move_table"}}"
   class="w-24 text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-yellow-400/50">
   <option value="">⇄ {{t .B.T "board.move_table"}}</option>
-  {{range .B.Tables}}{{if not .IsUsed}}<option value="{{.Number}}" class="text-white bg-black">T{{.Number}}</option>{{end}}{{end}}
 </select>
 {{end}}
+
+{{/* What the change flash compares: everything on a card that can change, except its controls. */}}
+{{define "admin/partials/board-card-sig"}}{{.ScoreA}}-{{.ScoreB}}|{{.Status}}|{{if .HasProposal}}p{{end}}|{{if .TableNumber}}{{.TableNumber}}{{end}}|{{.PlayerAName}}|{{.PlayerBName}}{{range .SubMatches}}|{{.Status}}{{.ScoreA}}-{{.ScoreB}}{{end}}{{end}}

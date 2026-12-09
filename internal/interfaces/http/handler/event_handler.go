@@ -661,15 +661,18 @@ func (h *EventHandler) Board(c *fiber.Ctx) error {
 func (h *EventHandler) boardData(c *fiber.Ctx, view *event.BoardView) fiber.Map {
 	tables := event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event))
 	return merge(tMap(getLang(c)), fiber.Map{
-		"Event":         view.Event,
-		"ParentID":      ptrOrEmpty(view.Event.TournamentID),
-		"EventID":       view.Event.ID,
-		"Scheduled":     view.Scheduled,
-		"InProgress":    view.InProgress,
-		"Finished":      view.Finished,
-		"FinishedTotal": view.FinishedTotal,
-		"Tables":        event.WithMatches(tables, view.Running),
-		"NextTable":     event.FirstFreeTable(tables),
+		"Event":          view.Event,
+		"View":           boardView(c),
+		"ParentID":       ptrOrEmpty(view.Event.TournamentID),
+		"EventID":        view.Event.ID,
+		"Scheduled":      view.Scheduled,
+		"ScheduledAll":   view.ScheduledAll,
+		"ScheduledTotal": view.ScheduledTotal,
+		"InProgress":     view.InProgress,
+		"Finished":       view.Finished,
+		"FinishedTotal":  view.FinishedTotal,
+		"Tables":         event.WithMatches(tables, view.Running),
+		"NextTable":      event.FirstFreeTable(tables),
 	})
 }
 
@@ -678,7 +681,7 @@ func (h *EventHandler) BoardColumns(c *fiber.Ctx) error {
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	return c.Render("admin/partials/board-columns", h.boardData(c, view))
+	return renderBoardColumns(c, h.boardData(c, view))
 }
 
 func (h *EventHandler) ToggleSeedingLock(c *fiber.Ctx) error {

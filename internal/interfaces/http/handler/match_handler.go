@@ -106,30 +106,22 @@ func (h *MatchHandler) getOccupiedTables(ctx context.Context, t *event.Event) []
 
 func (h *MatchHandler) broadcastToTournamentOrEvent(c *fiber.Ctx, eventID string, eventData map[string]string) {
 	ctx := c.Context()
-	t, err := h.tournamentRepo.GetByID(ctx, eventID)
 
+	// The match alone is enough for the out-of-band row; loading the whole event
+	// for every broadcast was the costliest read of a score update.
 	var htmlStr string
-	if err == nil {
-		if matchID, ok := eventData["matchId"]; ok {
-			var matched *event.Match
-			for i := range t.Matches {
-				if t.Matches[i].ID == matchID {
-					matched = &t.Matches[i]
-					break
-				}
-			}
-			if matched != nil {
-				var buf bytes.Buffer
-				lang := getLang(c)
-				bindData := fiber.Map{"Match": matched, "T": i18n.PrecomputedMaps[lang]}
-				if err := c.App().Config().Views.Render(&buf, "admin/partials/match-row", bindData, ""); err == nil {
-					searchStr := fmt.Sprintf(`id="match-row-%s"`, matched.ID)
-					replaceStr := fmt.Sprintf(`id="match-row-%s" hx-swap-oob="true"`, matched.ID)
-					htmlStr = strings.Replace(buf.String(), searchStr, replaceStr, 1)
-				}
+	if matchID, ok := eventData["matchId"]; ok {
+		if matched, err := h.matchRepo.GetByID(ctx, matchID); err == nil {
+			var buf bytes.Buffer
+			bindData := fiber.Map{"Match": matched, "T": i18n.PrecomputedMaps[getLang(c)]}
+			if err := c.App().Config().Views.Render(&buf, "admin/partials/match-row", bindData, ""); err == nil {
+				searchStr := fmt.Sprintf(`id="match-row-%s"`, matched.ID)
+				replaceStr := fmt.Sprintf(`id="match-row-%s" hx-swap-oob="true"`, matched.ID)
+				htmlStr = strings.Replace(buf.String(), searchStr, replaceStr, 1)
 			}
 		}
 	}
+	meta, err := h.tournamentRepo.GetMeta(ctx, eventID)
 
 	broadcastFunc := func(tID string) {
 		GlobalBracketHub.Broadcast(tID, eventData)
@@ -138,10 +130,10 @@ func (h *MatchHandler) broadcastToTournamentOrEvent(c *fiber.Ctx, eventID string
 		}
 	}
 
-	if err == nil && t.TournamentID != nil {
-		tournamentUUID, _ := uuid.Parse(*t.TournamentID)
+	if err == nil && meta.TournamentID != nil {
+		tournamentUUID, _ := uuid.Parse(*meta.TournamentID)
 		// Broadcast to the tournament dashboard
-		broadcastFunc(fmt.Sprintf("tournament_%s", *t.TournamentID))
+		broadcastFunc(fmt.Sprintf("tournament_%s", *meta.TournamentID))
 		if tourneys, err := h.tournamentRepo.GetByTournamentID(ctx, tournamentUUID, false); err == nil {
 			for _, tourney := range tourneys {
 				broadcastFunc(tourney.ID)

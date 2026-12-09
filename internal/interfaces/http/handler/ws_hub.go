@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"sync"
+	"table-tennis-backend/internal/application/event"
 	"time"
 
 	fiberws "github.com/gofiber/websocket/v2"
@@ -95,6 +96,10 @@ func (h *BracketHub) BroadcastHTML(tournamentID string, html string) {
 }
 
 func (h *BracketHub) broadcastRaw(tournamentID string, payload []byte) {
+	// A change is being announced, so a board built before it is out of date.
+	// Dropped before the screens are told, so their reload builds a fresh one.
+	event.InvalidateBoards(tournamentID)
+
 	// Snapshot under the lock so slow writes don't block Register/Unregister.
 	h.mu.RLock()
 	targets := make(map[*fiberws.Conn]*wsClient, len(h.clients[tournamentID]))

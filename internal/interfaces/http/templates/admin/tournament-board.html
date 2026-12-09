@@ -23,7 +23,7 @@
   {{/* ── Columns — WS-connected ── */}}
   <div hx-ext="ws" ws-connect="/ws/brackets/tournament_{{.Tournament.ID}}" data-toasts>
 
-    <div id="board-columns" class="group" data-view="columns">
+    <div id="board-columns" data-view="{{or .View "columns"}}">
       {{template "admin/partials/board-columns" .}}
     </div>
 

@@ -6,8 +6,12 @@ import (
 	"time"
 )
 
-// FinishedLimit is how many finished matches a board lists until asked for all.
-const FinishedLimit = 10
+// FinishedLimit and ScheduledLimit are how many finished and scheduled matches a
+// board lists until asked for all.
+const (
+	FinishedLimit  = 10
+	ScheduledLimit = 20
+)
 
 // BoardFilter narrows the cards on a board. The zero value shows them all.
 type BoardFilter struct {
@@ -15,10 +19,10 @@ type BoardFilter struct {
 	Divisions, Categories, Stages []string
 	Table                         int  // only matches on this table; 0 for any
 	FreeOnly                      bool // only matches whose players are both free to play
-	ShowAll                       bool // list every finished match, not just the latest
+	ShowAll                       bool // list every scheduled and finished match, not just the first and latest
 }
 
-// Narrowing reports whether any filter besides the finished-list size is set.
+// Narrowing reports whether any filter besides the list sizes is set.
 func (f BoardFilter) Narrowing() bool {
 	return f.Query != "" || len(f.Divisions) > 0 || len(f.Categories) > 0 || len(f.Stages) > 0 || f.Table > 0 || f.FreeOnly
 }
@@ -54,6 +58,15 @@ func (f BoardFilter) Filter(cards []BoardCard) []BoardCard {
 		}
 	}
 	return out
+}
+
+// Upcoming lists the first ScheduledLimit scheduled cards, in queue order,
+// unless ShowAll is set or the board is being narrowed, when every hit matters.
+func (f BoardFilter) Upcoming(scheduled []BoardCard) []BoardCard {
+	if !f.ShowAll && !f.Narrowing() && len(scheduled) > ScheduledLimit {
+		return scheduled[:ScheduledLimit]
+	}
+	return scheduled
 }
 
 // Recent lists finished cards latest first. It stops at FinishedLimit unless

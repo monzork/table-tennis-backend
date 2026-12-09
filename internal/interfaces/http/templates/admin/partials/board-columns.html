@@ -3,9 +3,32 @@
 
 {{template "admin/partials/board-attention" .}}
 
+{{/* Only the active view is rendered; the board-view cookie decides it, see the view switch in admin.js. */}}
+{{if eq (printf "%v" .View) "tables"}}
+{{/* ── Tables view: one tile per table, playing or free ── */}}
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start">
+  {{range .Tables}}
+  <div class="proj-tile rounded-3xl border p-4 flex flex-col gap-3 {{if .IsUsed}}border-red-500/30 bg-red-500/5{{else}}border-emerald-500/30 bg-emerald-500/5{{end}}">
+    <div class="flex items-center gap-3">
+      <span class="text-3xl font-black font-mono tracking-tighter text-white">{{.Number}}</span>
+      <span class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest {{if .IsUsed}}text-red-400{{else}}text-emerald-400{{end}}"><span class="w-2 h-2 rounded-full {{if .IsUsed}}bg-red-500 animate-pulse{{else}}bg-emerald-500{{end}}"></span>{{if .IsUsed}}{{t $B.T "board.in_progress"}}{{else}}{{t $B.T "board.available"}}{{end}}</span>
+      <span class="ml-auto proj-hide">{{template "admin/partials/board-table-qr" (dict "Number" .Number "B" $B)}}</span>
+    </div>
+    {{if .Match}}
+      {{template "admin/partials/board-card-progress" (dict "C" .Match "B" $B)}}
+    {{else if .IsUsed}}
+      <p class="text-[11px] italic text-gray-500">{{t $B.T "board.taken_elsewhere"}}</p>
+    {{else}}
+      {{template "admin/partials/board-seat" (dict "Number" .Number "B" $B)}}
+    {{end}}
+  </div>
+  {{else}}
+  <div class="text-[11px] italic text-gray-600">{{t .T "board.no_tables"}}</div>
+  {{end}}
+</div>
+{{else}}
 {{/* ── Columns view ── */}}
-<div class="group-data-[view=tables]:hidden">
-{{/* ── Table Availability Panel ── */}}
+{{/* Table availability panel */}}
 <div class="mb-6 glass rounded-3xl border border-white/10 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-club-panel/30 backdrop-blur-md">
   <div class="flex items-center gap-4">
     <div>
@@ -28,22 +51,24 @@
   </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 min-h-[calc(100vh-220px)]">
+{{/* On large screens each column scrolls on its own and keeps its title in view. */}}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-  {{/* ── Scheduled ── */}}
-  <div class="flex flex-col gap-3">
-    <div class="flex items-center gap-2 mb-1">
+  {{/* ── Scheduled: the first cards only, unless the filter form asks for all ── */}}
+  <div data-col class="flex flex-col gap-3 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1">
+    <div class="sticky top-0 z-10 flex items-center gap-2 py-2 bg-black/60 backdrop-blur-md">
       <span class="w-2 h-2 rounded-full bg-gray-500"></span>
       <h2 class="text-[10px] font-black uppercase tracking-widest text-gray-400">{{t .T "board.scheduled"}}</h2>
-      <span class="ml-auto text-[10px] font-bold text-gray-600 tabular-nums">{{len .Scheduled}}</span>
+      <span class="ml-auto text-[10px] font-bold text-gray-600 tabular-nums">{{if ne (len .Scheduled) .ScheduledTotal}}{{len .Scheduled}}/{{end}}{{.ScheduledTotal}}</span>
     </div>
     {{range .Scheduled}}{{template "admin/partials/board-card-scheduled" (dict "C" . "B" $B)}}
     {{else}}<div class="glass rounded-2xl border border-white/5 border-dashed p-6 text-center text-gray-600 text-[11px] italic">{{t .T "board.no_scheduled"}}</div>{{end}}
+    {{if ne (len .Scheduled) .ScheduledTotal}}{{template "admin/partials/board-show-more" (dict "N" (add .ScheduledTotal (mul -1 (len .Scheduled))) "T" .T)}}{{end}}
   </div>
 
   {{/* ── In Progress ── */}}
-  <div class="flex flex-col gap-3">
-    <div class="flex items-center gap-2 mb-1">
+  <div data-col class="flex flex-col gap-3 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1">
+    <div class="sticky top-0 z-10 flex items-center gap-2 py-2 bg-black/60 backdrop-blur-md">
       <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
       <h2 class="text-[10px] font-black uppercase tracking-widest text-yellow-400">{{t .T "board.in_progress"}}</h2>
       <span class="ml-auto text-[10px] font-bold text-gray-600 tabular-nums">{{len .InProgress}}</span>
@@ -53,39 +78,28 @@
   </div>
 
   {{/* ── Finished: the latest only, unless the filter form asks for all ── */}}
-  <div class="flex flex-col gap-3">
-    <div class="flex items-center gap-2 mb-1">
+  <div data-col class="flex flex-col gap-3 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1">
+    <div class="sticky top-0 z-10 flex items-center gap-2 py-2 bg-black/60 backdrop-blur-md">
       <span class="w-2 h-2 rounded-full bg-green-400"></span>
       <h2 class="text-[10px] font-black uppercase tracking-widest text-green-400">{{t .T "board.finished"}}</h2>
       <span class="ml-auto text-[10px] font-bold text-gray-600 tabular-nums">{{if ne (len .Finished) .FinishedTotal}}{{len .Finished}}/{{end}}{{.FinishedTotal}}</span>
     </div>
     {{range .Finished}}{{template "admin/partials/board-card-finished" (dict "C" . "B" $B)}}
     {{else}}<div class="glass rounded-2xl border border-green-500/5 border-dashed p-6 text-center text-gray-600 text-[11px] italic">{{t .T "board.no_finished"}}</div>{{end}}
+    {{if ne (len .Finished) .FinishedTotal}}{{template "admin/partials/board-show-more" (dict "N" (add .FinishedTotal (mul -1 (len .Finished))) "T" .T)}}{{end}}
   </div>
 </div>
-</div>
+{{end}}
 
-{{/* ── Tables view: one tile per table, playing or free ── */}}
-<div class="hidden group-data-[view=tables]:grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start">
-  {{range .Tables}}
-  <div class="proj-tile rounded-3xl border p-4 flex flex-col gap-3 {{if .IsUsed}}border-red-500/30 bg-red-500/5{{else}}border-emerald-500/30 bg-emerald-500/5{{end}}">
-    <div class="flex items-center gap-3">
-      <span class="text-3xl font-black font-mono tracking-tighter text-white">{{.Number}}</span>
-      <span class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest {{if .IsUsed}}text-red-400{{else}}text-emerald-400{{end}}"><span class="w-2 h-2 rounded-full {{if .IsUsed}}bg-red-500 animate-pulse{{else}}bg-emerald-500{{end}}"></span>{{if .IsUsed}}{{t $B.T "board.in_progress"}}{{else}}{{t $B.T "board.available"}}{{end}}</span>
-      <span class="ml-auto proj-hide">{{template "admin/partials/board-table-qr" (dict "Number" .Number "B" $B)}}</span>
-    </div>
-    {{if .Match}}
-      {{template "admin/partials/board-card-progress" (dict "C" .Match "B" $B)}}
-    {{else if .IsUsed}}
-      <p class="text-[11px] italic text-gray-500">{{t $B.T "board.taken_elsewhere"}}</p>
-    {{else}}
-      {{template "admin/partials/board-seat" (dict "Number" .Number "B" $B)}}
-    {{end}}
-  </div>
-  {{else}}
-  <div class="text-[11px] italic text-gray-600">{{t .T "board.no_tables"}}</div>
-  {{end}}
-</div>
+{{/* Every dropdown below carries only its placeholder; admin.js fills it from these lists the first time it is used,
+     so they are written once per response instead of once per card. */}}
+<template id="board-table-options">{{range .Tables}}<option value="{{.Number}}"{{if .IsUsed}} disabled{{end}}>T{{.Number}} {{if .IsUsed}}{{t $B.T "board.used"}}{{else}}{{t $B.T "board.free"}}{{end}}</option>{{end}}</template>
+<template id="board-seat-options">{{range .ScheduledAll}}{{if not (or .P1InMatch .P2InMatch)}}{{template "admin/partials/board-seat-option" (dict "C" . "B" $B)}}{{end}}{{end}}</template>
+{{end}}
+
+{{/* Reveals the matches the board holds back: ticks "show all" in the filter form so it survives refreshes. */}}
+{{define "admin/partials/board-show-more"}}
+<button type="button" onclick="showAllBoard()" class="w-full py-2 rounded-xl border border-white/10 hover:border-white/30 bg-white/5 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white transition-all">+{{.N}} {{t .T "board.show_more"}}</button>
 {{end}}
 
 {{/* Small QR button of a table, for the chips and the tiles. */}}
@@ -96,16 +110,19 @@
   title="{{t .B.T "board.table"}} {{.Number}} - {{t .B.T "board.show_qr_code"}}">{{template "admin/partials/icon-qr" "w-3.5 h-3.5"}}</button>
 {{end}}
 
+{{/* One startable match as a dropdown option: its value is the URL that starts it. */}}
+{{define "admin/partials/board-seat-option"}}
+{{$eid := .B.EventID}}{{if .C.EventID}}{{$eid = .C.EventID}}{{end}}
+<option {{if .C.NextUp}}selected {{end}}value="{{if .C.MatchID}}/matches/{{.C.MatchID}}/start{{else}}/matches/nil/start?tournamentId={{$eid}}&p1Id={{.C.P1Id}}&p2Id={{.C.P2Id}}&stage={{.C.Stage}}{{end}}">{{.C.PlayerAName}} vs {{.C.PlayerBName}}</option>
+{{end}}
+
 {{/* A free table: pick a match that can start now and seat it here. */}}
 {{define "admin/partials/board-seat"}}
 {{$n := .Number}}{{$B := .B}}
 <div class="proj-hide flex gap-1.5 items-center">
-  <select class="seat-pick min-w-0 flex-1 text-[11px] font-bold bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-emerald-500/50">
+  <select data-fill="seat" class="seat-pick min-w-0 flex-1 text-[11px] font-bold bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-emerald-500/50">
     <option value="">{{t $B.T "board.seat_match"}}</option>
-    {{range $B.Scheduled}}{{if not (or .P1InMatch .P2InMatch)}}
-    {{$eid := $B.EventID}}{{if .EventID}}{{$eid = .EventID}}{{end}}
-    <option {{if .NextUp}}selected {{end}}value="{{if .MatchID}}/matches/{{.MatchID}}/start{{else}}/matches/nil/start?tournamentId={{$eid}}&p1Id={{.P1Id}}&p2Id={{.P2Id}}&stage={{.Stage}}{{end}}">{{.PlayerAName}} vs {{.PlayerBName}}</option>
-    {{end}}{{end}}
+    {{range $B.ScheduledAll}}{{if .NextUp}}{{template "admin/partials/board-seat-option" (dict "C" . "B" $B)}}{{end}}{{end}}
   </select>
   <button type="button" onclick="seatMatch(this, {{$n}})" class="shrink-0 text-[10px] font-bold uppercase tracking-widest text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg px-3 py-2 transition-all">{{t $B.T "board.start"}}</button>
 </div>

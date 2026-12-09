@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
@@ -33,19 +35,48 @@ func boardFilterData(f tournament.BoardFilter, divisions, categories, stages []s
 	}
 }
 
-func boardData(lang string, b tournament.Board) fiber.Map {
-	return merge(tMap(lang), fiber.Map{
+// boardView is the view the screen last chose, kept in a cookie so a reload
+// renders only that one: "columns" (the default) or "tables".
+func boardView(c *fiber.Ctx) string {
+	if c.Cookies("board-view") == "tables" {
+		return "tables"
+	}
+	return "columns"
+}
+
+// renderBoardColumns renders a board's columns with a version of what it shows.
+// A screen that sends the version it already has (query v) is answered 204, which
+// htmx does not swap, so an update that changed nothing visible costs it nothing.
+func renderBoardColumns(c *fiber.Ctx, data fiber.Map) error {
+	if err := c.Render("admin/partials/board-columns", data); err != nil {
+		return err
+	}
+	sum := sha1.Sum(c.Response().Body())
+	version := hex.EncodeToString(sum[:8])
+	c.Set("X-Board-Version", version)
+	if c.Query("v") == version {
+		c.Response().ResetBody()
+		c.Status(fiber.StatusNoContent)
+	}
+	return nil
+}
+
+func boardData(c *fiber.Ctx, b tournament.Board) fiber.Map {
+	return merge(tMap(getLang(c)), fiber.Map{
 		"Tournament": b.Tournament,
+		"View":       boardView(c),
 		// Columns of a tournament board span its events and show which one each belongs to.
-		"Multi":         true,
-		"ParentID":      b.Tournament.ID,
-		"EventID":       "",
-		"Scheduled":     b.Scheduled,
-		"InProgress":    b.InProgress,
-		"Finished":      b.Finished,
-		"FinishedTotal": b.FinishedTotal,
-		"Tables":        b.Tables,
-		"NextTable":     event.FirstFreeTable(b.Tables),
+		"Multi":          true,
+		"ParentID":       b.Tournament.ID,
+		"EventID":        "",
+		"Scheduled":      b.Scheduled,
+		"ScheduledAll":   b.ScheduledAll,
+		"ScheduledTotal": b.ScheduledTotal,
+		"InProgress":     b.InProgress,
+		"Finished":       b.Finished,
+		"FinishedTotal":  b.FinishedTotal,
+		"Tables":         b.Tables,
+		"NextTable":      event.FirstFreeTable(b.Tables),
 	})
 }
 
@@ -55,7 +86,7 @@ func (h *TournamentHandler) AdminBoard(c *fiber.Ctx) error {
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	return c.Render("admin/tournament-board", merge(boardData(getLang(c), b), boardFilterData(filter, b.Divisions, b.Categories, b.Stages)), "layouts/admin")
+	return c.Render("admin/tournament-board", merge(boardData(c, b), boardFilterData(filter, b.Divisions, b.Categories, b.Stages)), "layouts/admin")
 }
 
 func ptrOrEmpty(s *string) string {
@@ -70,7 +101,7 @@ func (h *TournamentHandler) PublicTVDashboard(c *fiber.Ctx) error {
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	return c.Render("public/tournament-board", boardData(getLang(c), b))
+	return c.Render("public/tournament-board", boardData(c, b))
 }
 
 func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
@@ -78,7 +109,7 @@ func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
 	if err != nil {
 		return c.SendString("<div class='text-red-400'>" + msg(c, "msg.board_error") + "</div>")
 	}
-	return c.Render("admin/partials/board-columns", boardData(getLang(c), b))
+	return renderBoardColumns(c, boardData(c, b))
 }
 
 func (h *TournamentHandler) TournamentHealth(c *fiber.Ctx) error {

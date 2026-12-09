@@ -18,6 +18,12 @@ const restBetweenMatches = 15 * time.Minute
 // single tournament event and its division definitions. The greedy rest-interleaving
 // scheduler ensures players have adequate rest between matches.
 func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division) (scheduled, inProgress, finished []BoardCard) {
+	return BuildBoardCardsWith(t, divs, nil)
+}
+
+// BuildBoardCardsWith is BuildBoardCards for a caller that already built the
+// event's bracket; nil builds it when it is needed.
+func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Division, vm *bracket.Bracket) (scheduled, inProgress, finished []BoardCard) {
 	nameOf := teamLabel
 	idOf := func(players []*playerDomain.Player) string {
 		if len(players) == 0 {
@@ -149,7 +155,9 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 	// matchExists() then can't find them and they'd show up as phantom "scheduled"
 	// matches even though the division already has a champion.
 	if t.Status != tournamentDomain.StatusFinished {
-		vm := bracket.BuildBracket(t, divs, nil)
+		if vm == nil {
+			vm = bracket.BuildBracket(t, divs, nil)
+		}
 		for _, dv := range vm.Divisions {
 			if vm.Format == "round_robin" {
 				for _, mv := range dv.RoundRobinMatches {
