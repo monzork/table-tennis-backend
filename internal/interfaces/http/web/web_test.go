@@ -959,3 +959,46 @@ func TestBodyLimit(t *testing.T) {
 type errReader struct{}
 
 func (errReader) Read([]byte) (int, error) { return 0, errors.New("connection reset") }
+
+func TestStaticCache(t *testing.T) {
+	dir := t.TempDir()
+	small := filepath.Join(dir, "small.txt")
+	big := filepath.Join(dir, "big.bin")
+	_ = os.WriteFile(small, []byte("v1"), 0o644)
+	_ = os.WriteFile(big, bytes.Repeat([]byte("a"), 1<<20+1), 0o644)
+
+	app := web.New()
+	app.Static("/s", dir, web.Static{CacheDuration: 80 * time.Millisecond})
+	_, body := get(t, app, "/s/small.txt")
+	if body != "v1" {
+		t.Fatalf("first read: %q", body)
+	}
+	_ = os.WriteFile(small, []byte("v2"), 0o644)
+	_ = os.Chtimes(small, time.Now(), time.Now().Add(time.Minute))
+	if _, body = get(t, app, "/s/small.txt"); body != "v1" {
+		t.Errorf("within the cache window the file must come from memory: %q", body)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if _, body = get(t, app, "/s/small.txt"); body != "v2" {
+		t.Errorf("after the window a changed file is read again: %q", body)
+	}
+	// An unchanged file is revalidated without re-reading, and still served.
+	time.Sleep(100 * time.Millisecond)
+	if _, body = get(t, app, "/s/small.txt"); body != "v2" {
+		t.Errorf("revalidated: %q", body)
+	}
+	// Files over the cap are streamed, so a change shows at once.
+	if resp, b := get(t, app, "/s/big.bin"); resp.StatusCode != 200 || len(b) != 1<<20+1 {
+		t.Errorf("big file: %d, %d bytes", resp.StatusCode, len(b))
+	}
+	_ = os.WriteFile(big, []byte("tiny now"), 0o644)
+	if _, b := get(t, app, "/s/big.bin"); b != "tiny now" {
+		t.Errorf("a file over the cap is not cached: %q", b)
+	}
+	// A cached file that is deleted stops being served once rechecked.
+	_ = os.Remove(small)
+	time.Sleep(100 * time.Millisecond)
+	if resp, _ := get(t, app, "/s/small.txt"); resp.StatusCode != 404 {
+		t.Errorf("deleted file: %d", resp.StatusCode)
+	}
+}

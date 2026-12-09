@@ -1,6 +1,9 @@
 package web
 
 import (
+	"bytes"
+	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -8,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -153,21 +157,73 @@ func joinPath(prefix, p string) string { return path.Join("/", prefix, p) }
 type Static struct {
 	// MaxAge is the Cache-Control max-age in seconds; 0 sends none.
 	MaxAge int
-	// CacheDuration is accepted for compatibility; files are read per request.
+	// CacheDuration is how long a file is served from memory before the disk is
+	// looked at again to see whether it changed. Default 10 minutes.
 	CacheDuration time.Duration
+}
+
+// maxCachedFile is the largest file kept in memory; bigger ones stream from disk.
+const maxCachedFile = 1 << 20
+
+type cachedFile struct {
+	name    string
+	data    []byte
+	mod     time.Time
+	ctype   string
+	lastMod string
+	checked time.Time
+}
+
+func newCachedFile(name string, data []byte, mod time.Time) *cachedFile {
+	ctype := mime.TypeByExtension(filepath.Ext(name))
+	if ctype == "" {
+		ctype = http.DetectContentType(data)
+	}
+	return &cachedFile{name: name, data: data, mod: mod, ctype: ctype, lastMod: mod.UTC().Format(http.TimeFormat)}
+}
+
+// serve answers from memory. A plain GET is written straight from the cached
+// bytes; ranges and conditional requests go through http.ServeContent.
+func (f *cachedFile) serve(c *Ctx) {
+	h := c.r.Header
+	if h.Get("Range") != "" || h.Get("If-Range") != "" || h.Get("If-Modified-Since") != "" || h.Get("If-None-Match") != "" {
+		http.ServeContent(c, c.r, f.name, f.mod, bytes.NewReader(f.data))
+		return
+	}
+	c.Set("Content-Type", f.ctype)
+	c.Set("Last-Modified", f.lastMod)
+	c.body.Grow(len(f.data))
+	c.body.Write(f.data)
 }
 
 // Static serves the directory (or single file) root under prefix. A path with
 // no such file carries on to the next route; directories are never listed.
+// Files up to 1 MiB are kept in memory, so a request costs no disk access.
 func (a *App) Static(prefix, root string, opts ...Static) {
 	var opt Static
 	if len(opts) > 0 {
 		opt = opts[0]
 	}
+	if opt.CacheDuration <= 0 {
+		opt.CacheDuration = 10 * time.Minute
+	}
 	segs := splitPath(prefix)
+	var mu sync.RWMutex
+	cache := map[string]*cachedFile{} // bounded by the files under root
 	a.add("", prefix, true, []Handler{func(c *Ctx) error {
 		if c.r.Method != http.MethodGet && c.r.Method != http.MethodHead {
 			return c.Next()
+		}
+		if opt.MaxAge > 0 {
+			c.Set("Cache-Control", "public, max-age="+strconv.Itoa(opt.MaxAge))
+		}
+		key, now := c.r.URL.Path, time.Now()
+		mu.RLock()
+		hit := cache[key]
+		mu.RUnlock()
+		if hit != nil && now.Sub(hit.checked) < opt.CacheDuration {
+			hit.serve(c)
+			return nil
 		}
 		file := root
 		if info, err := os.Stat(root); err == nil && info.IsDir() {
@@ -188,10 +244,23 @@ func (a *App) Static(prefix, root string, opts ...Static) {
 		if err != nil || info.IsDir() {
 			return c.Next()
 		}
-		if opt.MaxAge > 0 {
-			c.Set("Cache-Control", "public, max-age="+strconv.Itoa(opt.MaxAge))
+		if info.Size() > maxCachedFile {
+			http.ServeContent(c, c.r, info.Name(), info.ModTime(), f)
+			return nil
 		}
-		http.ServeContent(c, c.r, info.Name(), info.ModTime(), f)
+		if hit == nil || !hit.mod.Equal(info.ModTime()) {
+			data, err := io.ReadAll(f)
+			if err != nil {
+				return c.Next()
+			}
+			hit = newCachedFile(file, data, info.ModTime())
+		}
+		fresh := *hit
+		fresh.checked = now
+		mu.Lock()
+		cache[key] = &fresh
+		mu.Unlock()
+		fresh.serve(c)
 		return nil
 	}})
 }
