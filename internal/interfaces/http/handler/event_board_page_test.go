@@ -120,7 +120,7 @@ func TestEventBoardTablesViewAndMenus(t *testing.T) {
 		`data-fill="tables"`, `id="board-table-options"`, `id="board-seat-options"`, // dropdowns filled from shared lists
 		`class="board-menu`, `"walkover": "A"`, // walkovers sit in the menu
 		`id="board-offline"`, `id="board-skeleton"`, // the connection banner, the view-switch skeleton
-		`name="v"`, `board-refresh from:body`, `hx-sync="this:replace"`, // version token, coalesced reloads
+		`name="v"`, `board-refresh from:body`, `hx-sync="this:queue last"`, // version token; a reload in flight finishes, then one more runs
 	}, []string{`class="seat-pick`, `class="proj-tile`, `score_updated from:body`})
 
 	// Tables view, chosen by the board-view cookie: tiles only, no columns.

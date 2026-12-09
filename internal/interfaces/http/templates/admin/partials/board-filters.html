@@ -16,7 +16,7 @@
 {{define "admin/partials/board-filters"}}
 {{$P := .P}}
 <div id="board-offline" hidden role="alert" class="mt-4 px-4 py-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold uppercase tracking-widest">{{t $P.T "board.offline_banner"}}</div>
-<form id="board-filters" hx-get="{{.URL}}" hx-target="#board-columns" hx-trigger="input from:#board-search delay:300ms, change from:input[type='checkbox'], change from:#board-table, board-refresh from:body, board-view-changed from:body" hx-sync="this:replace" hx-swap="innerHTML focus-scroll:false scroll:none">
+<form id="board-filters" hx-get="{{.URL}}" hx-target="#board-columns" hx-trigger="input from:#board-search delay:300ms, change from:input[type='checkbox'], change from:#board-table, board-refresh from:body, board-view-changed from:body" hx-sync="this:queue last" hx-swap="innerHTML focus-scroll:false scroll:none">
   {{/* The version of the board on screen; the server answers 204 when nothing it would show has changed. */}}
   <input type="hidden" name="v" value="">
   <div class="proj-hide flex flex-col gap-4 my-4 bg-white/5 border border-white/10 p-4 rounded-3xl">
