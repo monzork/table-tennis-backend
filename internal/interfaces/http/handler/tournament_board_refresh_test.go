@@ -32,7 +32,7 @@ func TestTournamentBoardRefreshKeepsTableQRs(t *testing.T) {
 	if resp.StatusCode != 200 {
 		t.Fatalf("expected 200, got %d %s", resp.StatusCode, body)
 	}
-	if want := `data-tournament-id="` + id.String() + `"`; !strings.Contains(string(body), want) {
+	if want := `/admin/qr?table=1&eventId=&tournamentId=` + id.String(); !strings.Contains(string(body), want) {
 		t.Errorf("refreshed board lost the tournament on its QR buttons, want %s", want)
 	}
 }

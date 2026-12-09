@@ -611,4 +611,51 @@ func TestMatchHandler(t *testing.T) {
 		// UpdateScore on the fly doubles
 		doReq("PUT", "/matches//score", "p1Id="+p1.ID+"&p2Id="+p2.ID+"&tournamentId="+doublesTourney.ID+"&stage=group&scores[]=11-1", "application/x-www-form-urlencoded")
 	})
+
+	// The forfeit buttons carry the side that defaulted and the server applies
+	// the rule (see UpdateMatchScoreUseCase.ExecuteWalkover); no script fills in scores.
+	t.Run("Forfeit buttons post the walkover", func(t *testing.T) {
+		w1, _ := playerDomain.NewPlayer(uuid.New().String(), "Cleo", "Perez", time.Now(), "F", "", "", "")
+		w2, _ := playerDomain.NewPlayer(uuid.New().String(), "Dan", "Lopez", time.Now(), "M", "", "", "")
+		playerRepo.Save(ctx, w1)
+		playerRepo.Save(ctx, w2)
+		w := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{w1}, TeamB: []*playerDomain.Player{w2}, Status: "in_progress", Stage: "group"}
+		matchRepo.Save(ctx, w)
+
+		do := func(method, path string, body url.Values) (int, string) {
+			req := httptest.NewRequest(method, path, strings.NewReader(body.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.Header.Set("Cookie", sessionCookie)
+			resp, err := app.Test(req)
+			if err != nil {
+				t.Fatalf("%s %s: %v", method, path, err)
+			}
+			raw := new(bytes.Buffer)
+			_, _ = raw.ReadFrom(resp.Body)
+			return resp.StatusCode, raw.String()
+		}
+
+		q := url.Values{"tournamentId": {tourney.ID}, "matchId": {w.ID}, "stage": {"group"}, "bestOf": {"5"}, "p1Id": {w1.ID}, "p2Id": {w2.ID}}
+		code, page := do("GET", "/matches/"+w.ID+"/score?"+q.Encode(), nil)
+		if code != 200 {
+			t.Fatalf("score form: %d", code)
+		}
+		for _, want := range []string{`name="walkover" value="A"`, `name="walkover" value="B"`, `name="doubleForfeit" value="true"`} {
+			if !strings.Contains(page, want) {
+				t.Errorf("form lacks %s", want)
+			}
+		}
+		if strings.Contains(page, "applyForfeit") || strings.Contains(page, "applyDoubleForfeit") {
+			t.Error("the forfeit rule is in the browser again")
+		}
+
+		q.Set("walkover", "A")
+		if code, body := do("PUT", "/matches/"+w.ID+"/score", q); code != 200 {
+			t.Fatalf("walkover: %d %s", code, body)
+		}
+		got, err := matchRepo.GetByID(ctx, w.ID)
+		if err != nil || got.Status != tournamentDomain.StatusFinished || got.WinnerTeam != "B" {
+			t.Errorf("A forfeited, so B should win: %+v %v", got, err)
+		}
+	})
 }

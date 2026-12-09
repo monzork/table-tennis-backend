@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
 	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
@@ -207,4 +208,28 @@ func TestNotificationHandler_Broadcast(t *testing.T) {
 			t.Errorf("expected status 500, got %d", resp.StatusCode)
 		}
 	})
+}
+
+// The dashboard's test button posts nothing and reads a toast out of HX-Trigger.
+func TestNotificationHandler_TestBroadcast(t *testing.T) {
+	try := func(repo *mockPushRepo) *http.Response {
+		t.Helper()
+		uc := appNotification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
+		app := web.New()
+		app.Post("/admin/notifications/test", handler.NewNotificationHandler(repo, "pubkey", uc).TestBroadcast)
+		resp, err := app.Test(httptest.NewRequest(http.MethodPost, "/admin/notifications/test", nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+
+	ok := try(&mockPushRepo{})
+	if ok.StatusCode != http.StatusOK || !strings.Contains(ok.Header.Get("HX-Trigger"), `"type": "success"`) {
+		t.Errorf("sent: %d %q", ok.StatusCode, ok.Header.Get("HX-Trigger"))
+	}
+	bad := try(&mockPushRepo{getAllErr: errors.New("db read error")})
+	if bad.StatusCode != http.StatusInternalServerError || !strings.Contains(bad.Header.Get("HX-Trigger"), "db read error") {
+		t.Errorf("failed: %d %q", bad.StatusCode, bad.Header.Get("HX-Trigger"))
+	}
 }

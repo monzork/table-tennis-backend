@@ -35,7 +35,7 @@
       <h3 class="text-xs font-black uppercase tracking-widest text-gray-400">{{t .T "board.table_status"}}</h3>
       <p class="text-[11px] text-gray-500 mt-1">{{t .T "board.table_desc"}}</p>
     </div>
-    <button onclick="printAllTableQRs()" class="ml-4 px-4 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/30 hover:bg-blue-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">{{t .T "board.print_qr_table"}}</button>
+    <a href="/admin/qr/print?eventId={{$B.EventID}}&tournamentId={{$B.ParentID}}&tables={{range $i, $t := .Tables}}{{if $i}},{{end}}{{$t.Number}}{{end}}" target="_blank" class="ml-4 px-4 py-2 bg-blue-500/10 text-blue-400 border border-blue-500/30 hover:bg-blue-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">{{t .T "board.print_qr_table"}}</a>
   </div>
   <div class="flex flex-wrap gap-2.5">
     {{range .Tables}}
@@ -104,9 +104,8 @@
 
 {{/* Small QR button of a table, for the chips and the tiles. */}}
 {{define "admin/partials/board-table-qr"}}
-<button type="button" onclick="showQRCodeModal('', 'Table {{.Number}}', '{{.Number}}', '{{.B.ParentID}}', '{{.B.EventID}}')"
-  class="qr-table-btn text-gray-400 hover:text-white transition-colors flex items-center justify-center"
-  data-table="{{.Number}}" data-event-id="{{.B.EventID}}" data-tournament-id="{{.B.ParentID}}"
+<button type="button" hx-get="/admin/qr?table={{.Number}}&eventId={{.B.EventID}}&tournamentId={{.B.ParentID}}" hx-target="#qr-modal-body" hx-swap="innerHTML" data-modal="qr-modal"
+  class="text-gray-400 hover:text-white transition-colors flex items-center justify-center"
   title="{{t .B.T "board.table"}} {{.Number}} - {{t .B.T "board.show_qr_code"}}">{{template "admin/partials/icon-qr" "w-3.5 h-3.5"}}</button>
 {{end}}
 

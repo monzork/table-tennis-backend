@@ -215,7 +215,7 @@ func TestBoardMoveTableAndNextUp(t *testing.T) {
 		t.Fatal("none of the offered tables was accepted")
 	}
 	_, board = do("GET", "/events/"+e.ID+"/board", nil)
-	if !strings.Contains(board, `data-table-number="`+moved+`"`) {
+	if !strings.Contains(board, `&table=`+moved) { // the card's QR button asks for that table's code
 		t.Errorf("the match is now on table %s", moved)
 	}
 	if code, _ := do("POST", "/matches/"+id[1]+"/table", url.Values{"tableNumber": {"x"}}); code != 400 {

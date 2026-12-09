@@ -1,0 +1,37 @@
+{{/* What the QR dialog shows for one match or table; see MatchHandler.QRModal. */}}
+<h3 class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-2">{{t .T "board.scan_score"}}</h3>
+<p class="text-sm font-semibold text-white/90 mb-6 truncate">{{.Label}}</p>
+
+<div class="flex gap-2 mb-4">
+  {{template "admin/partials/qr-mode" (dict "Href" .LiveHref "On" (eq .Mode "live") "Text" (t .T "live.open"))}}
+  {{template "admin/partials/qr-mode" (dict "Href" .TextHref "On" (eq .Mode "manual") "Text" (t .T "live.manual"))}}
+</div>
+
+<div class="bg-white p-4 rounded-2xl inline-block mb-6 shadow-xl">
+  <img src="{{.Image}}" alt="{{t .T "board.qr_alt"}}" class="w-48 h-48 mx-auto">
+</div>
+
+<div class="bg-white/5 border border-white/10 rounded-2xl p-4 mb-6">
+  <span class="text-[10px] font-bold uppercase text-gray-500 tracking-wider block mb-1">{{t .T "board.verification"}}</span>
+  <span class="text-xs font-semibold text-gray-400">{{t .T "board.personal_pin"}}</span>
+</div>
+
+<div class="flex flex-col sm:flex-row gap-2">
+  <a href="{{.Print}}" target="_blank"
+    class="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-extrabold py-3 rounded-xl transition-all uppercase tracking-widest text-[10px] flex items-center justify-center">
+    {{t .T "board.print_qr_table"}}
+  </a>
+  <button type="button" data-copy="{{.Link}}" data-copied="{{t .T "board.link_copied"}}"
+    class="flex-1 bg-white hover:bg-gray-200 text-black font-extrabold py-3 rounded-xl transition-all uppercase tracking-widest text-[10px]">
+    {{t .T "board.copy_link"}}
+  </button>
+  <a href="{{.Link}}" target="_blank"
+    class="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-extrabold py-3 rounded-xl transition-all uppercase tracking-widest text-[10px] flex items-center justify-center">
+    {{t .T "board.open_link"}}
+  </a>
+</div>
+
+{{define "admin/partials/qr-mode"}}
+<button type="button" hx-get="{{.Href}}" hx-target="#qr-modal-body" hx-swap="innerHTML" aria-pressed="{{.On}}"
+  class="flex-1 border border-white/10 font-extrabold py-3 rounded-xl transition-all uppercase tracking-widest text-[10px] bg-white/5 text-white aria-pressed:bg-white aria-pressed:text-black">{{.Text}}</button>
+{{end}}

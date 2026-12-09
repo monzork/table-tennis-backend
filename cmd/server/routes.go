@@ -269,4 +269,7 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 	// Reports API
 	admin.Get("/tournaments/:id/export/pdf", c.TournamentHandler.ExportEventPDF)
 	admin.Post("/notifications/broadcast", c.NotificationHandler.Broadcast)
+	admin.Post("/notifications/test", c.NotificationHandler.TestBroadcast)
+	admin.Get("/qr", c.MatchHandler.QRModal)
+	admin.Get("/qr/print", c.MatchHandler.QRPrint)
 }

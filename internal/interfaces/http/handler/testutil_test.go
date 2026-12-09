@@ -403,6 +403,8 @@ func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 	app.Post("/score/:matchId/live", matchHandler.UpdateLiveScore)
 	app.Post("/score/t/:tournamentId/table/:tableNumber/live", matchHandler.UpdateTableLiveScore)
 	app.Post("/score/e/:eventId/table/:tableNumber/live", matchHandler.UpdateTableLiveScore)
+	app.Get("/admin/qr", matchHandler.QRModal)
+	app.Get("/admin/qr/print", matchHandler.QRPrint)
 	app.Post("/public/matches/start", matchHandler.Start)
 	app.Post("/public/matches/:id/start", matchHandler.Start)
 	app.Get("/public/score/:matchId", matchHandler.ShowMatchScorePage)

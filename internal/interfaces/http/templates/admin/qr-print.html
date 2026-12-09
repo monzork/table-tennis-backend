@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR</title>
+  {{if .Choose}}
+  <style>
+    body { font-family: sans-serif; background: #111; color: #fff; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; }
+    main { width: 100%; max-width: 340px; padding: 1.5rem; display: flex; flex-direction: column; gap: .75rem; text-align: center; }
+    a { padding: .85rem; border-radius: 14px; border: 1px solid rgba(255,255,255,.15); font-weight: 800; background: #fff; color: #000; text-decoration: none; }
+  </style>
+  {{else}}
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 0; text-align: center; }
+    .page { page-break-after: always; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+    .page:last-child { page-break-after: auto; }
+    .qr-img { width: 36vh; height: 36vh; max-width: 80vw; max-height: 80vw; }
+    .qr-single { width: 80vmin; height: 80vmin; max-width: 800px; max-height: 800px; }
+    .table-text { font-size: 40vmin; font-weight: bold; margin: 0; line-height: 1; }
+    .label { font-size: 6vmin; margin-bottom: 20px; color: #555; text-transform: uppercase; letter-spacing: 2px; }
+    .qr-label { font-size: 4vmin; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+    .qr-gap { height: 7vh; }
+    @media print { @page { margin: 0; } body { -webkit-print-color-adjust: exact; } }
+  </style>
+  {{end}}
+</head>
+{{if .Choose}}
+<body>
+  <main>
+    <h1 style="font-size:1.1rem">{{t .T "qr.choose"}}</h1>
+    <a href="{{.Live}}">{{t .T "live.open"}}</a>
+    <a href="{{.Manual}}">{{t .T "live.manual"}}</a>
+    <a href="{{.Both}}">{{t .T "qr.both"}}</a>
+  </main>
+</body>
+{{else}}
+{{/* The images are in the page, so onload means they are all ready to print. */}}
+<body onload="window.print()" onafterprint="window.close()">
+  {{range .Sheets}}
+  <div class="page">
+    {{range $i, $c := .Codes}}{{if $i}}<div class="qr-gap"></div>{{end}}
+    <div class="qr-label">{{$c.Label}}</div>
+    <img class="qr-img{{if $.Single}} qr-single{{end}}" src="{{$c.Image}}" alt="">
+    {{end}}
+  </div>
+  {{if .Table}}
+  <div class="page">
+    <div class="label">{{t $.T "board.table"}}</div>
+    <div class="table-text">{{.Table}}</div>
+  </div>
+  {{end}}
+  {{end}}
+</body>
+{{end}}
+</html>

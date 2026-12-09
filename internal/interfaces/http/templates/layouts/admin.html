@@ -8,7 +8,7 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     {{template "layouts/htmx-head"}}
     <script src="/static/js/live.js?v=5"></script>
-    <link href="/static/dist/tailwind.css?v=11" rel="stylesheet">
+    <link href="/static/dist/tailwind.css?v=12" rel="stylesheet">
     <link href="/static/dist/light-theme.css?v=2" rel="stylesheet">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
     <script>
@@ -301,8 +301,18 @@
         </div>
     </dialog>
 
+    <!-- QR code dialog: filled by GET /admin/qr -->
+    <dialog id="qr-modal" class="modal bg-black/80 backdrop-blur-md">
+        <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-sm w-full relative shadow-2xl text-center">
+            <button type="button" onclick="this.closest('dialog').close()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            <div id="qr-modal-body"></div>
+        </div>
+    </dialog>
+
     <!-- External admin JS (cacheable) -->
-    <script src="/static/js/admin.js?v=25"></script>
+    <script src="/static/js/admin.js?v=26"></script>
     <script src="/static/js/bracket-fit.js?v=2"></script>
 </body>
 </html>

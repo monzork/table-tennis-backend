@@ -70,3 +70,20 @@ func (h *NotificationHandler) Broadcast(c *web.Ctx) error {
 
 	return c.SendStatus(web.StatusOK)
 }
+
+// TestBroadcast sends the dashboard's fixed test notification and answers with a
+// toast, so the button needs no script. POST /admin/notifications/test
+func (h *NotificationHandler) TestBroadcast(c *web.Ctx) error {
+	err := h.broadcastUC.Execute(appNotification.PushMessage{
+		Title: "Test Alert",
+		Body:  "Push notifications are working perfectly!",
+		URL:   "/events",
+	})
+	if err != nil {
+		slog.Error("Failed to send test push notification", "err", err)
+		c.Set("HX-Trigger", toastTrigger(msg(c, "admin.dashboard.push_error_prefix")+err.Error(), "error"))
+		return c.SendStatus(web.StatusInternalServerError)
+	}
+	c.Set("HX-Trigger", toastTrigger(msg(c, "admin.dashboard.push_success"), "success"))
+	return c.SendStatus(web.StatusOK)
+}
