@@ -85,7 +85,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if rec := recover(); rec != nil {
 			slog.Error("panic serving request", "path", r.URL.Path, "panic", rec, "stack", string(debug.Stack()))
 			c.reset()
-			c.Status(http.StatusInternalServerError).SendString(http.StatusText(http.StatusInternalServerError))
+			_ = c.Status(http.StatusInternalServerError).SendString(http.StatusText(http.StatusInternalServerError))
 		}
 		c.flush()
 	}()
@@ -99,7 +99,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if herr := a.cfg.ErrorHandler(c, err); herr != nil {
 			c.reset()
-			c.Status(http.StatusInternalServerError).SendString(http.StatusText(http.StatusInternalServerError))
+			_ = c.Status(http.StatusInternalServerError).SendString(http.StatusText(http.StatusInternalServerError))
 		}
 	}
 }
