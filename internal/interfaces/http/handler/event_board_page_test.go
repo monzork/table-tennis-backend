@@ -62,3 +62,45 @@ func TestEventBoardRendersDivisionChips(t *testing.T) {
 		}
 	}
 }
+
+// The board offers a tables view next to the columns, seats waiting matches on
+// free tables, keeps walkovers in a menu and lists full names.
+func TestEventBoardTablesViewAndMenus(t *testing.T) {
+	app, db, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	ctx := context.Background()
+	var players []*playerDomain.Player
+	for _, name := range []string{"Ana", "Eva"} {
+		p, _ := playerDomain.NewPlayer(uuid.New().String(), name, "Tiles", time.Now(), "F", "", "", "")
+		if err := bunRepo.NewPlayerRepository(db).Save(ctx, p); err != nil {
+			t.Fatalf("player: %v", err)
+		}
+		players = append(players, p)
+	}
+	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "Tiles", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	e.NumTables = 2
+	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
+		t.Fatalf("event: %v", err)
+	}
+
+	req := httptest.NewRequest("GET", "/events/"+e.ID+"/board", nil)
+	req.Header.Set("Cookie", getSessionCookie(app))
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	body := string(b)
+	for _, want := range []string{
+		`data-board-view-btn="tables"`, `data-view="columns"`, // the view switch
+		`class="seat-pick`, `Ana Tiles vs Eva Tiles`, // a free table offers the waiting match, named in full
+		`class="board-menu`, `"walkover": "A"`, // walkovers sit in the menu
+		`id="board-offline"`, // the connection banner
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page is missing %s", want)
+		}
+	}
+}

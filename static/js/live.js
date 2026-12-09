@@ -64,71 +64,114 @@
         '3rd_place': 'Tercer lugar',
     };
 
-    function playDing() {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
-        oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
-        gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-        oscillator.start(audioCtx.currentTime);
-        oscillator.stop(audioCtx.currentTime + 0.5);
+    // The announcements are Spanish; only the button's label follows the page language.
+    const synth = window.speechSynthesis;
+    const VOICE_KEY = 'voice-enabled';
+    let voiceOn = true;
+    try { voiceOn = localStorage.getItem(VOICE_KEY) !== '0'; } catch (e) {}
+
+    // Voices arrive after the page loads, so pick again whenever the list changes,
+    // preferring the neural/online ones, which sound far less robotic.
+    let voice = null;
+    function pickVoice() {
+        const score = v =>
+            (/natural|neural|online/i.test(v.name) ? 8 : 0) +
+            (/google|premium|enhanced|siri/i.test(v.name) ? 4 : 0) +
+            (/-(mx|419|us|la)$/i.test(v.lang) ? 2 : 0) +
+            (v.localService ? 1 : 0);
+        voice = synth.getVoices()
+            .filter(v => v.lang.toLowerCase().startsWith('es'))
+            .sort((a, b) => score(b) - score(a))[0] || null;
+    }
+    if (synth) {
+        pickVoice();
+        synth.onvoiceschanged = pickVoice;
     }
 
+    // One audio context for every chime; a new one per announcement runs into the browser's limit.
+    let audioCtx;
+    function chime() {
+        try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            audioCtx.resume();
+            [[784, 0], [988, 0.22]].forEach(([freq, at]) => {
+                const t = audioCtx.currentTime + at;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+                osc.connect(gain).connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.5);
+            });
+        } catch (e) {}
+    }
+
+    // Chime, then the text `times` times with a pause between. A newer
+    // announcement replaces an older one, including its pending repeats.
+    let announcement = 0;
+    function speak(text, times) {
+        if (!synth || !voiceOn) return;
+        const id = ++announcement;
+        synth.cancel();
+        chime();
+        const say = i => {
+            if (id !== announcement || i >= times) return;
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = voice ? voice.lang : 'es-MX';
+            if (voice) u.voice = voice;
+            u.rate = 0.92;
+            u.onend = () => setTimeout(() => say(i + 1), 900);
+            synth.speak(u);
+        };
+        setTimeout(() => say(0), 700);
+    }
+
+    // Table first, so players know where to go; commas give the voice its pauses.
     function announceMatch(playerA, playerB, table, stage, division) {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-
-        playDing();
-
-        let text = `Partido de ${playerA} contra ${playerB}.`;
-        const stageLabel = STAGE_LABELS_ES[stage];
-        if (stageLabel) {
-            text += ` ${stageLabel}.`;
-        }
-        if (division && division.trim() !== '') {
-            text += ` ${division}.`;
-        }
-        if (table && table.trim() !== '') {
-            text += ` Mesa ${table}.`;
-        }
-
-        // Repeat 2 times
-        for (let i = 0; i < 2; i++) {
-            const msg = new SpeechSynthesisUtterance(text);
-            msg.lang = 'es-LA'; // Spanish Latin America
-            msg.rate = 0.9;
-
-            const voices = window.speechSynthesis.getVoices();
-            const voice = voices.find(v => v.lang.startsWith('es-') && (v.lang.includes('LA') || v.lang.includes('MX') || v.lang.includes('US')))
-                || voices.find(v => v.lang.startsWith('es'));
-            if (voice) msg.voice = voice;
-
-            window.speechSynthesis.speak(msg);
-        }
+        const parts = [];
+        if (table && table.trim() !== '') parts.push(`Mesa ${table}.`);
+        if (STAGE_LABELS_ES[stage]) parts.push(`${STAGE_LABELS_ES[stage]}.`);
+        if (division && division.trim() !== '') parts.push(`${division}.`);
+        parts.push(`${playerA}, contra ${playerB}.`);
+        speak(parts.join(' '), 2);
     }
 
     function announceGroupFinished() {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-
-        playDing();
-
-        for (let i = 0; i < 3; i++) {
-            const msg = new SpeechSynthesisUtterance("Atención, la fase de grupos ha finalizado. Por favor, prepárense para la fase eliminatoria.");
-            msg.lang = 'es-LA';
-            msg.rate = 0.9;
-            window.speechSynthesis.speak(msg);
-        }
+        speak('Atención. La fase de grupos ha finalizado. Por favor, prepárense para la fase eliminatoria.', 3);
     }
 
-    if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) {
-        speechSynthesis.onvoiceschanged = () => {};
+    // A button on every page that loads this script: turns the spoken
+    // announcements on or off, and its click is the interaction browsers
+    // require before they allow any sound.
+    function mountVoiceToggle() {
+        if (!synth || document.getElementById('voice-toggle')) return;
+        const es = document.documentElement.lang === 'es';
+        const btn = document.createElement('button');
+        btn.id = 'voice-toggle';
+        btn.type = 'button';
+        btn.style.cssText = 'position:fixed;bottom:1rem;left:1rem;z-index:60;padding:.5rem .9rem;border-radius:9999px;' +
+            'border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.65);color:#fff;font:700 11px sans-serif;' +
+            'letter-spacing:.1em;text-transform:uppercase;cursor:pointer;opacity:.85';
+        const render = () => {
+            btn.textContent = (voiceOn ? '🔊 ' : '🔇 ') + (es ? 'Voz' : 'Voice');
+            btn.setAttribute('aria-pressed', voiceOn);
+            btn.title = es ? (voiceOn ? 'Desactivar anuncios por voz' : 'Activar anuncios por voz')
+                           : (voiceOn ? 'Turn spoken announcements off' : 'Turn spoken announcements on');
+        };
+        btn.addEventListener('click', () => {
+            voiceOn = !voiceOn;
+            try { localStorage.setItem(VOICE_KEY, voiceOn ? '1' : '0'); } catch (e) {}
+            render();
+            if (voiceOn) speak('Voz activada.', 1); else synth.cancel();
+        });
+        render();
+        document.body.appendChild(btn);
     }
+    if (document.body) mountVoiceToggle(); else document.addEventListener('DOMContentLoaded', mountVoiceToggle);
 
     // Sent by the server as HX-Trigger events.
     document.addEventListener('match-started', e => {

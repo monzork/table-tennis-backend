@@ -3,17 +3,13 @@ package tournament
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"table-tennis-backend/internal/application/event"
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
 )
 
 // BoardFilter narrows the cards on a board. The zero value shows them all.
-type BoardFilter struct {
-	Query                 string
-	Divisions, Categories []string
-}
+type BoardFilter = event.BoardFilter
 
 // Board is the tournament board ready to show.
 type Board struct {
@@ -21,7 +17,10 @@ type Board struct {
 	Scheduled, InProgress, Finished []event.BoardCard
 	Tables                          []event.TableVM
 	// Divisions and Categories are those present before filtering.
-	Divisions, Categories []string
+	Divisions, Categories, Stages []string
+	// FinishedTotal counts every finished match that passes the filter, of
+	// which Finished lists the latest.
+	FinishedTotal int
 }
 
 // View builds the filtered board of a tournament.
@@ -37,10 +36,9 @@ func (uc *GetBoardDataUseCase) View(ctx context.Context, id string, filter Board
 	b.Divisions = event.DistinctNames(cards, func(c event.BoardCard) string { return c.DivisionName })
 	b.Categories = event.DistinctNames(cards, func(c event.BoardCard) string { return c.Category })
 
-	q := strings.ToLower(filter.Query)
-	show := func(cards []event.BoardCard) []event.BoardCard {
-		return event.FilterEventBoardCards(cards, q, filter.Divisions, filter.Categories)
-	}
-	b.Scheduled, b.InProgress, b.Finished = show(scheduled), show(inProgress), show(finished)
+	b.Stages = event.DistinctNames(cards, func(c event.BoardCard) string { return c.Stage })
+	finishedHits := filter.Filter(finished)
+	b.Scheduled, b.InProgress = filter.Filter(scheduled), filter.Filter(inProgress)
+	b.Finished, b.FinishedTotal = filter.Recent(finishedHits), len(finishedHits)
 	return b, nil
 }

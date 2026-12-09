@@ -1,0 +1,145 @@
+{{/* Shared pieces of the admin boards. Every card takes dict "C" <BoardCard> "B" <the board page's data>. */}}
+
+{{define "admin/partials/icon-qr"}}<svg class="{{.}}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>{{end}}
+
+{{/* Stage, event, division, category and group labels of a card. */}}
+{{define "admin/partials/board-chips"}}
+{{$C := .C}}{{$T := .B.T}}
+<div class="flex items-center gap-1.5 flex-wrap">
+  {{if and .B.Multi $C.TournamentName}}<span class="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-sm font-mono">{{tn $T $C.TournamentName}}</span>{{end}}
+  <span class="text-[9px] font-black uppercase tracking-widest text-gray-500 bg-white/5 px-2 py-0.5 rounded-sm font-mono">{{if $C.Stage}}{{tn $T $C.Stage}}{{else}}{{t $T "board.custom_stage"}}{{end}}</span>
+  {{if $C.DivisionName}}<span class="text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-sm font-mono">{{tn $T $C.DivisionName}}</span>{{end}}
+  {{if .B.Multi}}
+    {{if eq $C.Category "men"}}<span class="text-[9px] font-black uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $T "register.gender_male"}}</span>
+    {{else if eq $C.Category "women"}}<span class="text-[9px] font-black uppercase tracking-widest text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2 py-0.5 rounded-sm font-mono">{{t $T "register.gender_female"}}</span>
+    {{else if $C.Category}}<span class="text-[9px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-sm font-mono">{{tn $T $C.Category}}</span>{{end}}
+  {{end}}
+  {{if $C.GroupName}}<span class="text-[9px] font-black uppercase tracking-widest text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded-sm font-mono">{{tn $T $C.GroupName}}</span>{{end}}
+</div>
+{{end}}
+
+{{/* Table dropdown and start button. Without a stored match, the match is created on start. */}}
+{{define "admin/partials/board-start-form"}}
+{{$C := .C}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
+<form {{if $C.MatchID}}hx-post="/matches/{{$C.MatchID}}/start"{{else}}hx-post="/matches/nil/start?tournamentId={{$eid}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}&stage={{$C.Stage}}"{{end}} hx-swap="none" class="flex gap-1.5 items-center flex-1 min-w-0" data-p1="{{$C.PlayerAName}}" data-p2="{{$C.PlayerBName}}">
+  <select name="tableNumber" class="text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-blue-500/50 w-24">
+    <option value="">{{t .B.T "board.auto"}}</option>
+    {{range .B.Tables}}<option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"{{else}}class="text-white bg-black"{{end}}>T{{.Number}} {{if .IsUsed}}{{t $.B.T "board.used"}}{{else}}{{t $.B.T "board.free"}}{{end}}</option>{{end}}
+  </select>
+  <button type="submit" class="flex-1 text-[10px] font-bold uppercase tracking-widest text-blue-400 border border-blue-500/20 hover:border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 rounded-lg py-2 transition-all">{{t .B.T "board.start"}}</button>
+</form>
+{{end}}
+
+{{/* Walkovers, kept behind a menu so they are never one stray tap away. The match row is created on demand when MatchID is empty. */}}
+{{define "admin/partials/board-forfeit-menu"}}
+{{$C := .C}}{{$T := .B.T}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
+{{$put := printf "/matches/%s/score" (or $C.MatchID "nil")}}
+<details class="board-menu relative shrink-0">
+  <summary class="list-none cursor-pointer px-3 py-2 text-gray-400 hover:text-white border border-white/10 hover:border-white/30 bg-white/5 rounded-lg text-[10px] font-black leading-none" title="{{t $T "board.more"}}" aria-label="{{t $T "board.more"}}">⋯</summary>
+  <div class="absolute right-0 bottom-full mb-1 z-20 w-56 rounded-xl border border-white/10 bg-club-panel shadow-2xl p-1.5 space-y-1">
+    <button type="button" hx-swap="none" hx-confirm="{{t $T "score_form.forfeit"}} {{$C.PlayerAName}}?" hx-put="{{$put}}"
+      hx-vals='{"tournamentId": "{{$eid}}", "stage": "{{$C.Stage}}", "p1Id": "{{$C.P1Id}}", "p2Id": "{{$C.P2Id}}", "walkover": "A"}'
+      class="w-full text-left wrap-break-word text-[10px] font-bold uppercase tracking-widest text-orange-400 hover:bg-orange-500/10 rounded-lg px-3 py-2">{{t $T "score_form.forfeit"}} · {{$C.PlayerAName}}</button>
+    <button type="button" hx-swap="none" hx-confirm="{{t $T "score_form.forfeit"}} {{$C.PlayerBName}}?" hx-put="{{$put}}"
+      hx-vals='{"tournamentId": "{{$eid}}", "stage": "{{$C.Stage}}", "p1Id": "{{$C.P1Id}}", "p2Id": "{{$C.P2Id}}", "walkover": "B"}'
+      class="w-full text-left wrap-break-word text-[10px] font-bold uppercase tracking-widest text-orange-400 hover:bg-orange-500/10 rounded-lg px-3 py-2">{{t $T "score_form.forfeit"}} · {{$C.PlayerBName}}</button>
+    <button type="button" hx-swap="none" hx-confirm="{{t $T "score_form.forfeit_both"}}?" hx-put="{{$put}}"
+      hx-vals='{"tournamentId": "{{$eid}}", "stage": "{{$C.Stage}}", "p1Id": "{{$C.P1Id}}", "p2Id": "{{$C.P2Id}}", "doubleForfeit": "true"}'
+      class="w-full text-left wrap-break-word text-[10px] font-bold uppercase tracking-widest text-red-400 hover:bg-red-500/10 rounded-lg px-3 py-2">{{t $T "score_form.forfeit_both"}}</button>
+  </div>
+</details>
+{{end}}
+
+{{define "admin/partials/board-card-scheduled"}}
+{{$C := .C}}{{$T := .B.T}}
+<div class="board-card glass rounded-2xl border border-white/5 bg-black/20 p-4 flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      {{template "admin/partials/board-chips" .}}
+      {{if $C.EstimatedStartTime}}<span class="rest-countdown hidden text-[9px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/20 px-2 py-0.5 rounded-sm font-mono" data-time="{{$C.EstimatedStartTime.Format "2006-01-02T15:04:05Z07:00"}}"></span>{{end}}
+    </div>
+    {{if $C.TableNumber}}<span class="text-[9px] font-bold text-yellow-400 font-mono">{{t $T "board.table"}} {{$C.TableNumber}}</span>{{end}}
+  </div>
+  <div class="space-y-1.5">
+    <div class="flex items-center gap-2 bg-white/5 border border-white/5 rounded-xl px-3 py-2">
+      <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerAName}}</span>
+      {{if $C.P1InMatch}}<span class="text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-sm animate-pulse">{{t $T "board.in_match"}}</span>{{end}}
+      {{if $C.ProjectedEloWinA}}<span class="text-[9px] font-bold tabular-nums" title="{{t $T "board.elo_estimate_title"}}"><span class="text-green-400">{{eloDelta $C.ProjectedEloWinA}}</span><span class="text-gray-600">/</span><span class="text-red-400">{{eloDelta $C.ProjectedEloLossA}}</span></span>{{else}}<span class="text-[10px] font-black text-gray-600 tabular-nums">—</span>{{end}}
+    </div>
+    <div class="flex items-center gap-2 bg-white/5 border border-white/5 rounded-xl px-3 py-2">
+      <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerBName}}</span>
+      {{if $C.P2InMatch}}<span class="text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-sm animate-pulse">{{t $T "board.in_match"}}</span>{{end}}
+      {{if $C.ProjectedEloWinB}}<span class="text-[9px] font-bold tabular-nums" title="{{t $T "board.elo_estimate_title"}}"><span class="text-green-400">{{eloDelta $C.ProjectedEloWinB}}</span><span class="text-gray-600">/</span><span class="text-red-400">{{eloDelta $C.ProjectedEloLossB}}</span></span>{{else}}<span class="text-[10px] font-black text-gray-600 tabular-nums">—</span>{{end}}
+    </div>
+  </div>
+  {{template "admin/partials/board-submatches" $C}}
+  <div class="flex gap-1.5 items-center w-full mt-1">
+    {{template "admin/partials/board-start-form" .}}
+    {{template "admin/partials/board-forfeit-menu" .}}
+  </div>
+</div>
+{{end}}
+
+{{define "admin/partials/board-card-progress"}}
+{{$C := .C}}{{$T := .B.T}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
+<div class="board-card glass rounded-2xl border border-yellow-500/20 bg-yellow-400/5 p-4 flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      {{template "admin/partials/board-chips" .}}
+      {{if $C.HasProposal}}<span class="text-[9px] font-black uppercase tracking-widest text-orange-400 bg-orange-500/10 border border-orange-500/20 px-2 py-0.5 rounded-sm font-mono animate-pulse">{{t $T "board.proposal_pending"}}</span>{{end}}
+    </div>
+    {{if $C.TableNumber}}<span class="text-[9px] font-bold text-yellow-400 font-mono">{{t $T "board.table"}} {{$C.TableNumber}}</span>{{else}}<span class="text-[9px] text-gray-600 font-mono">{{t $T "board.no_table"}}</span>{{end}}
+  </div>
+  <div class="space-y-1.5">
+    <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+      <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerAName}}</span>
+      <span class="text-lg font-black text-white tabular-nums italic">{{$C.ScoreA}}</span>
+    </div>
+    <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+      <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerBName}}</span>
+      <span class="text-lg font-black text-white tabular-nums italic">{{$C.ScoreB}}</span>
+    </div>
+  </div>
+  {{template "admin/partials/board-submatches" $C}}
+  {{if $C.Pin}}
+  <div class="flex items-center justify-between bg-black/30 border border-white/5 rounded-xl px-3 py-1.5">
+    <span class="text-[9px] text-gray-500 font-mono uppercase tracking-widest">{{t $T "board.old_pin"}}</span>
+    <span class="text-sm font-black text-yellow-400 font-mono tracking-widest line-through opacity-50">{{$C.Pin}}</span>
+  </div>
+  {{end}}
+  <div class="flex gap-1.5 w-full">
+    <button class="flex-1 text-[10px] font-bold uppercase tracking-widest text-yellow-400 hover:text-yellow-300 border border-yellow-400/20 hover:border-yellow-400/40 bg-yellow-400/10 hover:bg-yellow-400/20 rounded-lg py-2 transition-all"
+      onclick="openScoreModal('/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}')">{{t $T "board.edit_score"}}</button>
+    {{if $C.MatchID}}
+    <button type="button" data-match-id="{{$C.MatchID}}" data-matchup="{{$C.PlayerAName}} vs {{$C.PlayerBName}}" data-table-number="{{if $C.TableNumber}}{{$C.TableNumber}}{{end}}"
+      onclick="showQRCodeModal(this.dataset.matchId, this.dataset.matchup, this.dataset.tableNumber, '{{.B.ParentID}}', '{{$eid}}')"
+      class="px-3 text-yellow-500 hover:text-yellow-300 border border-yellow-400/20 hover:border-yellow-400/40 bg-yellow-400/10 hover:bg-yellow-400/20 rounded-lg transition-all flex items-center justify-center" title="{{t $T "board.show_qr_code"}}">{{template "admin/partials/icon-qr" "w-4 h-4"}}</button>
+    {{end}}
+  </div>
+</div>
+{{end}}
+
+{{define "admin/partials/board-card-finished"}}
+{{$C := .C}}{{$T := .B.T}}{{$eid := .B.EventID}}{{if $C.EventID}}{{$eid = $C.EventID}}{{end}}
+<div class="board-card glass rounded-2xl border border-green-500/10 bg-green-400/5 p-4 flex flex-col gap-2 opacity-80">
+  <div class="flex items-center justify-between gap-2">
+    {{template "admin/partials/board-chips" .}}
+    {{if $C.TableNumber}}<span class="text-[9px] text-gray-600 font-mono">{{t $T "board.table"}} {{$C.TableNumber}}</span>{{end}}
+  </div>
+  <div class="space-y-1.5">
+    <div class="flex items-center gap-2 px-3 py-2 rounded-xl border {{if gt $C.ScoreA $C.ScoreB}}bg-green-400/10 border-green-400/20{{else}}bg-white/5 border-white/5{{end}}">
+      <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerAName}}</span>
+      {{if $C.EloDeltaA}}<span class="text-[9px] font-bold tabular-nums {{if gt $C.ScoreA $C.ScoreB}}text-green-400{{else}}text-red-400{{end}}">{{eloDelta $C.EloDeltaA}}{{if $C.EloDeltaIsPreview}}<span class="text-gray-500 italic font-normal ml-0.5">({{t $T "player_stats.elo_estimated"}})</span>{{end}}</span>{{end}}
+      <span class="text-lg font-black {{if gt $C.ScoreA $C.ScoreB}}text-green-400{{else}}text-gray-500{{end}} tabular-nums italic">{{$C.ScoreA}}</span>
+    </div>
+    <div class="flex items-center gap-2 px-3 py-2 rounded-xl border {{if gt $C.ScoreB $C.ScoreA}}bg-green-400/10 border-green-400/20{{else}}bg-white/5 border-white/5{{end}}">
+      <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerBName}}</span>
+      {{if $C.EloDeltaB}}<span class="text-[9px] font-bold tabular-nums {{if gt $C.ScoreB $C.ScoreA}}text-green-400{{else}}text-red-400{{end}}">{{eloDelta $C.EloDeltaB}}{{if $C.EloDeltaIsPreview}}<span class="text-gray-500 italic font-normal ml-0.5">({{t $T "player_stats.elo_estimated"}})</span>{{end}}</span>{{end}}
+      <span class="text-lg font-black {{if gt $C.ScoreB $C.ScoreA}}text-green-400{{else}}text-gray-500{{end}} tabular-nums italic">{{$C.ScoreB}}</span>
+    </div>
+  </div>
+  {{template "admin/partials/board-submatches" $C}}
+  <button class="proj-hide w-full text-[9px] font-bold uppercase tracking-widest text-gray-500 hover:text-gray-400 border border-white/5 hover:border-white/10 rounded-lg py-1.5 transition-all mt-1"
+    onclick="openScoreModal('/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}')">{{t $T "board.edit"}}</button>
+</div>
+{{end}}

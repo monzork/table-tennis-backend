@@ -3,7 +3,6 @@ package event
 import (
 	"context"
 	"slices"
-	"strings"
 	"sync"
 
 	"table-tennis-backend/internal/application/division"
@@ -18,6 +17,12 @@ type BoardView struct {
 	InProgress []BoardCard
 	Finished   []BoardCard
 	AllDivs    []string
+	AllStages  []string
+	// Running is every match in progress, whatever the filter, as tables show them all.
+	Running []BoardCard
+	// FinishedTotal counts every finished match that passes the filter, of
+	// which Finished lists the latest.
+	FinishedTotal int
 }
 
 type GetBoardViewUseCase struct {
@@ -32,7 +37,7 @@ func NewGetBoardViewUseCase(getByID *GetTournamentByIDUseCase, divisionUC *divis
 	}
 }
 
-func (uc *GetBoardViewUseCase) Execute(ctx context.Context, id, q string, selectedDivs []string) (*BoardView, error) {
+func (uc *GetBoardViewUseCase) Execute(ctx context.Context, id string, f BoardFilter) (*BoardView, error) {
 	type result struct {
 		event     *tournamentDomain.Event
 		err       error
@@ -59,16 +64,17 @@ func (uc *GetBoardViewUseCase) Execute(ctx context.Context, id, q string, select
 	scheduled, inProgress, finished := BuildBoardCards(res.event, res.divisions)
 	allDivs := DistinctNames(slices.Concat(scheduled, inProgress, finished), func(c BoardCard) string { return c.DivisionName })
 
-	q = strings.ToLower(q)
-	show := func(cards []BoardCard) []BoardCard { return FilterBoardCards(cards, q, selectedDivs) }
-
+	finishedHits := f.Filter(finished)
 	return &BoardView{
-		Event:      res.event,
-		Divisions:  res.divisions,
-		Scheduled:  show(scheduled),
-		InProgress: show(inProgress),
-		Finished:   show(finished),
-		AllDivs:    allDivs,
+		Event:         res.event,
+		Divisions:     res.divisions,
+		Scheduled:     f.Filter(scheduled),
+		InProgress:    f.Filter(inProgress),
+		Finished:      f.Recent(finishedHits),
+		Running:       inProgress,
+		AllDivs:       allDivs,
+		AllStages:     DistinctNames(slices.Concat(scheduled, inProgress, finished), func(c BoardCard) string { return c.Stage }),
+		FinishedTotal: len(finishedHits),
 	}, nil
 }
 

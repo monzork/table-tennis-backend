@@ -29,6 +29,7 @@ type BoardCard struct {
 	RoundNumber        int
 	Category           string
 	EstimatedStartTime *time.Time
+	UpdatedAt          *time.Time // last change to the match, to list the latest finished first
 
 	// HasProposal is true when a player has submitted a score proposal for
 	// this match that's still awaiting confirmation (by the opponent or an

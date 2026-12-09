@@ -1,6 +1,8 @@
 package event
 
 import (
+	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -211,74 +213,80 @@ func TestBuildBoardCards(t *testing.T) {
 	})
 }
 
-func TestFilterBoardCards(t *testing.T) {
+func TestBoardFilter(t *testing.T) {
+	tbl := func(n int) *int { return &n }
 	cards := []BoardCard{
-		{PlayerAName: "Alice Anderson", PlayerBName: "Bob Brown", GroupName: "Group A", DivisionName: "Open"},
-		{PlayerAName: "Carl Clark", PlayerBName: "Dave Davis", GroupName: "Group B", DivisionName: "First"},
+		{PlayerAName: "Alice Anderson", PlayerBName: "Bob Brown", GroupName: "Group A", DivisionName: "Open", Category: "men", Stage: "group", TableNumber: tbl(2)},
+		{PlayerAName: "Carl Clark", PlayerBName: "Dave Davis", GroupName: "Group B", DivisionName: "First", Category: "women", Stage: "final", P1InMatch: true},
 	}
-
-	t.Run("no filters returns all", func(t *testing.T) {
-		got := FilterBoardCards(cards, "", nil)
-		if len(got) != 2 {
-			t.Fatalf("expected 2, got %d", len(got))
-		}
-	})
-
-	t.Run("filters by search query on player names", func(t *testing.T) {
-		got := FilterBoardCards(cards, "alice", nil)
-		if len(got) != 1 || got[0].PlayerAName != "Alice Anderson" {
-			t.Fatalf("expected only Alice's match, got %+v", got)
-		}
-	})
-
-	t.Run("filters by search query on group name", func(t *testing.T) {
-		got := FilterBoardCards(cards, "group b", nil)
-		if len(got) != 1 || got[0].GroupName != "Group B" {
-			t.Fatalf("expected only Group B match, got %+v", got)
-		}
-	})
-
-	t.Run("filters by division", func(t *testing.T) {
-		got := FilterBoardCards(cards, "", []string{"First"})
-		if len(got) != 1 || got[0].DivisionName != "First" {
-			t.Fatalf("expected only First division match, got %+v", got)
-		}
-	})
-
-	t.Run("combined filters must all match", func(t *testing.T) {
-		got := FilterBoardCards(cards, "alice", []string{"First"})
-		if len(got) != 0 {
-			t.Fatalf("expected no matches, got %+v", got)
-		}
-	})
+	cases := []struct {
+		name string
+		f    BoardFilter
+		want []string // player A of each card kept
+	}{
+		{"no filters keeps all", BoardFilter{}, []string{"Alice Anderson", "Carl Clark"}},
+		{"search on player", BoardFilter{Query: "ALICE"}, []string{"Alice Anderson"}},
+		{"search on group", BoardFilter{Query: "group b"}, []string{"Carl Clark"}},
+		{"division", BoardFilter{Divisions: []string{"First"}}, []string{"Carl Clark"}},
+		{"category", BoardFilter{Categories: []string{"women"}}, []string{"Carl Clark"}},
+		{"stage", BoardFilter{Stages: []string{"group"}}, []string{"Alice Anderson"}},
+		{"table", BoardFilter{Table: 2}, []string{"Alice Anderson"}},
+		{"free players only", BoardFilter{FreeOnly: true}, []string{"Alice Anderson"}},
+		{"all must match", BoardFilter{Query: "alice", Divisions: []string{"First"}}, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var got []string
+			for _, c := range tc.f.Filter(cards) {
+				got = append(got, c.PlayerAName)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
 }
 
-func TestFilterEventBoardCards(t *testing.T) {
-	cards := []BoardCard{
-		{PlayerAName: "Alice Anderson", PlayerBName: "Bob Brown", GroupName: "Group A", DivisionName: "Open", Category: "men"},
-		{PlayerAName: "Carl Clark", PlayerBName: "Dave Davis", GroupName: "Group B", DivisionName: "First", Category: "women"},
+func TestBoardFilterRecent(t *testing.T) {
+	at := func(m int) *time.Time { d := time.Date(2026, 1, 1, 0, m, 0, 0, time.UTC); return &d }
+	var finished []BoardCard
+	for i := 0; i < FinishedLimit+5; i++ {
+		finished = append(finished, BoardCard{MatchID: fmt.Sprint(i), UpdatedAt: at(i)})
 	}
+	finished = append(finished, BoardCard{MatchID: "undated"})
 
-	t.Run("no filters returns all", func(t *testing.T) {
-		got := FilterEventBoardCards(cards, "", nil, nil)
-		if len(got) != 2 {
-			t.Fatalf("expected 2, got %d", len(got))
-		}
-	})
+	got := BoardFilter{}.Recent(finished)
+	if len(got) != FinishedLimit || got[0].MatchID != fmt.Sprint(FinishedLimit+4) {
+		t.Fatalf("want the latest %d first, got %d starting %q", FinishedLimit, len(got), got[0].MatchID)
+	}
+	if all := (BoardFilter{ShowAll: true}).Recent(finished); len(all) != len(finished) || all[len(all)-1].MatchID != "undated" {
+		t.Fatalf("ShowAll must list every match, undated last; got %d", len(all))
+	}
+	if narrowed := (BoardFilter{Query: "x"}).Recent(finished); len(narrowed) != len(finished) {
+		t.Fatalf("a narrowing filter must not hide hits, got %d", len(narrowed))
+	}
+}
 
-	t.Run("filters by category", func(t *testing.T) {
-		got := FilterEventBoardCards(cards, "", nil, []string{"women"})
-		if len(got) != 1 || got[0].Category != "women" {
-			t.Fatalf("expected only women's match, got %+v", got)
-		}
-	})
+func TestBoardLabels(t *testing.T) {
+	a := &playerDomain.Player{FirstName: "Ana", SecondName: "Maria", LastName: "Lopez", SecondLastName: "Diaz"}
+	b := &playerDomain.Player{FirstName: "Bo", LastName: "Chan"}
+	if got := teamLabel([]*playerDomain.Player{a, b}); got != "Ana Maria Lopez Diaz / Bo Chan" {
+		t.Fatalf("a pair is named in full, got %q", got)
+	}
+	if teamLabel(nil) != "TBD" {
+		t.Fatal("an empty side is TBD")
+	}
+	if shortGroupName("Open - Group A") != "Group A" || shortGroupName("Group A") != "Group A" {
+		t.Fatal("the division prefix is dropped from group names")
+	}
+}
 
-	t.Run("filters by query, division, and category combined", func(t *testing.T) {
-		got := FilterEventBoardCards(cards, "carl", []string{"First"}, []string{"women"})
-		if len(got) != 1 {
-			t.Fatalf("expected 1 match, got %+v", got)
-		}
-	})
+func TestWithMatches(t *testing.T) {
+	two := 2
+	tables := WithMatches([]TableVM{{Number: 1}, {Number: 2}}, []BoardCard{{MatchID: "m", TableNumber: &two}})
+	if tables[0].Match != nil || tables[1].Match == nil || tables[1].Match.MatchID != "m" {
+		t.Fatalf("only table 2 has a match, got %+v", tables)
+	}
 }
 
 func TestBuildTableVMs(t *testing.T) {

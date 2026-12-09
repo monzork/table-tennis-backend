@@ -18,16 +18,7 @@ const restBetweenMatches = 15 * time.Minute
 // single tournament event and its division definitions. The greedy rest-interleaving
 // scheduler ensures players have adequate rest between matches.
 func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division) (scheduled, inProgress, finished []BoardCard) {
-	nameOf := func(players []*playerDomain.Player) string {
-		if len(players) == 0 {
-			return "TBD"
-		}
-		p := players[0]
-		if len(players) > 1 {
-			return p.FirstNameWithSecond() + " / " + players[1].FirstNameWithSecond()
-		}
-		return p.FirstNameWithSecond() + " " + p.LastNameWithSecond()
-	}
+	nameOf := teamLabel
 	idOf := func(players []*playerDomain.Player) string {
 		if len(players) == 0 {
 			return ""
@@ -39,11 +30,7 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 		for _, g := range t.Groups {
 			for _, p := range g.Players {
 				if p.ID == playerID {
-					name := g.Name
-					if idx := strings.Index(g.Name, " - "); idx != -1 {
-						name = g.Name[idx+3:]
-					}
-					return name
+					return shortGroupName(g.Name)
 				}
 			}
 		}
@@ -106,6 +93,7 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 
 		card := BoardCard{
 			MatchID:           m.ID,
+			UpdatedAt:         m.UpdatedAt,
 			Status:            m.Status,
 			Stage:             m.Stage,
 			BestOf:            t.GetEffectiveStageRule(m.Stage).BestOf,
@@ -173,8 +161,8 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 								Status:       tournamentDomain.StatusScheduled,
 								Stage:        mv.Stage,
 								BestOf:       mv.BestOf,
-								PlayerAName:  mv.Player1.FirstNameWithSecond() + " " + mv.Player1.LastNameWithSecond(),
-								PlayerBName:  mv.Player2.FirstNameWithSecond() + " " + mv.Player2.LastNameWithSecond(),
+								PlayerAName:  playerLabel(mv.Player1),
+								PlayerBName:  playerLabel(mv.Player2),
 								P1Id:         mv.Player1.ID,
 								P2Id:         mv.Player2.ID,
 								GroupName:    groupName,
@@ -194,11 +182,11 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 									Status:       tournamentDomain.StatusScheduled,
 									Stage:        mv.Stage,
 									BestOf:       mv.BestOf,
-									PlayerAName:  mv.Player1.FirstNameWithSecond() + " " + mv.Player1.LastNameWithSecond(),
-									PlayerBName:  mv.Player2.FirstNameWithSecond() + " " + mv.Player2.LastNameWithSecond(),
+									PlayerAName:  playerLabel(mv.Player1),
+									PlayerBName:  playerLabel(mv.Player2),
 									P1Id:         mv.Player1.ID,
 									P2Id:         mv.Player2.ID,
-									GroupName:    g.Name,
+									GroupName:    shortGroupName(g.Name),
 									DivisionName: dv.Name,
 									Category:     t.EventCategory,
 								})
@@ -225,8 +213,8 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 											Status:       tournamentDomain.StatusScheduled,
 											Stage:        bmv.Stage,
 											BestOf:       bmv.BestOf,
-											PlayerAName:  bmv.Player1.Player.FirstNameWithSecond() + " " + bmv.Player1.Player.LastNameWithSecond(),
-											PlayerBName:  bmv.Player2.Player.FirstNameWithSecond() + " " + bmv.Player2.Player.LastNameWithSecond(),
+											PlayerAName:  playerLabel(bmv.Player1.Player),
+											PlayerBName:  playerLabel(bmv.Player2.Player),
 											P1Id:         bmv.Player1.Player.ID,
 											P2Id:         bmv.Player2.Player.ID,
 											DivisionName: dv.Name,
@@ -249,8 +237,8 @@ func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division)
 										Status:       tournamentDomain.StatusScheduled,
 										Stage:        bmv.Stage,
 										BestOf:       bmv.BestOf,
-										PlayerAName:  bmv.Player1.Player.FirstNameWithSecond() + " " + bmv.Player1.Player.LastNameWithSecond(),
-										PlayerBName:  bmv.Player2.Player.FirstNameWithSecond() + " " + bmv.Player2.Player.LastNameWithSecond(),
+										PlayerAName:  playerLabel(bmv.Player1.Player),
+										PlayerBName:  playerLabel(bmv.Player2.Player),
 										P1Id:         bmv.Player1.Player.ID,
 										P2Id:         bmv.Player2.Player.ID,
 										DivisionName: dv.Name,
@@ -443,28 +431,6 @@ func placeholderSubMatches(teamFormat string) []SubMatchCard {
 
 const teamRubbers = 5
 
-// FilterBoardCards filters a slice of BoardCards by search query and division filters.
-func FilterBoardCards(cards []BoardCard, q string, divs []string) []BoardCard {
-	if q == "" && len(divs) == 0 {
-		return cards
-	}
-	divMap := make(map[string]bool)
-	for _, d := range divs {
-		divMap[d] = true
-	}
-	var filtered []BoardCard
-	for _, card := range cards {
-		matchesSearch := q == "" || strings.Contains(strings.ToLower(card.PlayerAName), q) ||
-			strings.Contains(strings.ToLower(card.PlayerBName), q) ||
-			strings.Contains(strings.ToLower(card.GroupName), q)
-		matchesDiv := len(divMap) == 0 || divMap[card.DivisionName]
-		if matchesSearch && matchesDiv {
-			filtered = append(filtered, card)
-		}
-	}
-	return filtered
-}
-
 // BuildTableVMs builds a list of TableVM values from the event's total tables,
 // marking any table currently occupied by an in-progress match.
 func BuildTableVMs(t *tournamentDomain.Event, excludeMatchID string, globalOccupied []int) []TableVM {
@@ -496,6 +462,22 @@ func BuildTableVMs(t *tournamentDomain.Event, excludeMatchID string, globalOccup
 type TableVM struct {
 	Number int
 	IsUsed bool
+	// Match is the in-progress match on the table, nil when it is free or
+	// taken by a match of another event.
+	Match *BoardCard
+}
+
+// WithMatches sets each table's Match from the matches in progress.
+func WithMatches(tables []TableVM, inProgress []BoardCard) []TableVM {
+	for i := range tables {
+		for j := range inProgress {
+			if n := inProgress[j].TableNumber; n != nil && *n == tables[i].Number {
+				tables[i].Match = &inProgress[j]
+				break
+			}
+		}
+	}
+	return tables
 }
 
 // subMatchCards returns the rubbers of a team match ordered by round, numbered from 1.
@@ -532,34 +514,6 @@ func matchExists(matches []tournamentDomain.Match, p1ID, p2ID string, stage stri
 	return false
 }
 
-// FilterEventBoardCards filters by query, division names, and categories.
-func FilterEventBoardCards(cards []BoardCard, q string, divs []string, cats []string) []BoardCard {
-	if q == "" && len(divs) == 0 && len(cats) == 0 {
-		return cards
-	}
-	divMap := make(map[string]bool)
-	for _, d := range divs {
-		divMap[d] = true
-	}
-	catMap := make(map[string]bool)
-	for _, cat := range cats {
-		catMap[cat] = true
-	}
-	var filtered []BoardCard
-	for _, card := range cards {
-		matchesSearch := q == "" ||
-			strings.Contains(strings.ToLower(card.PlayerAName), q) ||
-			strings.Contains(strings.ToLower(card.PlayerBName), q) ||
-			strings.Contains(strings.ToLower(card.GroupName), q)
-		matchesDiv := len(divMap) == 0 || divMap[card.DivisionName]
-		matchesCat := len(catMap) == 0 || catMap[card.Category]
-		if matchesSearch && matchesDiv && matchesCat {
-			filtered = append(filtered, card)
-		}
-	}
-	return filtered
-}
-
 // BuildEventTables builds table view models for a tournament (multi-event) board.
 func BuildEventTables(numTables int, inProgress []BoardCard) []TableVM {
 	if numTables <= 0 {
@@ -575,7 +529,7 @@ func BuildEventTables(numTables int, inProgress []BoardCard) []TableVM {
 	for i := 1; i <= numTables; i++ {
 		tables[i-1] = TableVM{Number: i, IsUsed: used[i]}
 	}
-	return tables
+	return WithMatches(tables, inProgress)
 }
 
 // SortBoardCards sorts a slice of BoardCards alphabetically by PlayerAName for stable ordering.
@@ -583,4 +537,29 @@ func SortBoardCards(cards []BoardCard) {
 	sort.Slice(cards, func(i, j int) bool {
 		return cards[i].PlayerAName < cards[j].PlayerAName
 	})
+}
+
+// playerLabel is how a board names a player: the full name, second names included.
+func playerLabel(p *playerDomain.Player) string {
+	return p.FirstNameWithSecond() + " " + p.LastNameWithSecond()
+}
+
+// teamLabel names a side of a match: the player, or both partners of a pair, in full.
+func teamLabel(players []*playerDomain.Player) string {
+	if len(players) == 0 {
+		return "TBD"
+	}
+	names := make([]string, len(players))
+	for i, p := range players {
+		names[i] = playerLabel(p)
+	}
+	return strings.Join(names, " / ")
+}
+
+// shortGroupName drops the "<division> - " prefix a group is stored with.
+func shortGroupName(name string) string {
+	if _, short, ok := strings.Cut(name, " - "); ok {
+		return short
+	}
+	return name
 }

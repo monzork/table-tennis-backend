@@ -1,0 +1,48 @@
+{{/* Search, filters and view switch of a board. Params: P (the page data), URL (where the columns reload from). */}}
+{{define "admin/partials/board-filter-chips"}}
+{{if .Values}}
+<span class="text-[10px] uppercase font-bold text-gray-500 tracking-widest mr-1">{{t .T .Label}}</span>
+{{range .Values}}
+<label class="cursor-pointer">
+  <input type="checkbox" name="{{$.Name}}" value="{{.}}" class="hidden peer" {{if index $.Selected .}}checked{{end}}>
+  <div class="px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border bg-white/5 text-gray-400 border-white/10 peer-hover:border-white/20 peer-hover:text-white peer-checked:bg-blue-500 peer-checked:text-white peer-checked:border-blue-400">
+    {{if eq $.Name "cat"}}{{if eq . "men"}}{{t $.T "register.gender_male"}}{{else if eq . "women"}}{{t $.T "register.gender_female"}}{{else}}{{.}}{{end}}{{else if eq $.Name "stage"}}{{tn $.T .}}{{else}}{{.}}{{end}}
+  </div>
+</label>
+{{end}}
+{{end}}
+{{end}}
+
+{{define "admin/partials/board-filters"}}
+{{$P := .P}}
+<div id="board-offline" hidden role="alert" class="mt-4 px-4 py-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold uppercase tracking-widest">{{t $P.T "board.offline_banner"}}</div>
+<form id="board-filters" hx-get="{{.URL}}" hx-target="#board-columns" hx-trigger="input from:#board-search delay:300ms, change from:input[type='checkbox'], change from:#board-table, score_updated from:body" hx-swap="innerHTML focus-scroll:false scroll:none">
+  <div class="flex flex-col gap-4 my-4 bg-white/5 border border-white/10 p-4 rounded-3xl">
+    <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
+      <div class="flex-1 w-full relative">
+        <input type="text" id="board-search" name="q" value="{{$P.QueryQ}}" placeholder="{{t $P.T "board.search_ph"}}" class="w-full bg-black/30 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-hidden focus:border-white/30 transition-colors">
+        <svg class="w-5 h-5 absolute right-4 top-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+      </div>
+      {{if $P.Tables}}
+      <select id="board-table" name="table" class="bg-black/30 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white focus:outline-hidden focus:border-white/30">
+        <option value="">{{t $P.T "board.any_table"}}</option>
+        {{range $P.Tables}}<option value="{{.Number}}" {{if eq .Number $P.SelectedTable}}selected{{end}}>{{t $P.T "board.table"}} {{.Number}}</option>{{end}}
+      </select>
+      {{end}}
+      <div class="flex rounded-2xl border border-white/10 overflow-hidden shrink-0" role="group">
+        <button type="button" data-board-view-btn="columns" class="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400 aria-pressed:bg-white aria-pressed:text-black transition-all">{{t $P.T "board.view_columns"}}</button>
+        <button type="button" data-board-view-btn="tables" class="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400 aria-pressed:bg-white aria-pressed:text-black transition-all">{{t $P.T "board.view_tables"}}</button>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 items-center">
+      {{template "admin/partials/board-filter-chips" (dict "T" $P.T "Label" "board.divisions_label" "Name" "div" "Values" $P.AllDivisions "Selected" $P.SelectedDivs)}}
+      {{template "admin/partials/board-filter-chips" (dict "T" $P.T "Label" "board.categories_label" "Name" "cat" "Values" $P.AllCategories "Selected" $P.SelectedCats)}}
+      {{template "admin/partials/board-filter-chips" (dict "T" $P.T "Label" "board.stages_label" "Name" "stage" "Values" $P.AllStages "Selected" $P.SelectedStages)}}
+    </div>
+    <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-400">
+      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="free" value="1" {{if $P.FreeOnly}}checked{{end}} class="accent-white h-4 w-4">{{t $P.T "board.free_only"}}</label>
+      <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="all" value="1" {{if $P.ShowAll}}checked{{end}} class="accent-white h-4 w-4">{{t $P.T "board.show_all_finished"}}</label>
+    </div>
+  </div>
+</form>
+{{end}}

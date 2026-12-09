@@ -648,39 +648,32 @@ func (h *EventHandler) getOccupiedTables(ctx context.Context, t *tournamentDomai
 var BuildBoardCards = event.BuildBoardCards
 
 func (h *EventHandler) Board(c *fiber.Ctx) error {
-	q := c.Query("q", "")
-	selectedDivs := queryValues(c, "div")
-	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), q, selectedDivs)
+	filter := boardFilter(c)
+	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), filter)
 	if err != nil {
 		fmt.Println(err)
 		return ErrorHandler(err)
 	}
-
-	divChecked := make(map[string]bool)
-	for _, d := range selectedDivs {
-		divChecked[d] = true
-	}
-
-	return c.Render("admin/event-board", merge(h.boardData(c, view), fiber.Map{
-		"AllDivisions": view.AllDivs,
-		"SelectedDivs": divChecked,
-		"QueryQ":       q,
-	}), "layouts/admin")
+	return c.Render("admin/event-board", merge(h.boardData(c, view), boardFilterData(filter, view.AllDivs, nil, view.AllStages)), "layouts/admin")
 }
 
 // boardData is what the board page and its refreshed columns both show.
 func (h *EventHandler) boardData(c *fiber.Ctx, view *event.BoardView) fiber.Map {
+	tables := event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event))
 	return merge(tMap(getLang(c)), fiber.Map{
-		"Event":      view.Event,
-		"Scheduled":  view.Scheduled,
-		"InProgress": view.InProgress,
-		"Finished":   view.Finished,
-		"Tables":     event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event)),
+		"Event":         view.Event,
+		"ParentID":      ptrOrEmpty(view.Event.TournamentID),
+		"EventID":       view.Event.ID,
+		"Scheduled":     view.Scheduled,
+		"InProgress":    view.InProgress,
+		"Finished":      view.Finished,
+		"FinishedTotal": view.FinishedTotal,
+		"Tables":        event.WithMatches(tables, view.Running),
 	})
 }
 
 func (h *EventHandler) BoardColumns(c *fiber.Ctx) error {
-	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), c.Query("q"), queryValues(c, "div"))
+	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), boardFilter(c))
 	if err != nil {
 		return ErrorHandler(err)
 	}

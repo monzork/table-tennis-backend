@@ -1,22 +1,49 @@
 package handler
 
 import (
+	"strconv"
+
 	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/tournament"
 )
 
 // boardFilter reads the search box and ticked filters of a board page.
 func boardFilter(c *fiber.Ctx) tournament.BoardFilter {
-	return tournament.BoardFilter{Query: c.Query("q"), Divisions: queryValues(c, "div"), Categories: queryValues(c, "cat")}
+	table, _ := strconv.Atoi(c.Query("table"))
+	return tournament.BoardFilter{
+		Query: c.Query("q"), Divisions: queryValues(c, "div"), Categories: queryValues(c, "cat"), Stages: queryValues(c, "stage"),
+		Table: table, FreeOnly: c.Query("free") != "", ShowAll: c.Query("all") != "",
+	}
+}
+
+// boardFilterData is what a board's filter form shows: every choice, and which are set.
+func boardFilterData(f tournament.BoardFilter, divisions, categories, stages []string) fiber.Map {
+	selected := func(values []string) map[string]bool {
+		m := make(map[string]bool, len(values))
+		for _, v := range values {
+			m[v] = true
+		}
+		return m
+	}
+	return fiber.Map{
+		"AllDivisions": divisions, "AllCategories": categories, "AllStages": stages,
+		"QueryQ": f.Query, "SelectedDivs": selected(f.Divisions), "SelectedCats": selected(f.Categories), "SelectedStages": selected(f.Stages),
+		"SelectedTable": f.Table, "FreeOnly": f.FreeOnly, "ShowAll": f.ShowAll,
+	}
 }
 
 func boardData(lang string, b tournament.Board) fiber.Map {
 	return merge(tMap(lang), fiber.Map{
 		"Tournament": b.Tournament,
-		"Scheduled":  b.Scheduled,
-		"InProgress": b.InProgress,
-		"Finished":   b.Finished,
-		"Tables":     b.Tables,
+		// Columns of a tournament board span its events and show which one each belongs to.
+		"Multi":         true,
+		"ParentID":      b.Tournament.ID,
+		"EventID":       "",
+		"Scheduled":     b.Scheduled,
+		"InProgress":    b.InProgress,
+		"Finished":      b.Finished,
+		"FinishedTotal": b.FinishedTotal,
+		"Tables":        b.Tables,
 	})
 }
 
@@ -26,20 +53,14 @@ func (h *TournamentHandler) AdminBoard(c *fiber.Ctx) error {
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	selected := func(values []string) map[string]bool {
-		m := make(map[string]bool, len(values))
-		for _, v := range values {
-			m[v] = true
-		}
-		return m
+	return c.Render("admin/tournament-board", merge(boardData(getLang(c), b), boardFilterData(filter, b.Divisions, b.Categories, b.Stages)), "layouts/admin")
+}
+
+func ptrOrEmpty(s *string) string {
+	if s == nil {
+		return ""
 	}
-	return c.Render("admin/tournament-board", merge(boardData(getLang(c), b), fiber.Map{
-		"AllDivisions":  b.Divisions,
-		"AllCategories": b.Categories,
-		"QueryQ":        filter.Query,
-		"SelectedDivs":  selected(filter.Divisions),
-		"SelectedCats":  selected(filter.Categories),
-	}), "layouts/admin")
+	return *s
 }
 
 func (h *TournamentHandler) PublicTVDashboard(c *fiber.Ctx) error {
@@ -55,7 +76,7 @@ func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
 	if err != nil {
 		return c.SendString("<div class='text-red-400'>" + msg(c, "msg.board_error") + "</div>")
 	}
-	return c.Render("admin/partials/tournament-board-columns", boardData(getLang(c), b))
+	return c.Render("admin/partials/board-columns", boardData(getLang(c), b))
 }
 
 func (h *TournamentHandler) TournamentHealth(c *fiber.Ctx) error {

@@ -21,7 +21,7 @@ func TestGetBoardViewUseCase_Execute(t *testing.T) {
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		uc := NewGetBoardViewUseCase(getByID, divisionUC)
 
-		view, err := uc.Execute(context.Background(), "t1", "", nil)
+		view, err := uc.Execute(context.Background(), "t1", BoardFilter{})
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
@@ -43,7 +43,7 @@ func TestGetBoardViewUseCase_Execute(t *testing.T) {
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		uc := NewGetBoardViewUseCase(getByID, divisionUC)
 
-		_, err := uc.Execute(context.Background(), "missing", "", nil)
+		_, err := uc.Execute(context.Background(), "missing", BoardFilter{})
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -62,7 +62,7 @@ func TestGetBoardViewUseCase_Execute(t *testing.T) {
 		uc := NewGetBoardViewUseCase(getByID, divisionUC)
 
 		for q, want := range map[string]int{"ana": 1, "nobody": 0} {
-			view, err := uc.Execute(context.Background(), "t1", q, nil)
+			view, err := uc.Execute(context.Background(), "t1", BoardFilter{Query: q})
 			if err != nil {
 				t.Fatalf("expected no error, got %v", err)
 			}

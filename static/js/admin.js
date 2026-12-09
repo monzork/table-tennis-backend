@@ -605,3 +605,52 @@ document.addEventListener('DOMContentLoaded', () => {
         saved = null;
     });
 })();
+
+// ── Board: columns/tables view, seating, menus, connection banner ─────────
+(function () {
+    const KEY = 'board-view';
+    const board = () => document.getElementById('board-columns');
+    function setView(view) {
+        const b = board();
+        if (!b) return;
+        b.dataset.view = view;
+        document.querySelectorAll('[data-board-view-btn]').forEach(btn =>
+            btn.setAttribute('aria-pressed', btn.dataset.boardViewBtn === view));
+        try { localStorage.setItem(KEY, view); } catch (e) {}
+    }
+    // The view lives on #board-columns itself, which re-renders only replace the inside of.
+    function initView() {
+        let v = 'columns';
+        try { v = localStorage.getItem(KEY) || v; } catch (e) {}
+        setView(v);
+    }
+    document.addEventListener('DOMContentLoaded', initView);
+    document.addEventListener('htmx:load', e => { if (e.target === document.body || e.target.id === 'board-filters') initView(); });
+    document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-board-view-btn]');
+        if (btn) setView(btn.dataset.boardViewBtn);
+        // A "more" menu closes when anything outside it is clicked.
+        document.querySelectorAll('details.board-menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    });
+
+    // Seat the picked match on a free table (tables view).
+    window.seatMatch = function (btn, table) {
+        const url = btn.parentElement.querySelector('.seat-pick').value;
+        if (!url) return;
+        btn.disabled = true;
+        htmx.ajax('POST', url, { values: { tableNumber: table }, swap: 'none' })
+            .finally(() => { btn.disabled = false; });
+    };
+
+    // A dropped live connection leaves the board stale without a sign, so say so
+    // and reload the columns as soon as the connection is back.
+    let wasDown = false;
+    const banner = on => { const el = document.getElementById('board-offline'); if (el) el.hidden = !on; };
+    const down = () => { wasDown = true; banner(true); };
+    document.addEventListener('htmx:wsClose', down);
+    document.addEventListener('htmx:wsError', down);
+    document.addEventListener('htmx:wsOpen', () => {
+        banner(false);
+        if (wasDown) { wasDown = false; htmx.trigger(document.body, 'score_updated'); }
+    });
+})();
