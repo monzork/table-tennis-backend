@@ -579,3 +579,29 @@ document.addEventListener('DOMContentLoaded', () => {
       initDragToScroll();
   });
 });
+
+// The boards re-render #board-columns on every score update. Keep the page
+// scroll and each match's chosen table across that swap, otherwise starting
+// or updating one match jumps to the bottom and resets every table dropdown.
+(function () {
+    const isBoard = e => e.detail.target && e.detail.target.id === 'board-columns';
+    const key = f => f.getAttribute('hx-post');
+    let saved = null;
+    document.addEventListener('htmx:beforeSwap', e => {
+        if (!isBoard(e)) return;
+        saved = { y: window.scrollY, tables: {} };
+        e.detail.target.querySelectorAll('form[hx-post] select[name="tableNumber"]').forEach(s => {
+            if (s.value) saved.tables[key(s.form)] = s.value;
+        });
+    });
+    document.addEventListener('htmx:afterSettle', e => {
+        if (!isBoard(e) || !saved) return;
+        e.detail.target.querySelectorAll('form[hx-post] select[name="tableNumber"]').forEach(s => {
+            const v = saved.tables[key(s.form)];
+            const opt = v && [...s.options].find(o => o.value === v && !o.disabled);
+            if (opt) s.value = v;
+        });
+        window.scrollTo(0, saved.y);
+        saved = null;
+    });
+})();
