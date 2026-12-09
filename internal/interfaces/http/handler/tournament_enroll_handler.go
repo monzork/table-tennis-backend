@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"strings"
 	"table-tennis-backend/internal/domain/bracket"
+	"table-tennis-backend/internal/interfaces/http/web"
 
-	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 )
@@ -21,9 +21,9 @@ func (h *TournamentHandler) WithAutoEnroll(uc *event.AutoEnrollUseCase) *Tournam
 // AutoEnroll adds the picked players to the youth events matching their sex and
 // age, one result line each. The page refreshes itself on "youth-enrolled".
 // Route: POST /admin/tournaments/:id/auto-enroll
-func (h *TournamentHandler) AutoEnroll(c *fiber.Ctx) error {
+func (h *TournamentHandler) AutoEnroll(c *web.Ctx) error {
 	if h.autoEnrollUC == nil {
-		return c.SendStatus(fiber.StatusNotFound)
+		return c.SendStatus(web.StatusNotFound)
 	}
 	lang := getLang(c)
 	ids := formValues(c, "playerId")

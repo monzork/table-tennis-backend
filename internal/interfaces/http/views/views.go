@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"io"
 	"io/fs"
-	"net/http"
 	"os"
 	"regexp"
 	"strings"
@@ -16,8 +15,8 @@ var indentation = regexp.MustCompile(`\n[ \t]+`)
 // Templates reads the .html files under dir with their indentation removed. It
 // is about a quarter of a long page's size, and is done once, when the engine
 // loads them. No template has a <pre> or <textarea>, where it would show.
-func Templates(dir string) http.FileSystem {
-	return http.FS(trimmed{os.DirFS(dir)})
+func Templates(dir string) fs.FS {
+	return trimmed{os.DirFS(dir)}
 }
 
 type trimmed struct{ dir fs.FS }

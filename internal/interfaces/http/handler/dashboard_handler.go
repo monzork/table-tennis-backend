@@ -2,10 +2,9 @@ package handler
 
 import (
 	"html/template"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/application/dashboard"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 type DashboardHandler struct {
@@ -19,7 +18,7 @@ func NewDashboardHandler(getViewUC *dashboard.GetPublicDashboardViewUseCase) *Da
 // Public renders the public dashboard: headline counts plus a handful of
 // charts built from narrow SQL aggregate queries.
 // Route: GET /dashboard
-func (h *DashboardHandler) Public(c *fiber.Ctx) error {
+func (h *DashboardHandler) Public(c *web.Ctx) error {
 	lang := getLang(c)
 
 	view, err := h.getViewUC.Execute(c.Context())
@@ -27,7 +26,7 @@ func (h *DashboardHandler) Public(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	return c.Render("public/dashboard", merge(tMap(lang), fiber.Map{
+	return c.Render("public/dashboard", merge(tMap(lang), web.Map{
 		"Stats":            view.Stats,
 		"PlayersByCountry": template.HTML(view.PlayersByCountrySVG),
 		"EventsByFormat":   template.HTML(view.EventsByFormatSVG),

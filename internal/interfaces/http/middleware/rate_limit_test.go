@@ -2,18 +2,17 @@ package middleware
 
 import (
 	"net/http/httptest"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 func TestRateLimitIsPerClient(t *testing.T) {
-	app := fiber.New()
-	app.Post("/x", RateLimit(2), func(c *fiber.Ctx) error { return nil })
+	app := web.New()
+	app.Post("/x", RateLimit(2), func(c *web.Ctx) error { return nil })
 	status := func(ip string) int {
 		req := httptest.NewRequest("POST", "/x", nil)
 		if ip != "" {
-			req.Header.Set(fiber.HeaderXForwardedFor, ip+", 10.0.0.1")
+			req.Header.Set(web.HeaderXForwardedFor, ip+", 10.0.0.1")
 		}
 		resp, err := app.Test(req)
 		if err != nil {

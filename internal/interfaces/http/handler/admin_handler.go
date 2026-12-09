@@ -11,8 +11,8 @@ import (
 	"table-tennis-backend/internal/domain/dashboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	matchDomain "table-tennis-backend/internal/domain/event"
+	"table-tennis-backend/internal/interfaces/http/web"
 
-	"github.com/gofiber/fiber/v2"
 	eventUC "table-tennis-backend/internal/application/tournament"
 )
 
@@ -70,7 +70,7 @@ func NewAdminHandler(
 	}
 }
 
-func (h *AdminHandler) Dashboard(c *fiber.Ctx) error {
+func (h *AdminHandler) Dashboard(c *web.Ctx) error {
 	var (
 		wg          sync.WaitGroup
 		tournaments any
@@ -82,14 +82,14 @@ func (h *AdminHandler) Dashboard(c *fiber.Ctx) error {
 	wg.Go(func() { stats, _ = h.stats.GetStats(c.Context()) })
 	wg.Wait()
 
-	return c.Render("admin/dashboard", merge(tMap(getLang(c)), fiber.Map{
+	return c.Render("admin/dashboard", merge(tMap(getLang(c)), web.Map{
 		"Tournaments": tournaments,
 		"PlayerCount": stats.TotalPlayers,
 		"Divisions":   divisions,
 	}), "layouts/admin")
 }
 
-func (h *AdminHandler) Players(c *fiber.Ctx) error {
+func (h *AdminHandler) Players(c *web.Ctx) error {
 	// Three independent reads, run together. Players come from the leaderboard,
 	// which already lists them.
 	var wg sync.WaitGroup
@@ -117,7 +117,7 @@ func (h *AdminHandler) Players(c *fiber.Ctx) error {
 
 	shown, next := pageOf(c, "/players/search", board)
 	lang := getLang(c)
-	return c.Render("admin/players", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/players", merge(tMap(lang), web.Map{
 		"Players":       shown,
 		"Next":          next,
 		"Events":        activeTournaments,
@@ -127,36 +127,36 @@ func (h *AdminHandler) Players(c *fiber.Ctx) error {
 
 // ApproveClaim approves a pending player-claim, linking the claiming account
 // as the player's guardian.
-func (h *AdminHandler) ApproveClaim(c *fiber.Ctx) error {
+func (h *AdminHandler) ApproveClaim(c *web.Ctx) error {
 	if h.approveClaimUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.approveClaimUC.Execute(c.Context(), c.Params("id")); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
 // RejectClaim rejects a pending player-claim without linking any account.
-func (h *AdminHandler) RejectClaim(c *fiber.Ctx) error {
+func (h *AdminHandler) RejectClaim(c *web.Ctx) error {
 	if h.rejectClaimUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.rejectClaimUC.Execute(c.Context(), c.Params("id")); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
-func (h *AdminHandler) Tournaments(c *fiber.Ctx) error {
+func (h *AdminHandler) Tournaments(c *web.Ctx) error {
 	tournaments, _ := h.eventGetAll.Execute(c.Context())
-	return c.Render("admin/tournaments", merge(tMap(getLang(c)), fiber.Map{
+	return c.Render("admin/tournaments", merge(tMap(getLang(c)), web.Map{
 		"Tournaments": tournaments,
 	}), "layouts/admin")
 }
 
 // TournamentForm is the create-tournament form, loaded when its dialog opens.
-func (h *AdminHandler) TournamentForm(c *fiber.Ctx) error {
+func (h *AdminHandler) TournamentForm(c *web.Ctx) error {
 	type result struct {
 		divisions  any
 		players    any
@@ -191,35 +191,35 @@ func (h *AdminHandler) TournamentForm(c *fiber.Ctx) error {
 	wg.Wait()
 
 	lang := getLang(c)
-	return c.Render("admin/partials/tournament-create-form", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/partials/tournament-create-form", merge(tMap(lang), web.Map{
 		"Divisions":  res.divisions,
 		"Players":    res.players,
 		"Standalone": res.standalone,
 	}))
 }
-func (h *AdminHandler) Divisions(c *fiber.Ctx) error {
+func (h *AdminHandler) Divisions(c *web.Ctx) error {
 	divisions, err := h.divisionUC.GetAll(c.Context())
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
 	lang := getLang(c)
-	return c.Render("admin/divisions", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/divisions", merge(tMap(lang), web.Map{
 		"Divisions": divisions,
 	}), "layouts/admin")
 }
 
 // NewPlayerField returns an empty player field row for inline new-player entry in event creation.
-func (h *AdminHandler) NewPlayerField(c *fiber.Ctx) error {
+func (h *AdminHandler) NewPlayerField(c *web.Ctx) error {
 	lang := getLang(c)
 	return c.Render("admin/partials/new-player-field", tMap(lang))
 }
 
 // CloseModal returns an empty response so HTMX can clear the modal root container.
-func (h *AdminHandler) CloseModal(c *fiber.Ctx) error {
+func (h *AdminHandler) CloseModal(c *web.Ctx) error {
 	return c.SendString("")
 }
 
-func (h *AdminHandler) DivisionSelect(c *fiber.Ctx) error {
+func (h *AdminHandler) DivisionSelect(c *web.Ctx) error {
 	skipElo := c.Query("skipElo") == "true"
 	if skipElo {
 		return c.SendString("")
@@ -240,16 +240,16 @@ func (h *AdminHandler) DivisionSelect(c *fiber.Ctx) error {
 	selectable := divisionDomain.OnlyGendered(divisions)
 
 	lang := getLang(c)
-	return c.Render("admin/partials/division-select-options", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/partials/division-select-options", merge(tMap(lang), web.Map{
 		"Divisions": selectable,
 	}))
 }
 
 // PlayerOptions fills a player <select> when its dialog is first opened.
-func (h *AdminHandler) PlayerOptions(c *fiber.Ctx) error {
+func (h *AdminHandler) PlayerOptions(c *web.Ctx) error {
 	players, err := h.leaderboard.ExecuteSingles(c.Context())
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	return c.Render("admin/partials/player-options", fiber.Map{"Players": players})
+	return c.Render("admin/partials/player-options", web.Map{"Players": players})
 }

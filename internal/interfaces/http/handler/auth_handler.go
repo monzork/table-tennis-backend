@@ -3,26 +3,24 @@ package handler
 import (
 	"log/slog"
 	adminDomain "table-tennis-backend/internal/domain/admin"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/domain/security"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 )
 
 type AuthHandler struct {
-	store     *session.Store
+	store     *web.SessionStore
 	adminRepo adminDomain.Repository
 	hasher    security.PasswordHasher
 }
 
-func NewAuthHandler(store *session.Store, adminRepo adminDomain.Repository, hasher security.PasswordHasher) *AuthHandler {
+func NewAuthHandler(store *web.SessionStore, adminRepo adminDomain.Repository, hasher security.PasswordHasher) *AuthHandler {
 	return &AuthHandler{store: store, adminRepo: adminRepo, hasher: hasher}
 }
 
 // ShowLogin renders the login page
-func (h *AuthHandler) ShowLogin(c *fiber.Ctx) error {
+func (h *AuthHandler) ShowLogin(c *web.Ctx) error {
 	// If already logged in, redirect to admin
 	sess, err := h.store.Get(c)
 	if err == nil {
@@ -32,13 +30,13 @@ func (h *AuthHandler) ShowLogin(c *fiber.Ctx) error {
 	}
 	// Note: We use the public layout because we don't want the admin nav menu on login
 	lang := getLang(c)
-	return c.Render("admin/login", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/login", merge(tMap(lang), web.Map{
 		"Title": i18n.T(lang, "nav.singles"),
 	}), "layouts/public")
 }
 
 // Login validates credentials and establishes session
-func (h *AuthHandler) Login(c *fiber.Ctx) error {
+func (h *AuthHandler) Login(c *web.Ctx) error {
 	var body struct {
 		Username string `json:"username" form:"username"`
 		Password string `json:"password" form:"password"`
@@ -46,24 +44,24 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	if err := c.BodyParser(&body); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_form")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "admin.login.err_invalid_form")}), "layouts/public")
 	}
 
 	admin, err := h.adminRepo.GetByUsername(c.Context(), body.Username)
 	if err != nil || admin == nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds")}), "layouts/public")
 	}
 
 	if err := h.hasher.Compare(admin.PasswordHash, body.Password); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "admin.login.err_invalid_creds")}), "layouts/public")
 	}
 
 	sess, err := h.store.Get(c)
 	if err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "admin.login.err_session")}), "layouts/public")
 	}
 
 	// Upgrade hashes stored with a lower cost while the plain password is at hand.
@@ -80,13 +78,13 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	// New session ID on privilege change, so a planted cookie can't be reused (session fixation).
 	if err := sess.Regenerate(); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_session")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "admin.login.err_session")}), "layouts/public")
 	}
 	sess.Set("authenticated", true)
 	sess.Set("admin_username", admin.Username)
 	if err := sess.Save(); err != nil {
 		lang := getLang(c)
-		return c.Render("admin/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "admin.login.err_save_session")}), "layouts/public")
+		return c.Render("admin/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "admin.login.err_save_session")}), "layouts/public")
 	}
 
 	// Use HTMX redirect header if it's an HTMX request, otherwise normal redirect
@@ -98,7 +96,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 }
 
 // Logout clears the session
-func (h *AuthHandler) Logout(c *fiber.Ctx) error {
+func (h *AuthHandler) Logout(c *web.Ctx) error {
 	sess, err := h.store.Get(c)
 	if err == nil {
 		if err := sess.Destroy(); err != nil {

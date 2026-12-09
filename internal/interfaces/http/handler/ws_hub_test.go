@@ -1,16 +1,19 @@
 package handler_test
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"sync"
 	"table-tennis-backend/internal/application/event"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
 	"table-tennis-backend/internal/interfaces/http/handler"
 
-	"github.com/fasthttp/websocket"
-	"github.com/gofiber/fiber/v2"
-	fiberws "github.com/gofiber/websocket/v2"
+	"github.com/gorilla/websocket"
 )
 
 func TestBracketHub_RegisterAndUnregister(t *testing.T) {
@@ -18,8 +21,8 @@ func TestBracketHub_RegisterAndUnregister(t *testing.T) {
 		t.Fatal("GlobalBracketHub should be initialized")
 	}
 
-	dummyConn1 := &fiberws.Conn{}
-	dummyConn2 := &fiberws.Conn{}
+	dummyConn1 := &web.Conn{}
+	dummyConn2 := &web.Conn{}
 	tID := "tournament-123"
 
 	handler.GlobalBracketHub.Register(tID, dummyConn1)
@@ -34,6 +37,30 @@ func TestBracketHub_BroadcastToEmpty(t *testing.T) {
 	handler.GlobalBracketHub.BroadcastHTML("non-existent-tID", "<div>updated</div>")
 }
 
+// liveConn is a connected WebSocket the hub can write to.
+func liveConn(t *testing.T) *web.Conn {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		for {
+			if _, _, err := c.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	t.Cleanup(func() { _ = c.Close() })
+	return c
+}
+
 func TestBracketHub_ConcurrentAccess(t *testing.T) {
 	hub := handler.GlobalBracketHub
 	tID := "concurrent-tID"
@@ -45,7 +72,7 @@ func TestBracketHub_ConcurrentAccess(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			conn := &fiberws.Conn{}
+			conn := liveConn(t)
 			hub.Register(tID, conn)
 			hub.Broadcast(tID, map[string]string{"status": "testing"})
 			hub.BroadcastHTML(tID, "<div>test</div>")
@@ -57,14 +84,14 @@ func TestBracketHub_ConcurrentAccess(t *testing.T) {
 }
 
 func TestWsBracketHandler(t *testing.T) {
-	app := fiber.New()
-	app.Use("/ws", func(c *fiber.Ctx) error {
-		if fiberws.IsWebSocketUpgrade(c) {
+	app := web.New()
+	app.Use("/ws", func(c *web.Ctx) error {
+		if c.IsWebSocketUpgrade() {
 			return c.Next()
 		}
-		return fiber.ErrUpgradeRequired
+		return web.ErrUpgradeRequired
 	})
-	app.Get("/ws/brackets/:tournamentId", fiberws.New(handler.WsBracketHandler))
+	app.Get("/ws/brackets/:tournamentId", web.WebSocket(handler.WsBracketHandler))
 
 	go func() {
 		app.Listen(":8081")
@@ -100,7 +127,7 @@ func TestWsBracketHandler(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 
 	// Stop the app
-	app.Shutdown()
+	app.Shutdown(context.Background())
 }
 
 // The flag that keeps boards cached is for the hub: viewers never see it.

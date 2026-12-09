@@ -6,11 +6,11 @@ import (
 	"io"
 	"net/http/httptest"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 )
@@ -54,7 +54,7 @@ func TestLiveScore(t *testing.T) {
 	do := func(method, path, body string) (int, string) {
 		t.Helper()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
-		req.Header.Set("Content-Type", fiber.MIMEApplicationJSON)
+		req.Header.Set("Content-Type", web.MIMEApplicationJSON)
 		resp, err := app.Test(req, -1)
 		if err != nil {
 			t.Fatalf("%s %s: %v", method, path, err)

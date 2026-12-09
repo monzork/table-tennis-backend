@@ -3,10 +3,9 @@ package handler
 import (
 	"strconv"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/application/division"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 type DivisionHandler struct {
@@ -19,7 +18,7 @@ func NewDivisionHandler(uc *division.DivisionUseCase) *DivisionHandler {
 	return &DivisionHandler{uc: uc}
 }
 
-func (h *DivisionHandler) CreateOrUpdate(c *fiber.Ctx) error {
+func (h *DivisionHandler) CreateOrUpdate(c *web.Ctx) error {
 	id := c.FormValue("id")
 	name := c.FormValue("name")
 
@@ -59,34 +58,34 @@ func (h *DivisionHandler) CreateOrUpdate(c *fiber.Ctx) error {
 	lang := getLang(c)
 	if id != "" {
 		d, _ := h.uc.GetById(c.Context(), id)
-		return c.Render("admin/partials/division-row", merge(tMap(lang), fiber.Map{"Division": d}))
+		return c.Render("admin/partials/division-row", merge(tMap(lang), web.Map{"Division": d}))
 	}
 
 	// For new ones, it's easier to just redirect for now or return all rows.
 	// Let's return all rows.
 	divisions, _ := h.uc.GetAll(c.Context())
-	return c.Render("admin/divisions", merge(tMap(lang), fiber.Map{"Divisions": divisions}), "layouts/admin")
+	return c.Render("admin/divisions", merge(tMap(lang), web.Map{"Divisions": divisions}), "layouts/admin")
 }
 
-func (h *DivisionHandler) Delete(c *fiber.Ctx) error {
+func (h *DivisionHandler) Delete(c *web.Ctx) error {
 	id := c.Params("id")
 	err := h.uc.Delete(c.Context(), id)
 	if err != nil {
 		return c.Status(500).SendString(err.Error())
 	}
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
-func (h *DivisionHandler) ShowEditForm(c *fiber.Ctx) error {
+func (h *DivisionHandler) ShowEditForm(c *web.Ctx) error {
 	id := c.Params("id")
 	lang := getLang(c)
 	if id == "" {
 		// New division
-		return c.Render("admin/partials/division-edit-form", merge(tMap(lang), fiber.Map{"Division": fiber.Map{}}))
+		return c.Render("admin/partials/division-edit-form", merge(tMap(lang), web.Map{"Division": web.Map{}}))
 	}
 	d, err := h.uc.GetById(c.Context(), id)
 	if err != nil {
 		return c.Status(404).SendString("Division not found")
 	}
-	return c.Render("admin/partials/division-edit-form", merge(tMap(lang), fiber.Map{"Division": d}))
+	return c.Render("admin/partials/division-edit-form", merge(tMap(lang), web.Map{"Division": d}))
 }

@@ -9,6 +9,7 @@ import (
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	containerDomain "table-tennis-backend/internal/domain/tournament"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	appTournament "table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/match"
@@ -16,7 +17,6 @@ import (
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
 
@@ -104,7 +104,7 @@ func (h *MatchHandler) getOccupiedTables(ctx context.Context, t *event.Event) []
 	return match.OccupiedTables(ctx, h.matchRepo, t)
 }
 
-func (h *MatchHandler) broadcastToTournamentOrEvent(c *fiber.Ctx, eventID string, eventData map[string]string) {
+func (h *MatchHandler) broadcastToTournamentOrEvent(c *web.Ctx, eventID string, eventData map[string]string) {
 	ctx := c.Context()
 
 	// The match alone is enough for the out-of-band row; loading the whole event
@@ -113,8 +113,8 @@ func (h *MatchHandler) broadcastToTournamentOrEvent(c *fiber.Ctx, eventID string
 	if matchID, ok := eventData["matchId"]; ok {
 		if matched, err := h.matchRepo.GetByID(ctx, matchID); err == nil {
 			var buf bytes.Buffer
-			bindData := fiber.Map{"Match": matched, "T": i18n.PrecomputedMaps[getLang(c)]}
-			if err := c.App().Config().Views.Render(&buf, "admin/partials/match-row", bindData, ""); err == nil {
+			bindData := web.Map{"Match": matched, "T": i18n.PrecomputedMaps[getLang(c)]}
+			if err := c.App().Views().Render(&buf, "admin/partials/match-row", bindData, ""); err == nil {
 				searchStr := fmt.Sprintf(`id="match-row-%s"`, matched.ID)
 				replaceStr := fmt.Sprintf(`id="match-row-%s" hx-swap-oob="true"`, matched.ID)
 				htmlStr = strings.Replace(buf.String(), searchStr, replaceStr, 1)
@@ -145,7 +145,7 @@ func (h *MatchHandler) broadcastToTournamentOrEvent(c *fiber.Ctx, eventID string
 	broadcastFunc(eventID)
 }
 
-func (h *MatchHandler) renderScoreFormInternal(c *fiber.Ctx, templateName string) error {
+func (h *MatchHandler) renderScoreFormInternal(c *web.Ctx, templateName string) error {
 	matchID := c.Params("id")
 	if matchID == "" {
 		matchID = c.Query("matchId")
@@ -213,7 +213,7 @@ func (h *MatchHandler) renderScoreFormInternal(c *fiber.Ctx, templateName string
 		proposedByPlayerID = m.ProposedByPlayerID
 	}
 
-	return c.Render(templateName, fiber.Map{
+	return c.Render(templateName, web.Map{
 		"MatchID":            view.MatchID,
 		"EventID":            view.EventID,
 		"Stage":              view.Stage,
@@ -243,13 +243,13 @@ func (h *MatchHandler) renderScoreFormInternal(c *fiber.Ctx, templateName string
 // resolveOrCreateMatch returns matchID, or -- for a scheduled board card whose
 // match row doesn't exist yet ("" / "nil") -- finds/creates it from the
 // p1Id/p2Id form values (side A = p1Id).
-func (h *MatchHandler) resolveOrCreateMatch(c *fiber.Ctx, matchID, eventID, stage string) (string, error) {
+func (h *MatchHandler) resolveOrCreateMatch(c *web.Ctx, matchID, eventID, stage string) (string, error) {
 	if matchID != "" && matchID != "nil" {
 		return matchID, nil
 	}
 	p1, p2 := c.FormValue("p1Id"), c.FormValue("p2Id")
 	if eventID == "" || p1 == "" || p2 == "" {
-		return "", fiber.NewError(fiber.StatusBadRequest, "matchId or p1Id/p2Id required")
+		return "", web.NewError(web.StatusBadRequest, "matchId or p1Id/p2Id required")
 	}
 	matchType := "singles"
 	if t, err := h.tournamentRepo.GetMeta(c.Context(), eventID); err == nil {
@@ -263,7 +263,7 @@ func (h *MatchHandler) resolveOrCreateMatch(c *fiber.Ctx, matchID, eventID, stag
 //
 // boardUnchanged says the caller knows the sets won did not change, so the boards
 // need no rebuild for a point inside a set.
-func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string, wasFinished, boardUnchanged bool, updatedMatch *event.Match) {
+func (h *MatchHandler) publishScoreUpdate(c *web.Ctx, eventID, matchID string, wasFinished, boardUnchanged bool, updatedMatch *event.Match) {
 	// Names are only spoken in the "finished" notice, so an in-progress point
 	// (the common, per-point case) loads nothing but the broadcast itself.
 	justFinished := !wasFinished && updatedMatch != nil && updatedMatch.Status == event.StatusFinished
@@ -318,7 +318,7 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 
 // announceGroupStageFinished tells the boards when the match that just finished
 // was the last of the group stage. One count query, only for group matches.
-func (h *MatchHandler) announceGroupStageFinished(c *fiber.Ctx, eventID, stage string) {
+func (h *MatchHandler) announceGroupStageFinished(c *web.Ctx, eventID, stage string) {
 	if stage != "group" {
 		return
 	}
@@ -328,18 +328,18 @@ func (h *MatchHandler) announceGroupStageFinished(c *fiber.Ctx, eventID, stage s
 }
 
 // renderTeamMatchForm re-renders the team match score form into the modal without a page reload.
-func (h *MatchHandler) renderTeamMatchForm(c *fiber.Ctx, matchID, eventID, stage string) error {
+func (h *MatchHandler) renderTeamMatchForm(c *web.Ctx, matchID, eventID, stage string) error {
 	return h.renderTeamMatchFormInternal(c, matchID, eventID, stage, "admin/partials/team-match-score-form")
 }
 
-func (h *MatchHandler) renderTeamMatchFormInternal(c *fiber.Ctx, matchID, eventID, stage string, templateName string) error {
+func (h *MatchHandler) renderTeamMatchFormInternal(c *web.Ctx, matchID, eventID, stage string, templateName string) error {
 	view, err := h.teamMatchFormViewUC.Execute(c.Context(), matchID, eventID, stage)
 	if err != nil {
 		return ErrorHandler(err)
 	}
 
 	lang := getLang(c)
-	return c.Render(templateName, fiber.Map{
+	return c.Render(templateName, web.Map{
 		"T":            i18n.PrecomputedMaps[lang],
 		"Lang":         lang,
 		"MatchID":      view.MatchID,
@@ -370,7 +370,7 @@ func (h *MatchHandler) renderTeamMatchFormInternal(c *fiber.Ctx, matchID, eventI
 // squadFromForm reads one team's squad selects (side "a" or "b"). Every format
 // needs players 1 and 2; olympic/swaythling also need 3. Corbillon instead takes
 // an optional doubles pair in slots 3 and 4. ok is false when a required one is missing.
-func squadFromForm(c *fiber.Ctx, side, teamFormat string) (squad []string, ok bool) {
+func squadFromForm(c *web.Ctx, side, teamFormat string) (squad []string, ok bool) {
 	get := func(n int) string { return c.FormValue(fmt.Sprintf("squad_%s_p%d", side, n)) }
 	squad = []string{get(1), get(2)}
 	if teamFormat == "corbillon" {

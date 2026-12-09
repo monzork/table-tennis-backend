@@ -4,12 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/application/notification"
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
 
@@ -19,18 +19,18 @@ import (
 // with isAdmin: true, skipping the opposing-participant check. The admin's
 // existing direct score-entry flow (UpdateScore below) remains available and
 // unchanged for admins who'd rather just enter the score themselves.
-func (h *MatchHandler) AdminConfirmProposal(c *fiber.Ctx) error {
+func (h *MatchHandler) AdminConfirmProposal(c *web.Ctx) error {
 	matchID := c.Params("id")
 	if h.confirmScoreUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.confirmScoreUC.Execute(c.Context(), matchID, nil, true); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 	return h.renderScoreFormInternal(c, "admin/partials/match-score-form")
 }
 
-func (h *MatchHandler) Create(c *fiber.Ctx) error {
+func (h *MatchHandler) Create(c *web.Ctx) error {
 	var body struct {
 		EventID        string   `json:"tournamentId" form:"tournamentId"`
 		MatchType      string   `json:"matchType" form:"matchType"`
@@ -43,7 +43,7 @@ func (h *MatchHandler) Create(c *fiber.Ctx) error {
 	}
 
 	if _, err := uuid.Parse(body.EventID); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid event id")
+		return web.NewError(web.StatusBadRequest, "invalid event id")
 	}
 
 	var teamA []string
@@ -67,14 +67,14 @@ func (h *MatchHandler) Create(c *fiber.Ctx) error {
 
 	// Score modal requests come without HX-Request header — return JSON with match ID
 	if c.Get("HX-Request") == "" {
-		return c.JSON(fiber.Map{"id": newMatch.ID})
+		return c.JSON(web.Map{"id": newMatch.ID})
 	}
 	// HTMX requests get the rendered row
 	lang := getLang(c)
-	return c.Render("admin/partials/match-row", fiber.Map{"Match": newMatch, "T": i18n.PrecomputedMaps[lang]})
+	return c.Render("admin/partials/match-row", web.Map{"Match": newMatch, "T": i18n.PrecomputedMaps[lang]})
 }
 
-func (h *MatchHandler) Finish(c *fiber.Ctx) error {
+func (h *MatchHandler) Finish(c *web.Ctx) error {
 	var body struct {
 		MatchID    string `json:"matchId" form:"matchId"`
 		WinnerTeam string `json:"winnerTeam" form:"winnerTeam"`
@@ -85,12 +85,12 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 
 	mUUID, err := uuid.Parse(body.MatchID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid match ID")
+		return web.NewError(web.StatusBadRequest, "invalid match ID")
 	}
 
 	mModel, err := h.matchRepo.GetState(c.Context(), mUUID.String())
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "match not found")
+		return web.NewError(web.StatusNotFound, "match not found")
 	}
 
 	t, err := h.tournamentRepo.GetByID(c.Context(), mModel.EventID)
@@ -106,7 +106,7 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 		}
 	}
 	if matched == nil {
-		return fiber.NewError(fiber.StatusNotFound, "match not found in event list")
+		return web.NewError(web.StatusNotFound, "match not found in event list")
 	}
 
 	// Delegate bracket advancement + team-match aggregation to the repository transaction
@@ -148,19 +148,19 @@ func (h *MatchHandler) Finish(c *fiber.Ctx) error {
 		}
 	}
 	if updatedMatched == nil {
-		return fiber.NewError(fiber.StatusNotFound, "match not found")
+		return web.NewError(web.StatusNotFound, "match not found")
 	}
 
 	lang := getLang(c)
-	return c.Render("admin/partials/match-row", fiber.Map{"Match": updatedMatched, "T": i18n.PrecomputedMaps[lang]})
+	return c.Render("admin/partials/match-row", web.Map{"Match": updatedMatched, "T": i18n.PrecomputedMaps[lang]})
 }
 
-func (h *MatchHandler) ShowScoreForm(c *fiber.Ctx) error {
+func (h *MatchHandler) ShowScoreForm(c *web.Ctx) error {
 	return h.renderScoreFormInternal(c, "admin/partials/match-score-form")
 }
 
 // UpdateScore accepts set scores via JSON/form and persists them, auto-resolving winner.
-func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
+func (h *MatchHandler) UpdateScore(c *web.Ctx) error {
 	if c.FormValue("action") == "update_squads" {
 		matchID := c.Params("id")
 		if matchID == "" {
@@ -169,12 +169,12 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 
 		parent, err := h.matchRepo.GetByID(c.Context(), matchID)
 		if err != nil {
-			return fiber.NewError(fiber.StatusNotFound, "parent match not found: "+err.Error())
+			return web.NewError(web.StatusNotFound, "parent match not found: "+err.Error())
 		}
 
 		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID)
 		if err != nil {
-			return fiber.NewError(fiber.StatusInternalServerError, "event not found: "+err.Error())
+			return web.NewError(web.StatusInternalServerError, "event not found: "+err.Error())
 		}
 
 		teamFormat := t.TeamFormat
@@ -185,12 +185,12 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		squadA, okA := squadFromForm(c, "a", teamFormat)
 		squadB, okB := squadFromForm(c, "b", teamFormat)
 		if !okA || !okB {
-			return fiber.NewError(fiber.StatusBadRequest, "All required players must be selected for each team")
+			return web.NewError(web.StatusBadRequest, "All required players must be selected for each team")
 		}
 
 		err = h.teamMatchUC.UpdateTeamSquads(c.Context(), matchID, squadA, squadB, teamFormat, parent.Stage)
 		if err != nil {
-			return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+			return web.NewError(web.StatusInternalServerError, err.Error())
 		}
 
 		// Line-up changed who plays whom: refresh boards
@@ -233,7 +233,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		if c.Get("HX-Request") != "" {
 			c.Set("HX-Refresh", "true")
 		}
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 
 	if c.FormValue("doubleForfeit") == "true" {
@@ -260,7 +260,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 		if c.Get("HX-Request") != "" {
 			c.Set("HX-Refresh", "true")
 		}
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 
 	matchID := c.Params("id")
@@ -301,7 +301,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 			if err == nil {
 				matchID = m.ID
 			} else {
-				return fiber.NewError(fiber.StatusInternalServerError, "Failed to create match: "+err.Error())
+				return web.NewError(web.StatusInternalServerError, "Failed to create match: "+err.Error())
 			}
 		}
 	}
@@ -342,7 +342,7 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 			if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
 				if h.updateScoreUC.TableTaken(c.Context(), body.EventID, matchID, tNum) {
 					c.Set("HX-Trigger", toastTrigger(msg(c, "msg.table_occupied"), "error"))
-					return fiber.NewError(fiber.StatusBadRequest, "Table is occupied")
+					return web.NewError(web.StatusBadRequest, "Table is occupied")
 				}
 				tableNumPtr = &tNum
 			}
@@ -409,21 +409,21 @@ func (h *MatchHandler) UpdateScore(c *fiber.Ctx) error {
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
 	}
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
 // Start sets a match status to in_progress, persists to DB, broadcasts WS update, and renders updated row.
 // MoveTable moves a running match to another table and refreshes the boards.
-func (h *MatchHandler) MoveTable(c *fiber.Ctx) error {
+func (h *MatchHandler) MoveTable(c *web.Ctx) error {
 	table, err := strconv.Atoi(c.FormValue("tableNumber"))
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "tableNumber is required")
+		return web.NewError(web.StatusBadRequest, "tableNumber is required")
 	}
 	matchID := c.Params("id")
 	eventID, err := h.startMatchUC.MoveTable(c.Context(), matchID, table)
 	if errors.Is(err, event.ErrTableOccupied) {
 		c.Set("HX-Trigger", toastTrigger(fmt.Sprintf(msg(c, "msg.table_n_occupied"), table), "error"))
-		return c.SendStatus(fiber.StatusConflict)
+		return c.SendStatus(web.StatusConflict)
 	}
 	if err != nil {
 		return ErrorHandler(err)
@@ -433,10 +433,10 @@ func (h *MatchHandler) MoveTable(c *fiber.Ctx) error {
 		"tournamentId": eventID,
 		"matchId":      matchID,
 	})
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
-func (h *MatchHandler) Start(c *fiber.Ctx) error {
+func (h *MatchHandler) Start(c *web.Ctx) error {
 	matchID := c.Params("id")
 	if matchID == "" {
 		matchID = c.FormValue("matchId")
@@ -490,7 +490,7 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 	}
 
 	if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
-		return fiber.NewError(fiber.StatusNotFound, "Match not found")
+		return web.NewError(web.StatusNotFound, "Match not found")
 	}
 
 	if t == nil && tID != "" {
@@ -562,10 +562,10 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 				}
 			}
 			if matched == nil {
-				return fiber.NewError(fiber.StatusNotFound, "Match not found in event list")
+				return web.NewError(web.StatusNotFound, "Match not found in event list")
 			}
 			lang := getLang(c)
-			return c.Render("admin/partials/match-row", fiber.Map{"Match": matched, "T": i18n.PrecomputedMaps[lang]})
+			return c.Render("admin/partials/match-row", web.Map{"Match": matched, "T": i18n.PrecomputedMaps[lang]})
 		}
 		return ErrorHandler(err)
 	}
@@ -629,22 +629,22 @@ func (h *MatchHandler) Start(c *fiber.Ctx) error {
 		}
 	}
 	if matched == nil {
-		return fiber.NewError(fiber.StatusNotFound, "Match not found in event list")
+		return web.NewError(web.StatusNotFound, "Match not found in event list")
 	}
 	lang := getLang(c)
-	return c.Render("admin/partials/match-row", fiber.Map{"Match": matched, "T": i18n.PrecomputedMaps[lang]})
+	return c.Render("admin/partials/match-row", web.Map{"Match": matched, "T": i18n.PrecomputedMaps[lang]})
 }
 
 // Reset reverts a match back to "scheduled", clearing all sets, winner, and table assignment.
-func (h *MatchHandler) Reset(c *fiber.Ctx) error {
+func (h *MatchHandler) Reset(c *web.Ctx) error {
 	mUUID, err := uuid.Parse(c.Params("id"))
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid match ID")
+		return web.NewError(web.StatusBadRequest, "invalid match ID")
 	}
 
 	m, err := h.matchRepo.GetState(c.Context(), mUUID.String())
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "match not found")
+		return web.NewError(web.StatusNotFound, "match not found")
 	}
 
 	if err := h.matchRepo.ResetMatch(c.Context(), c.Params("id")); err != nil {
@@ -658,5 +658,5 @@ func (h *MatchHandler) Reset(c *fiber.Ctx) error {
 	})
 
 	c.Set("HX-Trigger", "reload-bracket, reload-matches")
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }

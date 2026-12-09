@@ -1,31 +1,31 @@
 package handler_test
 
 import (
+	"context"
 	"net"
 	"strings"
 	"sync"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
 	"table-tennis-backend/internal/interfaces/http/handler"
 
-	"github.com/fasthttp/websocket"
-	"github.com/gofiber/fiber/v2"
-	fiberws "github.com/gofiber/websocket/v2"
+	"github.com/gorilla/websocket"
 )
 
 // Scores submitted from several tables at once broadcast to the same viewers
 // concurrently; the underlying socket allows only one writer at a time.
 func TestBracketHub_ConcurrentBroadcastToLiveConnection(t *testing.T) {
-	app := fiber.New(fiber.Config{DisableStartupMessage: true})
-	app.Get("/ws/brackets/:tournamentId", fiberws.New(handler.WsBracketHandler))
+	app := web.New(web.Config{})
+	app.Get("/ws/brackets/:tournamentId", web.WebSocket(handler.WsBracketHandler))
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
 	go func() { _ = app.Listener(ln) }()
-	defer func() { _ = app.Shutdown() }()
+	defer func() { _ = app.Shutdown(context.Background()) }()
 
 	const tID = "concurrent-live-tID"
 	conn, _, err := websocket.DefaultDialer.Dial("ws://"+ln.Addr().String()+"/ws/brackets/"+tID, nil)
@@ -65,14 +65,14 @@ func TestBracketHub_ConcurrentBroadcastToLiveConnection(t *testing.T) {
 // Every viewer of a room gets each message, in order, even with several
 // viewers (they are written to in parallel).
 func TestBracketHub_BroadcastReachesEveryViewerInOrder(t *testing.T) {
-	app := fiber.New(fiber.Config{DisableStartupMessage: true})
-	app.Get("/ws/brackets/:tournamentId", fiberws.New(handler.WsBracketHandler))
+	app := web.New(web.Config{})
+	app.Get("/ws/brackets/:tournamentId", web.WebSocket(handler.WsBracketHandler))
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
 	go func() { _ = app.Listener(ln) }()
-	defer func() { _ = app.Shutdown() }()
+	defer func() { _ = app.Shutdown(context.Background()) }()
 
 	const room, viewers = "parallel-room", 5
 	var conns []*websocket.Conn

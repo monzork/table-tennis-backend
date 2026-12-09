@@ -3,46 +3,44 @@ package middleware_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	"table-tennis-backend/internal/interfaces/http/middleware"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
 )
 
 func TestProtectedMiddleware(t *testing.T) {
-	store := session.New()
+	store := web.NewSessionStore(web.SessionConfig{})
 
-	app := fiber.New()
+	app := web.New()
 
 	// Handler to seed session authentication state
-	app.Post("/login-session", func(c *fiber.Ctx) error {
+	app.Post("/login-session", func(c *web.Ctx) error {
 		sess, err := store.Get(c)
 		if err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		sess.Set("authenticated", true)
 		if err := sess.Save(); err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		return c.SendString("logged in")
 	})
 
-	app.Post("/login-session-false", func(c *fiber.Ctx) error {
+	app.Post("/login-session-false", func(c *web.Ctx) error {
 		sess, err := store.Get(c)
 		if err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		sess.Set("authenticated", false)
 		if err := sess.Save(); err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		return c.SendString("logged in false")
 	})
 
 	protected := app.Group("/protected", middleware.Protected(store))
-	protected.Get("/dashboard", func(c *fiber.Ctx) error {
+	protected.Get("/dashboard", func(c *web.Ctx) error {
 		return c.SendString("dashboard content")
 	})
 

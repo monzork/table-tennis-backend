@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"sync"
 	matchDomain "table-tennis-backend/internal/domain/event"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	accountApp "table-tennis-backend/internal/application/account"
 	"table-tennis-backend/internal/application/event"
@@ -16,8 +17,6 @@ import (
 	"table-tennis-backend/internal/domain/account"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 // Uploader stores, reads and deletes files in a private bucket.
@@ -61,7 +60,7 @@ type PlayerHandler struct {
 }
 
 // adminUsername is the logged-in admin, as set by middleware.Protected.
-func adminUsername(c *fiber.Ctx) string {
+func adminUsername(c *web.Ctx) string {
 	if name, ok := c.Locals("AdminUsername").(string); ok && name != "" {
 		return name
 	}
@@ -150,7 +149,7 @@ func (h *PlayerHandler) WithSetPlayerInactiveUseCase(uc *player.SetPlayerInactiv
 // uploadIDPhoto reads the multipart file at fieldName (e.g. "id_front"), if
 // present, and uploads it to the "player-ids" bucket under a random name.
 // Returns "" with no error when the field wasn't provided.
-func (h *PlayerHandler) uploadIDPhoto(c *fiber.Ctx, fieldName string) (string, error) {
+func (h *PlayerHandler) uploadIDPhoto(c *web.Ctx, fieldName string) (string, error) {
 	if h.uploader == nil {
 		return "", nil
 	}
@@ -176,7 +175,7 @@ func (h *PlayerHandler) uploadIDPhoto(c *fiber.Ctx, fieldName string) (string, e
 	return h.uploader.Upload(c.Context(), path, bytes.NewReader(clean), "image/jpeg")
 }
 
-func (h *PlayerHandler) Register(c *fiber.Ctx) error {
+func (h *PlayerHandler) Register(c *web.Ctx) error {
 	var body struct {
 		FirstName      string `json:"firstName" form:"firstName"`
 		SecondName     string `json:"secondName" form:"secondName"`
@@ -194,26 +193,26 @@ func (h *PlayerHandler) Register(c *fiber.Ctx) error {
 	}
 
 	if err := c.BodyParser(&body); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
 	}
 
 	idFrontURL, err := h.uploadIDPhoto(c, "id_front")
 	if err != nil {
 		slog.Error("failed to upload id_front photo", "err", err)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_front_failed"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_front_failed"))
 	}
 	idBackURL, err := h.uploadIDPhoto(c, "id_back")
 	if err != nil {
 		slog.Error("failed to upload id_back photo", "err", err)
 		h.discardUploads(c.Context(), idFrontURL)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_back_failed"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_back_failed"))
 	}
 
 	player, err := h.registerPlayerUC.Execute(c.Context(), body.FirstName, body.SecondName, body.LastName, body.SecondLastName, body.Birthdate, body.Gender, body.Country, body.Department, body.WhatsAppNumber, body.NationalID, idFrontURL, idBackURL, body.SinglesElo, body.DoublesElo)
 
 	if err != nil {
 		h.discardUploads(c.Context(), idFrontURL, idBackURL)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 
 	if body.EventID != "" {
@@ -223,10 +222,10 @@ func (h *PlayerHandler) Register(c *fiber.Ctx) error {
 	}
 
 	lang := getLang(c)
-	return c.Render("admin/partials/player-row", merge(tMap(lang), fiber.Map{"Player": player}))
+	return c.Render("admin/partials/player-row", merge(tMap(lang), web.Map{"Player": player}))
 }
 
-func (h *PlayerHandler) Update(c *fiber.Ctx) error {
+func (h *PlayerHandler) Update(c *web.Ctx) error {
 	id := c.Params("id")
 	var body struct {
 		FirstName      string `json:"firstName" form:"firstName"`
@@ -245,25 +244,25 @@ func (h *PlayerHandler) Update(c *fiber.Ctx) error {
 	}
 
 	if err := c.BodyParser(&body); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
 	}
 
 	idFrontURL, err := h.uploadIDPhoto(c, "id_front")
 	if err != nil {
 		slog.Error("failed to upload id_front photo", "err", err)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_front_failed"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_front_failed"))
 	}
 	idBackURL, err := h.uploadIDPhoto(c, "id_back")
 	if err != nil {
 		slog.Error("failed to upload id_back photo", "err", err)
 		h.discardUploads(c.Context(), idFrontURL)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_back_failed"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.id_back_failed"))
 	}
 
 	player, err := h.updatePlayerUC.Execute(c.Context(), id, body.FirstName, body.SecondName, body.LastName, body.SecondLastName, body.Birthdate, body.Gender, body.Country, body.Department, body.WhatsAppNumber, body.NationalID, idFrontURL, idBackURL, body.SinglesElo, body.DoublesElo)
 	if err != nil {
 		h.discardUploads(c.Context(), idFrontURL, idBackURL)
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 
 	if body.EventID != "" {
@@ -273,7 +272,7 @@ func (h *PlayerHandler) Update(c *fiber.Ctx) error {
 	}
 
 	lang := getLang(c)
-	return c.Render("admin/partials/player-row", merge(tMap(lang), fiber.Map{"Player": player}))
+	return c.Render("admin/partials/player-row", merge(tMap(lang), web.Map{"Player": player}))
 }
 
 // LinkAccount lets an admin manually link a Player to a guardian Account by
@@ -281,83 +280,83 @@ func (h *PlayerHandler) Update(c *fiber.Ctx) error {
 // their own Google login" and "fix a mis-linked/duplicate child player,"
 // since there's no real identity verification for a player to self-claim a
 // record. See internal/application/account.AssignPlayerToAccountUseCase.
-func (h *PlayerHandler) LinkAccount(c *fiber.Ctx) error {
+func (h *PlayerHandler) LinkAccount(c *web.Ctx) error {
 	id := c.Params("id")
 	var body struct {
 		Email string `json:"email" form:"email"`
 	}
 	if err := c.BodyParser(&body); err != nil || h.assignPlayerToAccountUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.invalid_request"))
 	}
 
 	if err := h.assignPlayerToAccountUC.Execute(c.Context(), id, body.Email); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), id)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 	lang := getLang(c)
-	return c.Render("admin/partials/player-row", merge(tMap(lang), fiber.Map{"Player": p}))
+	return c.Render("admin/partials/player-row", merge(tMap(lang), web.Map{"Player": p}))
 }
 
 // UnlinkAccount clears a player's guardian account link, correcting a mistake.
-func (h *PlayerHandler) UnlinkAccount(c *fiber.Ctx) error {
+func (h *PlayerHandler) UnlinkAccount(c *web.Ctx) error {
 	id := c.Params("id")
 	if h.assignPlayerToAccountUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	if err := h.assignPlayerToAccountUC.Unlink(c.Context(), id); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), id)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 	lang := getLang(c)
-	return c.Render("admin/partials/player-row", merge(tMap(lang), fiber.Map{"Player": p}))
+	return c.Render("admin/partials/player-row", merge(tMap(lang), web.Map{"Player": p}))
 }
 
 // Deactivate flags a player Inactive from the edit-player form — see
 // application/player.SetPlayerInactiveUseCase for what that flag means and
 // how it interacts with the automatic inactivity-decay pass.
-func (h *PlayerHandler) Deactivate(c *fiber.Ctx) error {
+func (h *PlayerHandler) Deactivate(c *web.Ctx) error {
 	return h.setInactive(c, true)
 }
 
 // Activate clears a player's Inactive flag, undoing Deactivate (or an
 // automatic decay flagging) early.
-func (h *PlayerHandler) Activate(c *fiber.Ctx) error {
+func (h *PlayerHandler) Activate(c *web.Ctx) error {
 	return h.setInactive(c, false)
 }
 
-func (h *PlayerHandler) setInactive(c *fiber.Ctx, inactive bool) error {
+func (h *PlayerHandler) setInactive(c *web.Ctx, inactive bool) error {
 	id := c.Params("id")
 	if h.setPlayerInactiveUC == nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", msg(c, "msg.not_available"))
 	}
 	p, err := h.setPlayerInactiveUC.Execute(c.Context(), id, inactive)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
 	lang := getLang(c)
-	return c.Render("admin/partials/player-row", merge(tMap(lang), fiber.Map{"Player": p}))
+	return c.Render("admin/partials/player-row", merge(tMap(lang), web.Map{"Player": p}))
 }
 
-func (h *PlayerHandler) Delete(c *fiber.Ctx) error {
+func (h *PlayerHandler) Delete(c *web.Ctx) error {
 	id := c.Params("id")
 	if err := h.deletePlayerUC.Execute(c.Context(), id); err != nil {
-		return c.Status(fiber.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
+		return c.Status(web.StatusBadRequest).Render("admin/partials/error-alert", err.Error())
 	}
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
-func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
+func (h *PlayerHandler) ShowEditForm(c *web.Ctx) error {
 	id := c.Params("id")
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), id)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "Player not found")
+		return web.NewError(web.StatusNotFound, "Player not found")
 	}
 
 	var wg sync.WaitGroup
@@ -387,7 +386,7 @@ func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
 	wg.Wait()
 
 	lang := getLang(c)
-	return c.Render("admin/partials/player-edit-form", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/partials/player-edit-form", merge(tMap(lang), web.Map{
 		"Player":        p,
 		"Events":        activeTournaments,
 		"IDFrontURL":    idFrontURL,
@@ -399,13 +398,13 @@ func (h *PlayerHandler) ShowEditForm(c *fiber.Ctx) error {
 // IDPhoto streams one side of a player's ID through the backend, so the file is
 // only reachable with an admin session. Every view is logged first.
 // Route: GET /players/:id/id-photo/:side (admin only)
-func (h *PlayerHandler) IDPhoto(c *fiber.Ctx) error {
+func (h *PlayerHandler) IDPhoto(c *web.Ctx) error {
 	if h.uploader == nil {
-		return c.SendStatus(fiber.StatusNotFound)
+		return c.SendStatus(web.StatusNotFound)
 	}
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), c.Params("id"))
 	if err != nil {
-		return c.SendStatus(fiber.StatusNotFound)
+		return c.SendStatus(web.StatusNotFound)
 	}
 	var path string
 	switch c.Params("side") {
@@ -415,19 +414,19 @@ func (h *PlayerHandler) IDPhoto(c *fiber.Ctx) error {
 		path = p.IDBackPath
 	}
 	if path == "" {
-		return c.SendStatus(fiber.StatusNotFound)
+		return c.SendStatus(web.StatusNotFound)
 	}
 	if h.idAccessLog != nil {
 		entry := playerDomain.IDAccess{AdminUsername: adminUsername(c), PlayerID: p.ID, Action: playerDomain.IDAccessView}
 		if err := h.idAccessLog.Record(c.Context(), []playerDomain.IDAccess{entry}); err != nil {
 			slog.Error("ID photo withheld: access log failed", "playerID", p.ID, "err", err)
-			return c.SendStatus(fiber.StatusServiceUnavailable)
+			return c.SendStatus(web.StatusServiceUnavailable)
 		}
 	}
 	data, err := h.uploader.Download(c.Context(), path)
 	if err != nil {
 		slog.Error("failed to read ID photo", "playerID", p.ID, "err", err)
-		return c.SendStatus(fiber.StatusBadGateway)
+		return c.SendStatus(web.StatusBadGateway)
 	}
 	// Files stored before uploads were validated could be anything: never serve
 	// a non-image from our own origin.
@@ -435,24 +434,24 @@ func (h *PlayerHandler) IDPhoto(c *fiber.Ctx) error {
 	switch contentType {
 	case "image/jpeg", "image/png", "image/gif", "image/webp":
 	default:
-		return c.SendStatus(fiber.StatusUnsupportedMediaType)
+		return c.SendStatus(web.StatusUnsupportedMediaType)
 	}
-	c.Set(fiber.HeaderContentType, contentType)
-	c.Set(fiber.HeaderCacheControl, "private, no-store")
-	c.Set(fiber.HeaderXContentTypeOptions, "nosniff")
+	c.Set(web.HeaderContentType, contentType)
+	c.Set(web.HeaderCacheControl, "private, no-store")
+	c.Set(web.HeaderXContentTypeOptions, "nosniff")
 	return c.Send(data)
 }
 
 // PublicStats renders a player's public tournament history: every tournament
 // they've played in, and their per-tournament match/Elo record.
 // Route: GET /players/:id/stats
-func (h *PlayerHandler) PublicStats(c *fiber.Ctx) error {
+func (h *PlayerHandler) PublicStats(c *web.Ctx) error {
 	id := c.Params("id")
 	lang := getLang(c)
 
 	p, history, err := h.getPlayerStatsUC.Execute(c.Context(), id)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "Player not found")
+		return web.NewError(web.StatusNotFound, "Player not found")
 	}
 
 	singlesSVG, _ := h.getEloTrendUC.Execute(history, "singles")
@@ -466,7 +465,7 @@ func (h *PlayerHandler) PublicStats(c *fiber.Ctx) error {
 		wg.Wait()
 	}
 
-	return c.Render("public/player-stats", merge(tMap(lang), fiber.Map{
+	return c.Render("public/player-stats", merge(tMap(lang), web.Map{
 		"Player":          p,
 		"Tournaments":     history,
 		"EloTrendSingles": template.HTML(singlesSVG),
@@ -479,7 +478,7 @@ func (h *PlayerHandler) PublicStats(c *fiber.Ctx) error {
 	}), "layouts/public")
 }
 
-func (h *PlayerHandler) Search(c *fiber.Ctx) error {
+func (h *PlayerHandler) Search(c *web.Ctx) error {
 	query := c.Query("q")
 	players, err := h.searchPlayerUC.Execute(c.Context(), query)
 	if err != nil {
@@ -487,7 +486,7 @@ func (h *PlayerHandler) Search(c *fiber.Ctx) error {
 	}
 	lang := getLang(c)
 	shown, next := pageOf(c, c.Path(), players)
-	return c.Render("admin/partials/player-list-rows", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/partials/player-list-rows", merge(tMap(lang), web.Map{
 		"Players": shown,
 		"Next":    next,
 	}))
@@ -496,7 +495,7 @@ func (h *PlayerHandler) Search(c *fiber.Ctx) error {
 // SearchSelectionCards is a POST although it only reads: the caller sends every
 // already-selected participant ID, which overflows the server's header limit
 // when put in a query string.
-func (h *PlayerHandler) SearchSelectionCards(c *fiber.Ctx) error {
+func (h *PlayerHandler) SearchSelectionCards(c *web.Ctx) error {
 	query := c.FormValue("q")
 	gender := c.FormValue("gender") // optional: "M" or "F"
 	category := c.FormValue("eventCategory")
@@ -523,7 +522,7 @@ func (h *PlayerHandler) SearchSelectionCards(c *fiber.Ctx) error {
 	}
 
 	lang := getLang(c)
-	return c.Render("admin/partials/player-selection-cards", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/partials/player-selection-cards", merge(tMap(lang), web.Map{
 		"Players":     players,
 		"SelectedIDs": selectedMap,
 	}))

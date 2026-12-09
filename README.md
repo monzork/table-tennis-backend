@@ -54,7 +54,7 @@ internal/
 ## Technologies Used
 
 - **Go (Golang)**: Core backend (DDD / Clean Architecture).
-- **Fiber v2**: High-performance HTTP web framework.
+- **net/http**: The standard library server, behind the small `internal/interfaces/http/web` toolkit (router, request context, sessions, templates, WebSocket).
 - **PostgreSQL + Bun ORM**: Production-grade SQL with a fast Go ORM.
 - **HTMX**: SPA-like partial HTML updates without a JavaScript framework.
 - **Vanilla CSS + Go Templates**: Server-side rendered UI with micro-animations.

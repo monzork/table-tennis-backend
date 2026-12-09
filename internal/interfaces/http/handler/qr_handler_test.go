@@ -5,11 +5,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	"table-tennis-backend/internal/interfaces/http/handler"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 type mockQRGenerator struct {
@@ -35,7 +34,7 @@ func TestQRHandler_Generate(t *testing.T) {
 	gen := &mockQRGenerator{}
 	h := handler.NewQRHandler(gen)
 
-	app := fiber.New()
+	app := web.New()
 	app.Get("/qr", h.Generate)
 
 	t.Run("Missing data parameter returns 400", func(t *testing.T) {
@@ -120,7 +119,7 @@ func TestQRHandler_Generate(t *testing.T) {
 	t.Run("Generator error returns 500", func(t *testing.T) {
 		errGen := &mockQRGenerator{err: errors.New("qr generation error")}
 		errHandler := handler.NewQRHandler(errGen)
-		errApp := fiber.New()
+		errApp := web.New()
 		errApp.Get("/qr", errHandler.Generate)
 
 		req := httptest.NewRequest(http.MethodGet, "/qr?data=fail", nil)

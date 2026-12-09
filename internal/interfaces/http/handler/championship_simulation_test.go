@@ -8,10 +8,10 @@ import (
 	"net/url"
 	"strings"
 	"sync/atomic"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
@@ -26,7 +26,7 @@ import (
 
 type sim struct {
 	t       *testing.T
-	app     *fiber.App
+	app     *web.App
 	db      *bun.DB
 	cookie  string
 	players []*playerDomain.Player

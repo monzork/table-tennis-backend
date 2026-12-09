@@ -6,18 +6,18 @@ import (
 	matchApp "table-tennis-backend/internal/application/match"
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
+	"table-tennis-backend/internal/interfaces/http/web"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
 
-func (h *MatchHandler) ShowPublicScoreForm(c *fiber.Ctx) error {
+func (h *MatchHandler) ShowPublicScoreForm(c *web.Ctx) error {
 	return h.renderScoreFormInternal(c, "public/match-score-form")
 }
 
 // UpdatePublicScore accepts set scores from the public form (no login or PIN, so
 // players can score by QR code; finished matches are admin-only) and persists them, notifying admin if finished by referee.
-func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
+func (h *MatchHandler) UpdatePublicScore(c *web.Ctx) error {
 	refereeIDStr := c.FormValue("refereeId")
 	isRefereeSubmission := refereeIDStr != ""
 
@@ -297,22 +297,22 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 			return c.SendString(`<div class='text-green-400 font-mono text-sm'>` + msg(c, "msg.score_saved_continue") + `</div>`)
 		}
 	}
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
 // closedToPublic reports whether only an admin may still change the match.
-func closedToPublic(c *fiber.Ctx, status event.Status) bool {
+func closedToPublic(c *web.Ctx, status event.Status) bool {
 	isAdmin, _ := c.Locals("IsAdminSession").(bool)
 	return status == event.StatusFinished && !isAdmin
 }
 
-func matchClosed(c *fiber.Ctx) error {
+func matchClosed(c *web.Ctx) error {
 	return c.SendString("<div class='text-red-400 font-mono text-sm'>" + i18n.PrecomputedMaps[getLang(c)]["score_pub.match_closed"] + "</div>")
 }
 
 // storedSetsMatch reports whether raw, the submitted set scores, is exactly
 // what the match already stores.
-func (h *MatchHandler) storedSetsMatch(c *fiber.Ctx, matchID string, raw []string) bool {
+func (h *MatchHandler) storedSetsMatch(c *web.Ctx, matchID string, raw []string) bool {
 	want, err := matchApp.ParseSetScores(raw)
 	if err != nil || len(want) == 0 {
 		return false

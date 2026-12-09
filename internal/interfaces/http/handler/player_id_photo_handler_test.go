@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	pdfInfra "table-tennis-backend/internal/infrastructure/pdf"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
@@ -19,7 +20,6 @@ import (
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/handler"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
 
@@ -60,9 +60,9 @@ func TestPlayerIDPhotoUploadAndView(t *testing.T) {
 	up, log := &fakeUploader{}, &viewLog{}
 	h := handler.NewPlayerHandler(playerApp.NewRegisterPlayerUseCase(repo), nil, nil, playerApp.NewGetPlayerByIDUseCase(repo), nil, nil, nil, nil, nil, nil, nil).
 		WithUploader(up, pdfInfra.SanitizeIDPhoto).WithIDAccessLog(log)
-	app := fiber.New()
+	app := web.New()
 	app.Post("/players", h.Register)
-	app.Get("/players/:id/id-photo/:side", func(c *fiber.Ctx) error { c.Locals("AdminUsername", "boss"); return c.Next() }, h.IDPhoto)
+	app.Get("/players/:id/id-photo/:side", func(c *web.Ctx) error { c.Locals("AdminUsername", "boss"); return c.Next() }, h.IDPhoto)
 
 	var img bytes.Buffer
 	if err := png.Encode(&img, image.NewRGBA(image.Rect(0, 0, 4, 4))); err != nil {
@@ -131,7 +131,7 @@ func TestPlayerIDPhotoUploadAndView(t *testing.T) {
 	if code, _, _ := get(front); code != 503 {
 		t.Errorf("unlogged view: %d", code)
 	}
-	noStore := fiber.New()
+	noStore := web.New()
 	noStore.Get("/players/:id/id-photo/:side", handler.NewPlayerHandler(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil).IDPhoto)
 	if resp, err := noStore.Test(httptest.NewRequest("GET", front, nil)); err != nil || resp.StatusCode != 404 {
 		t.Errorf("no storage: %v %v", resp, err)

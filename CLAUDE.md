@@ -37,7 +37,7 @@ DDD / Clean Architecture, organized in the standard four layers under `internal/
 internal/domain/          # entities, value objects, repository interfaces (no framework deps)
 internal/application/     # use cases, one file per use case, orchestration only
 internal/infrastructure/  # DB (bun ORM), PDF, QR, push notifications — implements domain interfaces
-internal/interfaces/http/ # Fiber handlers (thin: parse request → call use case → render view) + templates
+internal/interfaces/http/ # net/http handlers on the in-repo `web` toolkit (thin: parse request → call use case → render view) + templates
 ```
 
 Domain repository interfaces (e.g. `event.Repository`, `event.MatchRepository`) live in `internal/domain/*`; their bun-backed implementations live in `internal/infrastructure/persistence/bun/`.

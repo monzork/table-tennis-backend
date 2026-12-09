@@ -3,9 +3,8 @@ package handler
 import (
 	"net/http/httptest"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
-
-	"github.com/gofiber/fiber/v2"
 
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 )
@@ -21,10 +20,10 @@ func TestBuildBoardCards(t *testing.T) {
 }
 
 func TestSquadFromForm(t *testing.T) {
-	app := fiber.New()
+	app := web.New()
 	var got []string
 	var ok bool
-	app.Post("/", func(c *fiber.Ctx) error {
+	app.Post("/", func(c *web.Ctx) error {
 		got, ok = squadFromForm(c, "a", c.Query("f"))
 		return nil
 	})

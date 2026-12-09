@@ -6,11 +6,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 // Without login or PIN, a match can be scored until it is finished; after that
@@ -25,7 +24,7 @@ func TestPublicCannotReopenFinishedMatch(t *testing.T) {
 	post := func(path string, form url.Values) (int, string) {
 		t.Helper()
 		req := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
-		req.Header.Set("Content-Type", fiber.MIMEApplicationForm)
+		req.Header.Set("Content-Type", web.MIMEApplicationForm)
 		resp, err := app.Test(req, -1)
 		if err != nil {
 			t.Fatal(err)
@@ -55,7 +54,7 @@ func TestPublicCannotReopenFinishedMatch(t *testing.T) {
 	}
 
 	post("/public/matches/score/update", sets("1", "11"))
-	if code, _ := post("/public/matches/"+matchID+"/start", nil); code != fiber.StatusBadRequest {
+	if code, _ := post("/public/matches/"+matchID+"/start", nil); code != web.StatusBadRequest {
 		t.Errorf("restarting a finished match: got %d, want 400", code)
 	}
 	if got := winner(); got != "A" {

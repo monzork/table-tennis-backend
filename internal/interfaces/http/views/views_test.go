@@ -14,7 +14,7 @@ func TestTemplatesDropIndentation(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "page.html"), []byte("<ul>\n    <li>a  b</li>\n\t</ul>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	f, err := views.Templates(dir).Open("/page.html")
+	f, err := views.Templates(dir).Open("page.html")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +24,7 @@ func TestTemplatesDropIndentation(t *testing.T) {
 	if err != nil || statErr != nil || string(got) != "<ul>\n<li>a  b</li>\n</ul>" || info.Size() != int64(len(got)) {
 		t.Errorf("got %q (size %v) %v %v", got, info, err, statErr)
 	}
-	if _, err := views.Templates(dir).Open("/missing.html"); err == nil {
+	if _, err := views.Templates(dir).Open("missing.html"); err == nil {
 		t.Error("expected an error")
 	}
 }

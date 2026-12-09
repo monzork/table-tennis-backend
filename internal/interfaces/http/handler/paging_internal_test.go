@@ -2,12 +2,11 @@ package handler
 
 import (
 	"net/http/httptest"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	"table-tennis-backend/internal/application/leaderboard"
 	"table-tennis-backend/internal/domain/division"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 func TestPageRankingRepeatsNoDivisionHeader(t *testing.T) {
@@ -15,8 +14,8 @@ func TestPageRankingRepeatsNoDivisionHeader(t *testing.T) {
 		{Division: &division.Division{Name: "First"}, Players: make([]leaderboard.RankedPlayer, pageSize+10)},
 		{Division: &division.Division{Name: "Second"}, Players: make([]leaderboard.RankedPlayer, 5)},
 	}
-	app := fiber.New()
-	app.Get("/r", func(c *fiber.Ctx) error {
+	app := web.New()
+	app.Get("/r", func(c *web.Ctx) error {
 		page, next := pageRanking(c, groups)
 		if c.QueryInt("page") == 2 {
 			// The rest of the first division, headerless, then the second.

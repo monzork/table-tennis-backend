@@ -3,11 +3,10 @@ package handler
 import (
 	"fmt"
 	"table-tennis-backend/internal/application/event"
-
-	"github.com/gofiber/fiber/v2"
+	"table-tennis-backend/internal/interfaces/http/web"
 )
 
-func parseCreateEventCommand(c *fiber.Ctx) (event.CreateEventCommand, error) {
+func parseCreateEventCommand(c *web.Ctx) (event.CreateEventCommand, error) {
 	var body struct {
 		Name                  string `json:"name" form:"name"`
 		Type                  string `json:"type" form:"type"`
@@ -102,7 +101,7 @@ func parseCreateEventCommand(c *fiber.Ctx) (event.CreateEventCommand, error) {
 	}, nil
 }
 
-func parseUpdateEventCommand(c *fiber.Ctx) (event.UpdateEventCommand, error) {
+func parseUpdateEventCommand(c *web.Ctx) (event.UpdateEventCommand, error) {
 	id := c.Params("id")
 	var body struct {
 		Name                  string `form:"name"`

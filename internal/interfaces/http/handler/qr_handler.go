@@ -3,8 +3,7 @@ package handler
 import (
 	"strconv"
 	"table-tennis-backend/internal/domain/qrcode"
-
-	"github.com/gofiber/fiber/v2"
+	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 type QRHandler struct {
@@ -15,10 +14,10 @@ func NewQRHandler(generator qrcode.Generator) *QRHandler {
 	return &QRHandler{generator: generator}
 }
 
-func (h *QRHandler) Generate(c *fiber.Ctx) error {
+func (h *QRHandler) Generate(c *web.Ctx) error {
 	data := c.Query("data")
 	if data == "" {
-		return c.Status(fiber.StatusBadRequest).SendString("data parameter is required")
+		return c.Status(web.StatusBadRequest).SendString("data parameter is required")
 	}
 
 	sizeStr := c.Query("size", "250")
@@ -29,7 +28,7 @@ func (h *QRHandler) Generate(c *fiber.Ctx) error {
 
 	pngBytes, err := h.generator.Generate(data, size)
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString("failed to generate QR code")
+		return c.Status(web.StatusInternalServerError).SendString("failed to generate QR code")
 	}
 
 	c.Set("Content-Type", "image/png")

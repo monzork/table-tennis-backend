@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
 
 	"table-tennis-backend/internal/domain/idgen"
@@ -15,12 +16,6 @@ import (
 	"table-tennis-backend/internal/interfaces/http/i18n"
 	"table-tennis-backend/internal/interfaces/http/middleware"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/compress"
-	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/helmet"
-	"github.com/gofiber/fiber/v2/middleware/recover"
-	"github.com/gofiber/fiber/v2/middleware/session"
 	"github.com/joho/godotenv"
 )
 
@@ -40,17 +35,16 @@ func main() {
 	bun.Connect()
 
 	// Sessions live in the database so a restart doesn't log everyone out.
-	var sessionStorage fiber.Storage // nil falls back to memory
+	var sessionStorage web.Storage // nil falls back to memory
 	if s, err := bun.NewSessionStorage(context.Background(), bun.DB); err != nil {
 		slog.Error("sessions will not survive a restart", "err", err)
 	} else {
 		sessionStorage = s
 	}
 
-	store := session.New(session.Config{
+	store := web.NewSessionStore(web.SessionConfig{
 		Storage:        sessionStorage,
 		Expiration:     24 * time.Hour,
-		KeyLookup:      "cookie:session_id",
 		CookieSecure:   os.Getenv("DATABASE_URL") != "", // secure in production (PostgreSQL = prod)
 		CookieHTTPOnly: true,
 		CookieSameSite: "Lax",
@@ -61,18 +55,18 @@ func main() {
 	c := NewContainer(store, cfg)
 
 	engine := SetupTemplateEngine()
-	app := fiber.New(fiber.Config{
+	app := web.New(web.Config{
 		Views:             engine,
 		PassLocalsToViews: true,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		// Custom error handler — returns JSON for API calls, HTML for browser requests
-		ErrorHandler: func(ctx *fiber.Ctx, err error) error {
-			code := fiber.StatusInternalServerError
+		ErrorHandler: func(ctx *web.Ctx, err error) error {
+			code := web.StatusInternalServerError
 			msg := "Internal Server Error"
 			actualErr := err.Error()
-			if e, ok := err.(*fiber.Error); ok {
+			if e, ok := err.(*web.Error); ok {
 				code = e.Code
 				msg = e.Message
 			} else if isAdmin, _ := ctx.Locals("IsAdminSession").(bool); isAdmin {
@@ -81,8 +75,8 @@ func main() {
 				msg = actualErr
 			}
 			slog.Error("HTTP error", "status", code, "path", ctx.Path(), "msg", msg, "actual_error", actualErr, "ip", ctx.IP())
-			// Handlers also wrap raw errors in fiber.NewError(500, ...).
-			if isAdmin, _ := ctx.Locals("IsAdminSession").(bool); code >= fiber.StatusInternalServerError && !isAdmin {
+			// Handlers also wrap raw errors in web.NewError(500, ...).
+			if isAdmin, _ := ctx.Locals("IsAdminSession").(bool); code >= web.StatusInternalServerError && !isAdmin {
 				msg = "Internal Server Error"
 			}
 
@@ -91,11 +85,11 @@ func main() {
 				lang = "es"
 			}
 
-			if code == fiber.StatusNotFound {
+			if code == web.StatusNotFound {
 				if ctx.Get("HX-Request") != "" {
 					return ctx.Status(code).SendString(msg)
 				}
-				if renderErr := ctx.Status(code).Render("errors/404", fiber.Map{"Message": msg, "T": i18n.PrecomputedMaps[lang], "Lang": lang}); renderErr != nil {
+				if renderErr := ctx.Status(code).Render("errors/404", web.Map{"Message": msg, "T": i18n.PrecomputedMaps[lang], "Lang": lang}); renderErr != nil {
 					return ctx.Status(code).SendString(msg)
 				}
 				return nil
@@ -103,7 +97,7 @@ func main() {
 			if ctx.Get("HX-Request") != "" {
 				return ctx.Status(code).SendString(msg)
 			}
-			if renderErr := ctx.Status(code).Render("errors/500", fiber.Map{"Message": msg, "T": i18n.PrecomputedMaps[lang], "Lang": lang}); renderErr != nil {
+			if renderErr := ctx.Status(code).Render("errors/500", web.Map{"Message": msg, "T": i18n.PrecomputedMaps[lang], "Lang": lang}); renderErr != nil {
 				return ctx.Status(code).SendString(msg)
 			}
 			return nil
@@ -111,23 +105,21 @@ func main() {
 	})
 
 	// A panic fails its own request (logged with its stack) instead of the server.
-	app.Use(recover.New(recover.Config{EnableStackTrace: true}))
+	app.Use(web.Recover())
 
 	// Enable Security Headers.
 	// CrossOriginEmbedderPolicy is left at "unsafe-none": helmet's default of
 	// "require-corp" blocks cross-origin assets that don't send a
 	// Cross-Origin-Resource-Policy header.
-	app.Use(helmet.New(helmet.Config{
-		CrossOriginEmbedderPolicy: "unsafe-none",
-	}))
+	app.Use(web.Helmet("unsafe-none"))
 
 	// Enable CORS
 	allowedOrigins := os.Getenv("CORS_ORIGIN")
 	if allowedOrigins == "" {
 		allowedOrigins = "http://localhost:3000, http://127.0.0.1:3000, https://table-tennis-backend-8isa.onrender.com"
 	}
-	app.Use(cors.New(cors.Config{
-		AllowOrigins:     allowedOrigins,
+	app.Use(web.CORS(web.CORSConfig{
+		AllowOrigins:     strings.Split(allowedOrigins, ","),
 		AllowHeaders:     "Origin, Content-Type, Accept",
 		AllowCredentials: true,
 	}))
@@ -135,25 +127,22 @@ func main() {
 	// Reject state-changing requests sent by other sites (CSRF).
 	app.Use(middleware.SameOrigin(strings.Split(allowedOrigins, ",")...))
 
-	// Enable Gzip/Brotli compression for all text-based responses (HTML, CSS, JS, JSON)
-	app.Use(compress.New(compress.Config{
-		Level: compress.LevelBestSpeed,
-	}))
+	// Enable gzip compression for all text-based responses (HTML, CSS, JS, JSON)
+	app.Use(web.Compress())
 
 	// Static files with caching headers
-	app.Static("/static", "./static", fiber.Static{
-		MaxAge:        86400, // 24 hours
-		CacheDuration: 10 * time.Minute,
+	app.Static("/static", "./static", web.Static{
+		MaxAge: 86400, // 24 hours
 	})
-	app.Static("/open_tdm.jpeg", "./open_tdm.jpeg", fiber.Static{
+	app.Static("/open_tdm.jpeg", "./open_tdm.jpeg", web.Static{
 		MaxAge: 86400,
 	})
-	app.Static("/favicon.ico", "./favicon.ico", fiber.Static{
+	app.Static("/favicon.ico", "./favicon.ico", web.Static{
 		MaxAge: 86400,
 	})
 
 	// Global Translation Middleware
-	app.Use(func(ctx *fiber.Ctx) error {
+	app.Use(func(ctx *web.Ctx) error {
 		lang := ctx.Cookies("lang")
 		if lang != "es" && lang != "en" {
 			lang = "es"
@@ -168,7 +157,7 @@ func main() {
 	// valid admin session so templates (public and admin alike) can decide
 	// where "home" points. PassLocalsToViews makes IsAdminSession available
 	// in every template render without touching individual handlers.
-	app.Use(func(ctx *fiber.Ctx) error {
+	app.Use(func(ctx *web.Ctx) error {
 		isAdmin := false
 		isAccount := false
 		if sess, err := store.Get(ctx); err == nil {

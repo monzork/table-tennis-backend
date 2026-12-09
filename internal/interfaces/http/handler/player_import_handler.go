@@ -5,15 +5,15 @@ import (
 	"fmt"
 	"html"
 	"strconv"
+	"table-tennis-backend/internal/interfaces/http/web"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/xuri/excelize/v2"
 )
 
 // ImportTemplate returns a downloadable player template.
 // ?format=csv  → plain CSV
 // (default)    → styled .xlsx with example data, column notes and Elo fields
-func (h *PlayerHandler) ImportTemplate(c *fiber.Ctx) error {
+func (h *PlayerHandler) ImportTemplate(c *web.Ctx) error {
 	if c.Query("format") == "csv" {
 		c.Set("Content-Type", "text/csv")
 		c.Set("Content-Disposition", `attachment; filename="players_template.csv"`)
@@ -165,7 +165,7 @@ func (h *PlayerHandler) ImportTemplate(c *fiber.Ctx) error {
 
 	var buf bytes.Buffer
 	if err := f.Write(&buf); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "failed to generate template")
+		return web.NewError(web.StatusInternalServerError, "failed to generate template")
 	}
 
 	c.Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -175,17 +175,17 @@ func (h *PlayerHandler) ImportTemplate(c *fiber.Ctx) error {
 }
 
 // Import handles multipart file upload of CSV/XLSX and bulk-inserts players.
-func (h *PlayerHandler) Import(c *fiber.Ctx) error {
+func (h *PlayerHandler) Import(c *web.Ctx) error {
 	file, err := c.FormFile("file")
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).SendString(
+		return c.Status(web.StatusBadRequest).SendString(
 			`<p class="text-red-400 font-bold">✗ No file uploaded</p>`,
 		)
 	}
 
 	f, err := file.Open()
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).SendString(
+		return c.Status(web.StatusInternalServerError).SendString(
 			`<p class="text-red-400 font-bold">✗ Failed to open file</p>`,
 		)
 	}
@@ -193,7 +193,7 @@ func (h *PlayerHandler) Import(c *fiber.Ctx) error {
 
 	result, err := h.importPlayersUC.Execute(c.Context(), file.Filename, f)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).SendString(
+		return c.Status(web.StatusBadRequest).SendString(
 			fmt.Sprintf(`<p class="text-red-400 font-bold">✗ %s</p>`, html.EscapeString(err.Error())),
 		)
 	}

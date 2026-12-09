@@ -11,8 +11,7 @@ import (
 	eventDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/interfaces/http/i18n"
-
-	"github.com/gofiber/fiber/v2"
+	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 // RenderRankMovement renders the public leaderboard's rank-change indicator
@@ -62,7 +61,7 @@ func filterActivePlayers(players []*player.Player, showInactive bool) []*player.
 	return active
 }
 
-func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title string) error {
+func (h *LeaderboardHandler) renderRanking(c *web.Ctx, rankType string, title string) error {
 	query := c.Query("q")
 	divFilter := c.Query("division")
 	sortOrder := c.Query("sort", "points_desc")
@@ -136,7 +135,7 @@ func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title 
 	tMap := i18n.PrecomputedMaps[lang]
 	groups, next := pageRanking(c, result.Groups)
 
-	data := fiber.Map{
+	data := web.Map{
 		"Groups":        groups,
 		"Next":          next,
 		"Type":          title,
@@ -178,10 +177,10 @@ func (h *LeaderboardHandler) renderRanking(c *fiber.Ctx, rankType string, title 
 	return c.Render("rankings", data, "layouts/public")
 }
 
-func (h *LeaderboardHandler) GetSingles(c *fiber.Ctx) error {
+func (h *LeaderboardHandler) GetSingles(c *web.Ctx) error {
 	return h.renderRanking(c, "singles", "Singles")
 }
 
-func (h *LeaderboardHandler) GetDoubles(c *fiber.Ctx) error {
+func (h *LeaderboardHandler) GetDoubles(c *web.Ctx) error {
 	return h.renderRanking(c, "doubles", "Doubles")
 }

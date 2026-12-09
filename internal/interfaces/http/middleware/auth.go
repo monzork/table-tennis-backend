@@ -1,17 +1,16 @@
 package middleware
 
 import (
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
+	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 // Protected checks the session to see if the user is authenticated.
-func Protected(store *session.Store) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+func Protected(store *web.SessionStore) web.Handler {
+	return func(c *web.Ctx) error {
 		handleUnauthorized := func() error {
 			if c.Get("HX-Request") == "true" {
 				c.Set("HX-Redirect", "/admin/login")
-				return c.SendStatus(fiber.StatusUnauthorized)
+				return c.SendStatus(web.StatusUnauthorized)
 			}
 			return c.Redirect("/admin/login")
 		}

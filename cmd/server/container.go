@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"table-tennis-backend/internal/infrastructure/excel"
 	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	accountApp "table-tennis-backend/internal/application/account"
 	"table-tennis-backend/internal/application/dashboard"
@@ -26,8 +27,6 @@ import (
 	storageinfra "table-tennis-backend/internal/infrastructure/storage"
 	svgchartinfra "table-tennis-backend/internal/infrastructure/svgchart"
 	"table-tennis-backend/internal/interfaces/http/handler"
-
-	"github.com/gofiber/fiber/v2/middleware/session"
 )
 
 type Container struct {
@@ -49,7 +48,7 @@ type Container struct {
 	StorageKeepAlive *storageinfra.KeepAlive
 }
 
-func NewContainer(store *session.Store, cfg Config) *Container {
+func NewContainer(store *web.SessionStore, cfg Config) *Container {
 	var storageKeepAlive *storageinfra.KeepAlive
 	playerRepo := bun.NewPlayerRepository(bun.DB)
 	playerUC := player.NewRegisterPlayerUseCase(playerRepo)

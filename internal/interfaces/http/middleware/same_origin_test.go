@@ -2,17 +2,16 @@ package middleware_test
 
 import (
 	"net/http/httptest"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	"table-tennis-backend/internal/interfaces/http/middleware"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 func TestSameOrigin(t *testing.T) {
-	app := fiber.New()
+	app := web.New()
 	app.Use(middleware.SameOrigin("https://trusted.test", "not an origin"))
-	app.All("/", func(c *fiber.Ctx) error { return c.SendStatus(fiber.StatusOK) })
+	app.All("/", func(c *web.Ctx) error { return c.SendStatus(web.StatusOK) })
 
 	for _, tc := range []struct {
 		method, site, origin string

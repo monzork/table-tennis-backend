@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"table-tennis-backend/internal/interfaces/http/web"
 
-	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/leaderboard"
@@ -60,7 +60,7 @@ func NewTournamentHandler(
 	}
 }
 
-func (h *TournamentHandler) Create(c *fiber.Ctx) error {
+func (h *TournamentHandler) Create(c *web.Ctx) error {
 	lang := getLang(c)
 	e, err := h.createUC.Execute(c.Context(), createCommand(c))
 	if err != nil {
@@ -68,7 +68,7 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 	}
 
 	var rowBuf strings.Builder
-	if err := c.App().Config().Views.Render(&rowBuf, "admin/partials/tournament-row", fiber.Map{
+	if err := c.App().Views().Render(&rowBuf, "admin/partials/tournament-row", web.Map{
 		"Tournament": e,
 		"T":          tMap(lang)["T"],
 	}); err != nil {
@@ -96,7 +96,7 @@ func (h *TournamentHandler) Create(c *fiber.Ctx) error {
 	return c.SendString(rowStr)
 }
 
-func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
+func (h *TournamentHandler) Detail(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 
@@ -140,7 +140,7 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 		eventAges = t.AgeCategories()
 	}
 
-	return c.Render("admin/tournament-detail", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/tournament-detail", merge(tMap(lang), web.Map{
 		"Candidates":      candidates,
 		"EnrollEvents":    enrollEvents,
 		"YouthCategories": youthCategories,
@@ -150,7 +150,7 @@ func (h *TournamentHandler) Detail(c *fiber.Ctx) error {
 	}), "layouts/admin")
 }
 
-func (h *TournamentHandler) Delete(c *fiber.Ctx) error {
+func (h *TournamentHandler) Delete(c *web.Ctx) error {
 	id := c.Params("id")
 	if err := h.deleteUC.Execute(c.Context(), id); err != nil {
 		return ErrorHandler(err)
@@ -165,7 +165,7 @@ func (h *TournamentHandler) Delete(c *fiber.Ctx) error {
 	return c.SendString("")
 }
 
-func (h *TournamentHandler) DeleteBulk(c *fiber.Ctx) error {
+func (h *TournamentHandler) DeleteBulk(c *web.Ctx) error {
 	var body struct {
 		IDs []string `json:"ids" form:"ids"`
 	}
@@ -181,7 +181,7 @@ func (h *TournamentHandler) DeleteBulk(c *fiber.Ctx) error {
 
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Redirect", "/admin/tournaments")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect("/admin/tournaments")
 }
@@ -226,7 +226,7 @@ func sortEventsForPublicDisplay(events []*domainEvent.Event, divisions []*divisi
 	})
 }
 
-func (h *TournamentHandler) PublicDetail(c *fiber.Ctx) error {
+func (h *TournamentHandler) PublicDetail(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 
@@ -257,7 +257,7 @@ func (h *TournamentHandler) PublicDetail(c *fiber.Ctx) error {
 		sortEventsForPublicDisplay(res.tournament.Events, res.divisions)
 	}
 
-	return c.Render("public/tournament-detail", merge(tMap(lang), fiber.Map{
+	return c.Render("public/tournament-detail", merge(tMap(lang), web.Map{
 		"Tournament":   res.tournament,
 		"Divisions":    res.divisions,
 		"Type":         "Events", // highlight events tab in layout
@@ -266,13 +266,13 @@ func (h *TournamentHandler) PublicDetail(c *fiber.Ctx) error {
 	}), "layouts/public")
 }
 
-func (h *TournamentHandler) PublicList(c *fiber.Ctx) error {
+func (h *TournamentHandler) PublicList(c *web.Ctx) error {
 	lang := getLang(c)
 	tournaments, err := h.getAll.Execute(c.Context())
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	return c.Render("public/events", merge(tMap(lang), fiber.Map{
+	return c.Render("public/events", merge(tMap(lang), web.Map{
 		"Tournaments":  tournaments,
 		"Type":         "Events",
 		"OGImage":      c.BaseURL() + "/open_tdm.jpeg",
@@ -281,7 +281,7 @@ func (h *TournamentHandler) PublicList(c *fiber.Ctx) error {
 	}), "layouts/public")
 }
 
-func (h *TournamentHandler) ExportEventPDF(c *fiber.Ctx) error {
+func (h *TournamentHandler) ExportEventPDF(c *web.Ctx) error {
 	idStr := c.Params("id")
 	pdfBytes, err := h.exportPdfUC.Execute(playerDomain.WithActor(c.Context(), adminUsername(c)), idStr, getLang(c))
 	if err != nil {
@@ -326,7 +326,7 @@ func (h *TournamentHandler) WithEditEvents(uc *tournament.EditTournamentEventsUs
 }
 
 // editFormData is what the edit form shows about ranking and events.
-func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain.Division) fiber.Map {
+func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain.Division) web.Map {
 	selected := map[string]bool{}
 	for _, id := range t.DivisionIDs {
 		selected[id] = true
@@ -348,7 +348,7 @@ func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain
 		kind := c.Key[len(c.Type):]
 		missing = append(missing, category{c.Key, i18n.T(lang, "admin.tournaments."+c.Type) + " " + i18n.T(lang, "admin.tournaments."+strings.ToLower(kind))})
 	}
-	return merge(tMap(lang), fiber.Map{
+	return merge(tMap(lang), web.Map{
 		"Tournament":    t,
 		"DivPriorities": buildDivPriorities(divs, t),
 		"Divisions":     choices,
@@ -359,7 +359,7 @@ func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain
 	})
 }
 
-func (h *TournamentHandler) ShowEditForm(c *fiber.Ctx) error {
+func (h *TournamentHandler) ShowEditForm(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 	e, err := h.getByID.Execute(c.Context(), id)
@@ -371,7 +371,7 @@ func (h *TournamentHandler) ShowEditForm(c *fiber.Ctx) error {
 	return c.Render("admin/partials/tournament-edit-form", editFormData(lang, e, divs))
 }
 
-func (h *TournamentHandler) Update(c *fiber.Ctx) error {
+func (h *TournamentHandler) Update(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 	name := c.FormValue("name")
@@ -435,7 +435,7 @@ func (h *TournamentHandler) Update(c *fiber.Ctx) error {
 		if err := h.editEvents.Execute(c.Context(), cmd); err != nil {
 			for _, known := range []error{tournament.ErrEventNotEmpty, tournament.ErrEventHasPlay, tournament.ErrRankingHasPlay, tournament.ErrInvalidDivision} {
 				if errors.Is(err, known) {
-					return fiber.NewError(fiber.StatusBadRequest, err.Error())
+					return web.NewError(web.StatusBadRequest, err.Error())
 				}
 			}
 			return ErrorHandler(err)
@@ -454,7 +454,7 @@ func (h *TournamentHandler) Update(c *fiber.Ctx) error {
 			c.Set("HX-Refresh", "true")
 		}
 
-		return c.Render("admin/partials/tournament-edit-form", merge(editFormData(lang, e, divs), fiber.Map{
+		return c.Render("admin/partials/tournament-edit-form", merge(editFormData(lang, e, divs), web.Map{
 			"Success": true,
 		}))
 	}

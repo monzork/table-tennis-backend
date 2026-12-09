@@ -8,14 +8,12 @@ import (
 	"table-tennis-backend/internal/domain/bracket"
 	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
 	"table-tennis-backend/internal/interfaces/http/views"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/infrastructure/excel"
 
 	"html/template"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
-	"github.com/gofiber/template/html/v2"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	_ "modernc.org/sqlite"
@@ -49,7 +47,7 @@ func init() {
 
 var (
 	testDB *bun.DB
-	store  *session.Store
+	store  *web.SessionStore
 )
 
 func SetupTestDB() (*bun.DB, error) {
@@ -104,7 +102,7 @@ func SetupTestDB() (*bun.DB, error) {
 	return bunDB, nil
 }
 
-func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
+func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 	db, err := SetupTestDB()
 	if err != nil {
 		return nil, nil, nil, err
@@ -208,11 +206,11 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 
 	adminRepo := bunRepo.NewAdminRepository(db)
 
-	store = session.New()
+	store = web.NewSessionStore(web.SessionConfig{})
 	authHandler := handler.NewAuthHandler(store, adminRepo, securityInfra.NewBcryptHasher())
 	authMiddleware := middleware.Protected(store)
 
-	engine := html.NewFileSystem(views.Templates("../templates"), ".html")
+	engine := web.NewTemplates(views.Templates("../templates"), ".html")
 	type CountryInfo struct {
 		Code string
 		Name string
@@ -339,13 +337,13 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 		}
 		return *placement
 	})
-	app := fiber.New(fiber.Config{
+	app := web.New(web.Config{
 		Views:             engine,
 		PassLocalsToViews: true,
 	})
 
 	// Global Translation Middleware for tests
-	app.Use(func(c *fiber.Ctx) error {
+	app.Use(func(c *web.Ctx) error {
 		lang := c.Cookies("lang")
 		if lang != "es" && lang != "en" {
 			lang = "en"
@@ -371,7 +369,7 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 	sessStore := store // capture by value: `store` is a shared package var some
 	// nested SetupTestApp() calls in other subtests reassign; middleware.Protected
 	// below captures its store argument at construction time the same way.
-	app.Use(func(c *fiber.Ctx) error {
+	app.Use(func(c *web.Ctx) error {
 		isAdmin := false
 		if sess, err := sessStore.Get(c); err == nil {
 			isAdmin, _ = sess.Get("authenticated").(bool)
@@ -470,21 +468,21 @@ func SetupTestApp() (*fiber.App, *bun.DB, *session.Store, error) {
 
 	// Test-only bypass to establish an account session without a live Google
 	// OAuth client (exercised end-to-end separately in internal/infrastructure/oauth).
-	app.Post("/test/account-login", func(c *fiber.Ctx) error {
+	app.Post("/test/account-login", func(c *web.Ctx) error {
 		var body struct {
 			AccountID string `form:"accountId"`
 		}
 		if err := c.BodyParser(&body); err != nil {
-			return c.SendStatus(fiber.StatusBadRequest)
+			return c.SendStatus(web.StatusBadRequest)
 		}
 		sess, err := store.Get(c)
 		if err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		sess.Set("account_authenticated", true)
 		sess.Set("account_id", body.AccountID)
 		if err := sess.Save(); err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		return c.SendString("account logged in")
 	})

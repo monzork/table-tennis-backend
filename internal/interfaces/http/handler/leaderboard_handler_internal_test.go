@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http/httptest"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
@@ -12,8 +13,6 @@ import (
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/player"
 	svgchartinfra "table-tennis-backend/internal/infrastructure/svgchart"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 var distUC = leaderboard.NewGetDivisionDistributionUseCase(svgchartinfra.NewSVGGenerator())
@@ -70,8 +69,8 @@ func (m *erroringDivisionRepo) GetAll(ctx context.Context) ([]*divisionDomain.Di
 }
 
 var (
-	errPlayerRepo   = fiber.NewError(500, "player repo boom")
-	errDivisionRepo = fiber.NewError(500, "division repo boom")
+	errPlayerRepo   = web.NewError(500, "player repo boom")
+	errDivisionRepo = web.NewError(500, "division repo boom")
 )
 
 func TestRenderRankMovement(t *testing.T) {
@@ -107,22 +106,22 @@ func TestRenderRankMovement(t *testing.T) {
 func TestLeaderboardHandler_RenderRanking_Errors(t *testing.T) {
 	t.Run("renderRanking player error", func(t *testing.T) {
 		h := NewLeaderboardHandler(leaderboard.NewGetLeaderboardUseCase(&erroringPlayerRepo{}), division.NewDivisionUseCase(&mockDivisionRepo{}), distUC, rankMovementUC)
-		app := fiber.New()
+		app := web.New()
 		app.Get("/rankings/singles", h.GetSingles)
 		req := httptest.NewRequest("GET", "/rankings/singles", nil)
 		resp, _ := app.Test(req)
-		if resp.StatusCode == fiber.StatusOK {
+		if resp.StatusCode == web.StatusOK {
 			t.Errorf("expected non-200 for player repo error, got %d", resp.StatusCode)
 		}
 	})
 
 	t.Run("renderRanking division error", func(t *testing.T) {
 		h := NewLeaderboardHandler(leaderboard.NewGetLeaderboardUseCase(&mockPlayerRepo{}), division.NewDivisionUseCase(&erroringDivisionRepo{}), distUC, rankMovementUC)
-		app := fiber.New()
+		app := web.New()
 		app.Get("/rankings/singles", h.GetSingles)
 		req := httptest.NewRequest("GET", "/rankings/singles", nil)
 		resp, _ := app.Test(req)
-		if resp.StatusCode == fiber.StatusOK {
+		if resp.StatusCode == web.StatusOK {
 			t.Errorf("expected non-200 for division repo error, got %d", resp.StatusCode)
 		}
 	})

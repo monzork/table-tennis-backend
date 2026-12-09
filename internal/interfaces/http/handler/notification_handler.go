@@ -5,8 +5,7 @@ import (
 	appNotification "table-tennis-backend/internal/application/notification"
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/notification"
-
-	"github.com/gofiber/fiber/v2"
+	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 type NotificationHandler struct {
@@ -27,7 +26,7 @@ func (h *NotificationHandler) GetVAPIDPublicKey() string {
 	return h.vapidPubKey
 }
 
-func (h *NotificationHandler) Subscribe(c *fiber.Ctx) error {
+func (h *NotificationHandler) Subscribe(c *web.Ctx) error {
 	type WebPushSub struct {
 		Endpoint string `json:"endpoint"`
 		Keys     struct {
@@ -39,7 +38,7 @@ func (h *NotificationHandler) Subscribe(c *fiber.Ctx) error {
 	var req WebPushSub
 	if err := c.BodyParser(&req); err != nil {
 		slog.Error("Failed to parse push subscription", "err", err)
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request"})
+		return c.Status(web.StatusBadRequest).JSON(web.Map{"error": "invalid request"})
 	}
 
 	sub := notification.PushSubscription{
@@ -52,22 +51,22 @@ func (h *NotificationHandler) Subscribe(c *fiber.Ctx) error {
 
 	if err := h.repo.Save(&sub); err != nil {
 		slog.Error("Failed to save push subscription", "err", err)
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "internal error"})
+		return c.Status(web.StatusInternalServerError).JSON(web.Map{"error": "internal error"})
 	}
 
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
-func (h *NotificationHandler) Broadcast(c *fiber.Ctx) error {
+func (h *NotificationHandler) Broadcast(c *web.Ctx) error {
 	var msg appNotification.PushMessage
 	if err := c.BodyParser(&msg); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid message payload"})
+		return c.Status(web.StatusBadRequest).JSON(web.Map{"error": "invalid message payload"})
 	}
 
 	if err := h.broadcastUC.Execute(msg); err != nil {
 		slog.Error("Failed to broadcast push notification", "err", err)
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "internal error"})
+		return c.Status(web.StatusInternalServerError).JSON(web.Map{"error": "internal error"})
 	}
 
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }

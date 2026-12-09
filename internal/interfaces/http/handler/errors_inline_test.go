@@ -5,16 +5,15 @@ import (
 	"io"
 	"net/http/httptest"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
-
-	"github.com/gofiber/fiber/v2"
 
 	"table-tennis-backend/internal/domain/errs"
 )
 
 func TestInlineError(t *testing.T) {
-	app := fiber.New()
-	app.Get("/", func(c *fiber.Ctx) error {
+	app := web.New()
+	app.Get("/", func(c *web.Ctx) error {
 		c.Locals("IsAdminSession", c.Query("admin") == "1")
 		err := errors.New(c.Query("msg"))
 		if c.Query("invalid") == "1" {

@@ -6,6 +6,8 @@ import (
 	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
@@ -17,12 +19,9 @@ import (
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 	svgchartinfra "table-tennis-backend/internal/infrastructure/svgchart"
 	"table-tennis-backend/internal/interfaces/http/handler"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/template/html/v2"
 )
 
-func createTestLeaderboardApp(t *testing.T) *fiber.App {
+func createTestLeaderboardApp(t *testing.T) *web.App {
 	db, err := SetupTestDB()
 	if err != nil {
 		t.Fatalf("failed to setup test db: %v", err)
@@ -64,7 +63,7 @@ func createTestLeaderboardApp(t *testing.T) *fiber.App {
 	rankMovementUC := leaderboard.NewGetRankMovementUseCase(eventRepo)
 	lh := handler.NewLeaderboardHandler(leaderboardUC, divisionUC, distUC, rankMovementUC)
 
-	engine := html.New("../templates", ".html")
+	engine := web.NewTemplates(os.DirFS("../templates"), ".html")
 	type CountryInfo struct {
 		Code string
 		Name string
@@ -125,12 +124,12 @@ func createTestLeaderboardApp(t *testing.T) *fiber.App {
 		return *placement
 	})
 
-	app := fiber.New(fiber.Config{
+	app := web.New(web.Config{
 		Views:             engine,
 		PassLocalsToViews: true,
 	})
 
-	app.Use(func(c *fiber.Ctx) error {
+	app.Use(func(c *web.Ctx) error {
 		c.Locals("Lang", "en")
 		c.Locals("T", make(map[string]string))
 		return c.Next()

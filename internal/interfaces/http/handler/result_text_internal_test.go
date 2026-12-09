@@ -3,14 +3,13 @@ package handler
 import (
 	"net/http/httptest"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 func TestResultText(t *testing.T) {
-	app := fiber.New()
-	app.Get("/", func(c *fiber.Ctx) error {
+	app := web.New()
+	app.Get("/", func(c *web.Ctx) error {
 		a := resultText(c, "A", "Ana", "Bea", "x")
 		b := resultText(c, "B", "Ana", "Bea", "x")
 		if !strings.HasPrefix(a, "Ana") || !strings.HasPrefix(b, "Bea") || resultText(c, "", "Ana", "Bea", "x") != "x" {

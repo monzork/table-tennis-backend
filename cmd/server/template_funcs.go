@@ -6,12 +6,11 @@ import (
 	"strings"
 	"table-tennis-backend/internal/domain/bracket"
 	"table-tennis-backend/internal/interfaces/http/views"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"html/template"
 	"table-tennis-backend/internal/interfaces/http/handler"
 	"table-tennis-backend/internal/interfaces/http/i18n"
-
-	"github.com/gofiber/template/html/v2"
 )
 
 type CountryInfo struct {
@@ -49,8 +48,8 @@ var countriesList = []CountryInfo{
 	{"VEN", "Venezuela"},
 }
 
-func SetupTemplateEngine() *html.Engine {
-	engine := html.NewFileSystem(views.Templates("./internal/interfaces/http/templates"), ".html")
+func SetupTemplateEngine() *web.Templates {
+	engine := web.NewTemplates(views.Templates("./internal/interfaces/http/templates"), ".html")
 	engine.Reload(os.Getenv("DATABASE_URL") == "")
 	engine.AddFunc("countries", func() []CountryInfo {
 		return countriesList

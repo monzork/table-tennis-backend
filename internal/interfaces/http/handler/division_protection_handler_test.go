@@ -4,13 +4,12 @@ import (
 	"context"
 	"net/http/httptest"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	application "table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/interfaces/http/handler"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 type memoryHoldSettings struct{ s division.HoldSettings }
@@ -34,7 +33,7 @@ func (noTx) RunInTransaction(ctx context.Context, fn func(context.Context) error
 
 func TestDivisionHandler_SaveProtection(t *testing.T) {
 	store := &memoryHoldSettings{s: division.DefaultHoldSettings()}
-	app := fiber.New()
+	app := web.New()
 	app.Post("/divisions/protection", handler.NewDivisionHandler(nil).WithHoldSettings(application.NewHoldSettingsUseCase(store, store, noTx{})).SaveProtection)
 
 	for _, bad := range []string{"protection_tournaments=-1&relegation_buffer=40", "protection_tournaments=2&relegation_buffer=abc", "protection_tournaments=2&relegation_buffer=5000", ""} {

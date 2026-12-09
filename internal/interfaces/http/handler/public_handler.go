@@ -6,8 +6,7 @@ import (
 	appTournament "table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/player"
 	"table-tennis-backend/internal/interfaces/http/i18n"
-
-	"github.com/gofiber/fiber/v2"
+	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 type PublicHandler struct {
@@ -29,7 +28,7 @@ func NewPublicHandler(
 
 // getLang reads the preferred language exclusively from the cookie.
 // Defaults to "en" if no valid cookie is present.
-func getLang(c *fiber.Ctx) string {
+func getLang(c *web.Ctx) string {
 	if l := c.Cookies("lang"); l == "es" || l == "en" {
 		return l
 	}
@@ -39,12 +38,12 @@ func getLang(c *fiber.Ctx) string {
 // SetLang writes the chosen locale to a 1-year cookie and redirects the user
 // back to wherever they came from (Referer header) or to "/" as a fallback.
 // Route: GET /lang/:locale   (e.g. /lang/es  or  /lang/en)
-func (h *PublicHandler) SetLang(c *fiber.Ctx) error {
+func (h *PublicHandler) SetLang(c *web.Ctx) error {
 	locale := c.Params("locale")
 	if locale != "es" && locale != "en" {
 		locale = "en"
 	}
-	c.Cookie(&fiber.Cookie{
+	c.Cookie(&web.Cookie{
 		Name:     "lang",
 		Value:    locale,
 		MaxAge:   60 * 60 * 24 * 365, // 1 year
@@ -65,21 +64,21 @@ func (h *PublicHandler) SetLang(c *fiber.Ctx) error {
 
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Redirect", referer)
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
-	return c.Redirect(referer, fiber.StatusFound)
+	return c.Redirect(referer, web.StatusFound)
 }
 
-// tMap builds a fiber.Map with all translated strings under key "T".
-func tMap(lang string) fiber.Map {
-	return fiber.Map{
+// tMap builds a web.Map with all translated strings under key "T".
+func tMap(lang string) web.Map {
+	return web.Map{
 		"T":    i18n.PrecomputedMaps[lang],
 		"Lang": lang,
 	}
 }
 
-// merge adds extra keys into a fiber.Map (shallow).
-func merge(base fiber.Map, extra fiber.Map) fiber.Map {
+// merge adds extra keys into a web.Map (shallow).
+func merge(base web.Map, extra web.Map) web.Map {
 	for k, v := range extra {
 		base[k] = v
 	}
@@ -95,7 +94,7 @@ var NicaraguaDepartments = []string{
 	"RACCN", "RACCS",
 }
 
-func (h *PublicHandler) DepartmentInput(c *fiber.Ctx) error {
+func (h *PublicHandler) DepartmentInput(c *web.Ctx) error {
 	country := strings.TrimSpace(strings.ToUpper(c.Query("country")))
 	currentDept := c.Query("currentDepartment")
 	theme := c.Query("theme") // "register", "admin-add", "admin-edit"
@@ -103,21 +102,21 @@ func (h *PublicHandler) DepartmentInput(c *fiber.Ctx) error {
 	isNicaragua := country == "NIC" || country == "NICARAGUA" || country == "NI"
 	lang := getLang(c)
 
-	return c.Render("partials/department-input", merge(tMap(lang), fiber.Map{
+	return c.Render("partials/department-input", merge(tMap(lang), web.Map{
 		"IsNicaragua":          isNicaragua,
 		"NicaraguaDepartments": NicaraguaDepartments,
 		"Department":           currentDept,
 		"Theme":                theme,
 	}))
 }
-func (h *PublicHandler) ShowSignup(c *fiber.Ctx) error {
+func (h *PublicHandler) ShowSignup(c *web.Ctx) error {
 	lang := getLang(c)
-	return c.Render("register", merge(tMap(lang), fiber.Map{
+	return c.Render("register", merge(tMap(lang), web.Map{
 		"Title": i18n.T(lang, "register.title"),
 	}), "layouts/public")
 }
 
-func (h *PublicHandler) Register(c *fiber.Ctx) error {
+func (h *PublicHandler) Register(c *web.Ctx) error {
 	lang := getLang(c)
 	var body struct {
 		FirstName      string `form:"firstName"`
@@ -139,7 +138,7 @@ func (h *PublicHandler) Register(c *fiber.Ctx) error {
 
 	// Honeypot check: if 'website' is filled, it's likely a bot
 	if body.Honeypot != "" {
-		return c.Render("register-success", merge(tMap(lang), fiber.Map{
+		return c.Render("register-success", merge(tMap(lang), web.Map{
 			"Message": i18n.T(lang, "register.btn"),
 		}), "layouts/public")
 	}
@@ -165,7 +164,7 @@ func (h *PublicHandler) Register(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	return c.Render("register-success", merge(tMap(lang), fiber.Map{
+	return c.Render("register-success", merge(tMap(lang), web.Map{
 		"Title":   "Success",
 		"Message": body.FirstName + ", you are registered! Go to the rankings to see your profile.",
 	}), "layouts/public")
@@ -174,20 +173,20 @@ func (h *PublicHandler) Register(c *fiber.Ctx) error {
 // ── Event self-registration ──────────────────────────────────────────────
 
 // ShowTournamentRegistration lists all open events.
-func (h *PublicHandler) ShowTournamentRegistration(c *fiber.Ctx) error {
+func (h *PublicHandler) ShowTournamentRegistration(c *web.Ctx) error {
 	lang := getLang(c)
 	events, err := h.selfRegisterUC.GetOpenTournaments(c.Context())
 	if err != nil {
 		return ErrorHandler(err)
 	}
-	return c.Render("event-register", merge(tMap(lang), fiber.Map{
+	return c.Render("event-register", merge(tMap(lang), web.Map{
 		"Title":  i18n.T(lang, "tourney_reg.title"),
 		"Events": events,
 	}), "layouts/public")
 }
 
 // ShowTournamentRegisterForm renders the form for a specific event.
-func (h *PublicHandler) ShowTournamentRegisterForm(c *fiber.Ctx) error {
+func (h *PublicHandler) ShowTournamentRegisterForm(c *web.Ctx) error {
 	lang := getLang(c)
 	tid := c.Params("id")
 	events, err := h.selfRegisterUC.GetOpenTournaments(c.Context())
@@ -203,13 +202,13 @@ func (h *PublicHandler) ShowTournamentRegisterForm(c *fiber.Ctx) error {
 		}
 	}
 	if target == nil {
-		return c.Render("event-register", merge(tMap(lang), fiber.Map{
+		return c.Render("event-register", merge(tMap(lang), web.Map{
 			"Title":  i18n.T(lang, "tourney_reg.title"),
 			"Events": events,
 			"Error":  i18n.T(lang, "tourney_reg.not_found"),
 		}), "layouts/public")
 	}
-	return c.Render("event-register", merge(tMap(lang), fiber.Map{
+	return c.Render("event-register", merge(tMap(lang), web.Map{
 		"Title":              i18n.T(lang, "tourney_reg.title"),
 		"Events":             events,
 		"SelectedTournament": target,
@@ -218,7 +217,7 @@ func (h *PublicHandler) ShowTournamentRegisterForm(c *fiber.Ctx) error {
 }
 
 // RegisterToTournament handles the form submission for event self-registration.
-func (h *PublicHandler) RegisterToTournament(c *fiber.Ctx) error {
+func (h *PublicHandler) RegisterToTournament(c *web.Ctx) error {
 	lang := getLang(c)
 	var body struct {
 		EventID        string `form:"tournamentId"`
@@ -240,7 +239,7 @@ func (h *PublicHandler) RegisterToTournament(c *fiber.Ctx) error {
 
 	// Bot protection
 	if body.Honeypot != "" {
-		return c.Render("event-register-success", merge(tMap(lang), fiber.Map{
+		return c.Render("event-register-success", merge(tMap(lang), web.Map{
 			"Title":   i18n.T(lang, "tourney_reg.success_title"),
 			"Message": "Thank you!",
 		}), "layouts/public")
@@ -264,7 +263,7 @@ func (h *PublicHandler) RegisterToTournament(c *fiber.Ctx) error {
 	if err != nil {
 		// Re-render with error
 		events, _ := h.selfRegisterUC.GetOpenTournaments(c.Context())
-		return c.Render("event-register", merge(tMap(lang), fiber.Map{
+		return c.Render("event-register", merge(tMap(lang), web.Map{
 			"Title":   i18n.T(lang, "tourney_reg.title"),
 			"Events":  events,
 			"EventID": body.EventID,
@@ -272,7 +271,7 @@ func (h *PublicHandler) RegisterToTournament(c *fiber.Ctx) error {
 		}), "layouts/public")
 	}
 
-	return c.Render("event-register-success", merge(tMap(lang), fiber.Map{
+	return c.Render("event-register-success", merge(tMap(lang), web.Map{
 		"Title":          i18n.T(lang, "tourney_reg.success_title"),
 		"Message":        i18n.T(lang, "tourney_reg.success_msg"),
 		"TournamentName": t.Name,
@@ -281,7 +280,7 @@ func (h *PublicHandler) RegisterToTournament(c *fiber.Ctx) error {
 }
 
 // Sitemap generates a dynamic XML sitemap.
-func (h *PublicHandler) Sitemap(c *fiber.Ctx) error {
+func (h *PublicHandler) Sitemap(c *web.Ctx) error {
 	baseURL := c.BaseURL()
 	events, _ := h.selfRegisterUC.GetOpenTournaments(c.Context()) // we can use GetOpenTournaments or ideally all events if available. Actually, just public ones.
 

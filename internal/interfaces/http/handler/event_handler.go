@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
@@ -14,8 +15,6 @@ import (
 	"table-tennis-backend/internal/domain/errs"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 type EventHandler struct {
@@ -130,7 +129,7 @@ func NewEventHandler(
 	}
 }
 
-func (h *EventHandler) StartKnockout(c *fiber.Ctx) error {
+func (h *EventHandler) StartKnockout(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	divID := c.Params("divId")
 
@@ -144,7 +143,7 @@ func (h *EventHandler) StartKnockout(c *fiber.Ctx) error {
 	return c.SendString("")
 }
 
-func (h *EventHandler) Create(c *fiber.Ctx) error {
+func (h *EventHandler) Create(c *web.Ctx) error {
 	cmd, err := parseCreateEventCommand(c)
 	if err != nil {
 		fmt.Println(err)
@@ -158,10 +157,10 @@ func (h *EventHandler) Create(c *fiber.Ctx) error {
 	}
 
 	lang := getLang(c)
-	return c.Render("admin/partials/event-row", merge(tMap(lang), fiber.Map{"Event": t}))
+	return c.Render("admin/partials/event-row", merge(tMap(lang), web.Map{"Event": t}))
 }
 
-func (h *EventHandler) Detail(c *fiber.Ctx) error {
+func (h *EventHandler) Detail(c *web.Ctx) error {
 	id := c.Params("id")
 	statusFilter := c.Query("status", "all")
 	playerSearch := c.Query("player_search", "")
@@ -173,7 +172,7 @@ func (h *EventHandler) Detail(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	return c.Render("admin/event-detail", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/event-detail", merge(tMap(lang), web.Map{
 		"Event":            view.Event,
 		"Players":          view.Players,
 		"Divisions":        view.Divisions,
@@ -189,7 +188,7 @@ func (h *EventHandler) Detail(c *fiber.Ctx) error {
 	}), "layouts/admin")
 }
 
-func (h *EventHandler) AddOfficial(c *fiber.Ctx) error {
+func (h *EventHandler) AddOfficial(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	var body struct {
 		PlayerID string `form:"playerId"`
@@ -204,12 +203,12 @@ func (h *EventHandler) AddOfficial(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect(fmt.Sprintf("/admin/events/%s", tournamentID))
 }
 
-func (h *EventHandler) RemoveOfficial(c *fiber.Ctx) error {
+func (h *EventHandler) RemoveOfficial(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	playerID := c.Params("playerId")
 	if err := h.getByID.RemoveOfficial(c.Context(), tournamentID, playerID); err != nil {
@@ -218,12 +217,12 @@ func (h *EventHandler) RemoveOfficial(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect(fmt.Sprintf("/admin/events/%s", tournamentID))
 }
 
-func (h *EventHandler) RemoveParticipant(c *fiber.Ctx) error {
+func (h *EventHandler) RemoveParticipant(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	playerID := c.Params("playerId")
 	if err := h.removeParticipantUC.Execute(c.Context(), tournamentID, playerID); err != nil {
@@ -239,12 +238,12 @@ func (h *EventHandler) RemoveParticipant(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect(fmt.Sprintf("/admin/events/%s", tournamentID))
 }
 
-func (h *EventHandler) ShowEditForm(c *fiber.Ctx) error {
+func (h *EventHandler) ShowEditForm(c *web.Ctx) error {
 	id := c.Params("id")
 	view, err := h.editFormViewUC.Execute(c.Context(), id)
 	if err != nil {
@@ -252,14 +251,14 @@ func (h *EventHandler) ShowEditForm(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 	lang := getLang(c)
-	return c.Render("admin/partials/event-edit-form", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/partials/event-edit-form", merge(tMap(lang), web.Map{
 		"Event":     view.Event,
 		"Players":   view.Players,
 		"Divisions": view.Divisions,
 	}))
 }
 
-func (h *EventHandler) Update(c *fiber.Ctx) error {
+func (h *EventHandler) Update(c *web.Ctx) error {
 	cmd, err := parseUpdateEventCommand(c)
 	if err != nil {
 		fmt.Println(err)
@@ -273,13 +272,13 @@ func (h *EventHandler) Update(c *fiber.Ctx) error {
 
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	lang := getLang(c)
-	return c.Render("admin/partials/event-row", merge(tMap(lang), fiber.Map{"Event": t}))
+	return c.Render("admin/partials/event-row", merge(tMap(lang), web.Map{"Event": t}))
 }
 
-func (h *EventHandler) Delete(c *fiber.Ctx) error {
+func (h *EventHandler) Delete(c *web.Ctx) error {
 	id := c.Params("id")
 	if err := h.deleteUC.Execute(c.Context(), id); err != nil {
 		fmt.Println(err)
@@ -295,7 +294,7 @@ func (h *EventHandler) Delete(c *fiber.Ctx) error {
 	return c.SendString("")
 }
 
-func (h *EventHandler) Finish(c *fiber.Ctx) error {
+func (h *EventHandler) Finish(c *web.Ctx) error {
 	idStr := c.Params("id")
 	if err := h.finishUC.Execute(c.Context(), idStr); err != nil {
 		fmt.Println(err)
@@ -316,12 +315,12 @@ func (h *EventHandler) Finish(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
-	return c.JSON(fiber.Map{"status": tournamentDomain.StatusFinished})
+	return c.JSON(web.Map{"status": tournamentDomain.StatusFinished})
 }
 
-func (h *EventHandler) RegenerateGroupSeeds(c *fiber.Ctx) error {
+func (h *EventHandler) RegenerateGroupSeeds(c *web.Ctx) error {
 	idStr := c.Params("id")
 	if err := h.regenerateSeedsUC.Execute(c.Context(), idStr); err != nil {
 		fmt.Println(err)
@@ -329,12 +328,12 @@ func (h *EventHandler) RegenerateGroupSeeds(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Trigger", "reload-bracket, reload-matches")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
-	return c.JSON(fiber.Map{"status": "regenerated"})
+	return c.JSON(web.Map{"status": "regenerated"})
 }
 
-func (h *EventHandler) UpdateParticipantEloBefore(c *fiber.Ctx) error {
+func (h *EventHandler) UpdateParticipantEloBefore(c *web.Ctx) error {
 	idStr := c.Params("id")
 	var body struct {
 		PlayerID   string `form:"playerId"`
@@ -346,7 +345,7 @@ func (h *EventHandler) UpdateParticipantEloBefore(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 	if body.PlayerID == "" {
-		return fiber.NewError(fiber.StatusBadRequest, "playerId is required")
+		return web.NewError(web.StatusBadRequest, "playerId is required")
 	}
 	if err := h.updateParticipantEloUC.Execute(c.Context(), idStr, body.PlayerID, body.SinglesElo, body.DoublesElo); err != nil {
 		fmt.Println(err)
@@ -354,12 +353,12 @@ func (h *EventHandler) UpdateParticipantEloBefore(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Trigger", "reload-bracket, reload-matches")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
-	return c.JSON(fiber.Map{"status": "updated"})
+	return c.JSON(web.Map{"status": "updated"})
 }
 
-func (h *EventHandler) Export(c *fiber.Ctx) error {
+func (h *EventHandler) Export(c *web.Ctx) error {
 	idStr := c.Params("id")
 	csvBytes, err := h.exportUC.Execute(c.Context(), idStr)
 	if err != nil {
@@ -372,7 +371,7 @@ func (h *EventHandler) Export(c *fiber.Ctx) error {
 	return c.Send(csvBytes)
 }
 
-func (h *EventHandler) ExportPDF(c *fiber.Ctx) error {
+func (h *EventHandler) ExportPDF(c *web.Ctx) error {
 	idStr := c.Params("id")
 	pdfBytes, err := h.exportPdfUC.Execute(c.Context(), idStr, getLang(c))
 	if err != nil {
@@ -385,7 +384,7 @@ func (h *EventHandler) ExportPDF(c *fiber.Ctx) error {
 	return c.Send(pdfBytes)
 }
 
-func (h *EventHandler) MovePlayer(c *fiber.Ctx) error {
+func (h *EventHandler) MovePlayer(c *web.Ctx) error {
 	id := c.Params("id")
 	var body struct {
 		PlayerID      string `json:"playerId" form:"playerId"`
@@ -409,30 +408,30 @@ func (h *EventHandler) MovePlayer(c *fiber.Ctx) error {
 
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Trigger", "reload-bracket, reload-matches")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.SendString("OK")
 }
 
 // UnassignPlayer removes one player from their group (back to the unassigned tray).
-func (h *EventHandler) UnassignPlayer(c *fiber.Ctx) error {
+func (h *EventHandler) UnassignPlayer(c *web.Ctx) error {
 	if err := h.movePlayerUC.Unassign(c.Context(), c.Params("id"), c.Params("playerId")); err != nil {
 		return ErrorHandler(err)
 	}
 	c.Set("HX-Refresh", "true")
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
 // ForfeitParticipant records a walkover loss for every undecided match of a player/team.
-func (h *EventHandler) ForfeitParticipant(c *fiber.Ctx) error {
+func (h *EventHandler) ForfeitParticipant(c *web.Ctx) error {
 	if err := h.forfeitParticipantUC.Execute(c.Context(), c.Params("id"), c.Params("playerId")); err != nil {
 		return ErrorHandler(err)
 	}
 	c.Set("HX-Refresh", "true")
-	return c.SendStatus(fiber.StatusOK)
+	return c.SendStatus(web.StatusOK)
 }
 
-func (h *EventHandler) SaveKnockoutSeeds(c *fiber.Ctx) error {
+func (h *EventHandler) SaveKnockoutSeeds(c *web.Ctx) error {
 	id := c.Params("id")
 	var body struct {
 		DivID     string `json:"divId" form:"divId"`
@@ -450,12 +449,12 @@ func (h *EventHandler) SaveKnockoutSeeds(c *fiber.Ctx) error {
 
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Trigger", "reload-bracket, reload-matches")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.SendString("OK")
 }
 
-func (h *EventHandler) AddGroup(c *fiber.Ctx) error {
+func (h *EventHandler) AddGroup(c *web.Ctx) error {
 	id := c.Params("id")
 	var body struct {
 		DivisionName string `json:"divisionName" form:"divisionName"`
@@ -472,12 +471,12 @@ func (h *EventHandler) AddGroup(c *fiber.Ctx) error {
 
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Trigger", "reload-bracket, reload-matches")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.SendString("OK")
 }
 
-func (h *EventHandler) CreateTeam(c *fiber.Ctx) error {
+func (h *EventHandler) CreateTeam(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	var body struct {
 		Name string `form:"name"`
@@ -492,12 +491,12 @@ func (h *EventHandler) CreateTeam(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect(fmt.Sprintf("/admin/events/%s", tournamentID))
 }
 
-func (h *EventHandler) DeleteTeam(c *fiber.Ctx) error {
+func (h *EventHandler) DeleteTeam(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	teamID := c.Params("teamId")
 	if err := h.deleteTeamUC.Execute(c.Context(), teamID); err != nil {
@@ -506,12 +505,12 @@ func (h *EventHandler) DeleteTeam(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect(fmt.Sprintf("/admin/events/%s", tournamentID))
 }
 
-func (h *EventHandler) AssignPlayerToTeam(c *fiber.Ctx) error {
+func (h *EventHandler) AssignPlayerToTeam(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	teamID := c.Params("teamId")
 	var body struct {
@@ -527,12 +526,12 @@ func (h *EventHandler) AssignPlayerToTeam(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect(fmt.Sprintf("/admin/events/%s", tournamentID))
 }
 
-func (h *EventHandler) RemovePlayerFromTeam(c *fiber.Ctx) error {
+func (h *EventHandler) RemovePlayerFromTeam(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	teamID := c.Params("teamId")
 	playerID := c.Params("playerId")
@@ -542,19 +541,19 @@ func (h *EventHandler) RemovePlayerFromTeam(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
 	return c.Redirect(fmt.Sprintf("/admin/events/%s", tournamentID))
 }
 
-func (h *EventHandler) PublicList(c *fiber.Ctx) error {
+func (h *EventHandler) PublicList(c *web.Ctx) error {
 	lang := getLang(c)
 	events, err := h.getTournamentsUC.Execute(c.Context())
 	if err != nil {
 		fmt.Println(err)
 		return ErrorHandler(err)
 	}
-	return c.Render("public/events", merge(tMap(lang), fiber.Map{
+	return c.Render("public/events", merge(tMap(lang), web.Map{
 		"Events":       events,
 		"Type":         "Events",
 		"OGImage":      c.BaseURL() + "/open_tdm.jpeg",
@@ -565,7 +564,7 @@ func (h *EventHandler) PublicList(c *fiber.Ctx) error {
 
 // PublicRedirectToTournament sends old per-category public links (/events/:id) to
 // the parent tournament page; the category bracket itself now lives at /categories/:id.
-func (h *EventHandler) PublicRedirectToTournament(c *fiber.Ctx) error {
+func (h *EventHandler) PublicRedirectToTournament(c *web.Ctx) error {
 	id := c.Params("id")
 	ev, err := h.getByID.Execute(c.Context(), id)
 	if err != nil {
@@ -577,7 +576,7 @@ func (h *EventHandler) PublicRedirectToTournament(c *fiber.Ctx) error {
 	return c.Redirect("/tournaments/" + *ev.TournamentID)
 }
 
-func (h *EventHandler) PublicDetail(c *fiber.Ctx) error {
+func (h *EventHandler) PublicDetail(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 	statusFilter := c.Query("status", "all")
@@ -593,7 +592,7 @@ func (h *EventHandler) PublicDetail(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	return c.Render("public/event-detail", merge(tMap(lang), fiber.Map{
+	return c.Render("public/event-detail", merge(tMap(lang), web.Map{
 		"Event":            view.Event,
 		"Divisions":        view.Divisions,
 		"BracketViewModel": view.BracketViewModel,
@@ -610,7 +609,7 @@ func (h *EventHandler) PublicDetail(c *fiber.Ctx) error {
 	}), "layouts/public")
 }
 
-func (h *EventHandler) PublicTVDashboard(c *fiber.Ctx) error {
+func (h *EventHandler) PublicTVDashboard(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 	playerSearch := c.Query("player_search", "")
@@ -624,7 +623,7 @@ func (h *EventHandler) PublicTVDashboard(c *fiber.Ctx) error {
 
 	tables := event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event))
 
-	return c.Render("public/tv-dashboard", merge(tMap(lang), fiber.Map{
+	return c.Render("public/tv-dashboard", merge(tMap(lang), web.Map{
 		"Event":            view.Event,
 		"Divisions":        view.Divisions,
 		"BracketViewModel": view.BracketViewModel,
@@ -647,7 +646,7 @@ func (h *EventHandler) getOccupiedTables(ctx context.Context, t *tournamentDomai
 // BuildBoardCards delegates to the application layer so every board shares one implementation.
 var BuildBoardCards = event.BuildBoardCards
 
-func (h *EventHandler) Board(c *fiber.Ctx) error {
+func (h *EventHandler) Board(c *web.Ctx) error {
 	filter := boardFilter(c)
 	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), filter)
 	if err != nil {
@@ -658,9 +657,9 @@ func (h *EventHandler) Board(c *fiber.Ctx) error {
 }
 
 // boardData is what the board page and its refreshed columns both show.
-func (h *EventHandler) boardData(c *fiber.Ctx, view *event.BoardView) fiber.Map {
+func (h *EventHandler) boardData(c *web.Ctx, view *event.BoardView) web.Map {
 	tables := event.BuildTableVMs(view.Event, "", h.getOccupiedTables(c.Context(), view.Event))
-	return merge(tMap(getLang(c)), fiber.Map{
+	return merge(tMap(getLang(c)), web.Map{
 		"Event":          view.Event,
 		"View":           boardView(c),
 		"ParentID":       ptrOrEmpty(view.Event.TournamentID),
@@ -676,8 +675,8 @@ func (h *EventHandler) boardData(c *fiber.Ctx, view *event.BoardView) fiber.Map 
 	})
 }
 
-func (h *EventHandler) BoardColumns(c *fiber.Ctx) error {
-	err := renderBoardColumns(c, c.Params("id"), func() (fiber.Map, error) {
+func (h *EventHandler) BoardColumns(c *web.Ctx) error {
+	err := renderBoardColumns(c, c.Params("id"), func() (web.Map, error) {
 		view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), boardFilter(c))
 		if err != nil {
 			return nil, err
@@ -690,7 +689,7 @@ func (h *EventHandler) BoardColumns(c *fiber.Ctx) error {
 	return nil
 }
 
-func (h *EventHandler) ToggleSeedingLock(c *fiber.Ctx) error {
+func (h *EventHandler) ToggleSeedingLock(c *web.Ctx) error {
 	id := c.Params("id")
 
 	if err := h.toggleSeedingLockUC.Execute(c.Context(), id); err != nil {
@@ -701,7 +700,7 @@ func (h *EventHandler) ToggleSeedingLock(c *fiber.Ctx) error {
 	return c.SendStatus(200)
 }
 
-func (h *EventHandler) RecalculateElo(c *fiber.Ctx) error {
+func (h *EventHandler) RecalculateElo(c *web.Ctx) error {
 	id := c.Params("id")
 	if err := h.recalculateEloUC.Execute(c.Context(), id); err != nil {
 		fmt.Println(err)
@@ -709,7 +708,7 @@ func (h *EventHandler) RecalculateElo(c *fiber.Ctx) error {
 	}
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Refresh", "true")
-		return c.SendStatus(fiber.StatusOK)
+		return c.SendStatus(web.StatusOK)
 	}
-	return c.JSON(fiber.Map{"status": "recalculated"})
+	return c.JSON(web.Map{"status": "recalculated"})
 }

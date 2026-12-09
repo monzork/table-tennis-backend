@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"sync"
 	accountDomainPort "table-tennis-backend/internal/domain/account"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
 
 	accountApp "table-tennis-backend/internal/application/account"
@@ -13,9 +14,6 @@ import (
 	playerApp "table-tennis-backend/internal/application/player"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/interfaces/http/i18n"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
 )
 
 // AccountHandler serves the guardian-account area (/account/*), entirely
@@ -23,7 +21,7 @@ import (
 // account_id), its own middleware (AccountProtected), no shared template
 // chrome with the admin panel.
 type AccountHandler struct {
-	store        *session.Store
+	store        *web.SessionStore
 	googleClient accountDomainPort.IdentityProvider
 
 	loginUC                     *accountApp.LoginWithGoogleUseCase
@@ -69,7 +67,7 @@ func (h *AccountHandler) WithGetPlayerStatsUseCase(uc *playerApp.GetPlayerTourna
 }
 
 func NewAccountHandler(
-	store *session.Store,
+	store *web.SessionStore,
 	googleClient accountDomainPort.IdentityProvider,
 	loginUC *accountApp.LoginWithGoogleUseCase,
 	getAccountByIDUC *accountApp.GetAccountByIDUseCase,
@@ -104,7 +102,7 @@ func NewAccountHandler(
 
 // ── Auth ─────────────────────────────────────────────────────────────────
 
-func (h *AccountHandler) ShowLogin(c *fiber.Ctx) error {
+func (h *AccountHandler) ShowLogin(c *web.Ctx) error {
 	sess, err := h.store.Get(c)
 	if err == nil {
 		if auth := sess.Get("account_authenticated"); auth != nil && auth.(bool) {
@@ -112,7 +110,7 @@ func (h *AccountHandler) ShowLogin(c *fiber.Ctx) error {
 		}
 	}
 	lang := getLang(c)
-	return c.Render("account/login", merge(tMap(lang), fiber.Map{
+	return c.Render("account/login", merge(tMap(lang), web.Map{
 		"Title": i18n.T(lang, "account.login.title"),
 	}), "layouts/public")
 }
@@ -127,19 +125,19 @@ func randomState() (string, error) {
 
 // GoogleLogin builds a CSRF state, stashes it in the session, and redirects
 // to Google's consent screen.
-func (h *AccountHandler) GoogleLogin(c *fiber.Ctx) error {
+func (h *AccountHandler) GoogleLogin(c *web.Ctx) error {
 	sess, err := h.store.Get(c)
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "session error")
+		return web.NewError(web.StatusInternalServerError, "session error")
 	}
 
 	state, err := randomState()
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "failed to generate state")
+		return web.NewError(web.StatusInternalServerError, "failed to generate state")
 	}
 	sess.Set("oauth_state", state)
 	if err := sess.Save(); err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, "failed to save session")
+		return web.NewError(web.StatusInternalServerError, "failed to save session")
 	}
 
 	return c.Redirect(h.googleClient.AuthCodeURL(state))
@@ -147,28 +145,28 @@ func (h *AccountHandler) GoogleLogin(c *fiber.Ctx) error {
 
 // GoogleCallback verifies state, exchanges the code, and establishes the
 // account session — same HTMX-aware-redirect pattern as AuthHandler.Login.
-func (h *AccountHandler) GoogleCallback(c *fiber.Ctx) error {
+func (h *AccountHandler) GoogleCallback(c *web.Ctx) error {
 	lang := getLang(c)
 	sess, err := h.store.Get(c)
 	if err != nil {
-		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_session")}), "layouts/public")
+		return c.Render("account/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "account.login.err_session")}), "layouts/public")
 	}
 
 	expectedState, _ := sess.Get("oauth_state").(string)
 	state := c.Query("state")
 	if expectedState == "" || state != expectedState {
-		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_state")}), "layouts/public")
+		return c.Render("account/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "account.login.err_state")}), "layouts/public")
 	}
 	sess.Delete("oauth_state")
 
 	code := c.Query("code")
 	if code == "" {
-		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_oauth")}), "layouts/public")
+		return c.Render("account/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "account.login.err_oauth")}), "layouts/public")
 	}
 
 	info, err := h.googleClient.Exchange(c.Context(), code)
 	if err != nil {
-		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_oauth")}), "layouts/public")
+		return c.Render("account/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "account.login.err_oauth")}), "layouts/public")
 	}
 
 	acc, err := h.loginUC.Execute(c.Context(), accountApp.LoginWithGoogleCommand{
@@ -178,17 +176,17 @@ func (h *AccountHandler) GoogleCallback(c *fiber.Ctx) error {
 		PictureURL: info.Picture,
 	})
 	if err != nil {
-		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_oauth")}), "layouts/public")
+		return c.Render("account/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "account.login.err_oauth")}), "layouts/public")
 	}
 
 	// New session ID on privilege change, so a planted cookie can't be reused (session fixation).
 	if err := sess.Regenerate(); err != nil {
-		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_session")}), "layouts/public")
+		return c.Render("account/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "account.login.err_session")}), "layouts/public")
 	}
 	sess.Set("account_authenticated", true)
 	sess.Set("account_id", acc.ID)
 	if err := sess.Save(); err != nil {
-		return c.Render("account/login", merge(tMap(lang), fiber.Map{"Error": i18n.T(lang, "account.login.err_session")}), "layouts/public")
+		return c.Render("account/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "account.login.err_session")}), "layouts/public")
 	}
 
 	if c.Get("HX-Request") == "true" {
@@ -198,7 +196,7 @@ func (h *AccountHandler) GoogleCallback(c *fiber.Ctx) error {
 	return c.Redirect("/account")
 }
 
-func (h *AccountHandler) Logout(c *fiber.Ctx) error {
+func (h *AccountHandler) Logout(c *web.Ctx) error {
 	sess, err := h.store.Get(c)
 	if err == nil {
 		if err := sess.Destroy(); err != nil {
@@ -210,38 +208,38 @@ func (h *AccountHandler) Logout(c *fiber.Ctx) error {
 
 // ── Dashboard ────────────────────────────────────────────────────────────
 
-func (h *AccountHandler) accountID(c *fiber.Ctx) string {
+func (h *AccountHandler) accountID(c *web.Ctx) string {
 	id, _ := c.Locals("AccountID").(string)
 	return id
 }
 
-func (h *AccountHandler) Dashboard(c *fiber.Ctx) error {
+func (h *AccountHandler) Dashboard(c *web.Ctx) error {
 	lang := getLang(c)
 	accountID := h.accountID(c)
 
 	players, err := h.getLinkedPlayersUC.Execute(c.Context(), accountID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return web.NewError(web.StatusInternalServerError, err.Error())
 	}
 	pending, err := h.getGuardianPendingMatchesUC.Execute(c.Context(), accountID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return web.NewError(web.StatusInternalServerError, err.Error())
 	}
 
-	return c.Render("account/dashboard", merge(tMap(lang), fiber.Map{
+	return c.Render("account/dashboard", merge(tMap(lang), web.Map{
 		"Title":   i18n.T(lang, "account.dashboard.title"),
 		"Players": players,
 		"Pending": pending,
 	}), "layouts/public")
 }
 
-func (h *AccountHandler) PendingMatches(c *fiber.Ctx) error {
+func (h *AccountHandler) PendingMatches(c *web.Ctx) error {
 	lang := getLang(c)
 	pending, err := h.getGuardianPendingMatchesUC.Execute(c.Context(), h.accountID(c))
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return web.NewError(web.StatusInternalServerError, err.Error())
 	}
-	return c.Render("account/pending-matches", merge(tMap(lang), fiber.Map{
+	return c.Render("account/pending-matches", merge(tMap(lang), web.Map{
 		"Title":   i18n.T(lang, "account.pending.title"),
 		"Pending": pending,
 	}), "layouts/public")
@@ -249,31 +247,31 @@ func (h *AccountHandler) PendingMatches(c *fiber.Ctx) error {
 
 // ── My info ──────────────────────────────────────────────────────────────
 
-func (h *AccountHandler) ShowMyInfo(c *fiber.Ctx) error {
+func (h *AccountHandler) ShowMyInfo(c *web.Ctx) error {
 	lang := getLang(c)
 	acc, err := h.getAccountByIDUC.Execute(c.Context(), h.accountID(c))
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "account not found")
+		return web.NewError(web.StatusNotFound, "account not found")
 	}
-	return c.Render("account/my-info", merge(tMap(lang), fiber.Map{
+	return c.Render("account/my-info", merge(tMap(lang), web.Map{
 		"Title":   i18n.T(lang, "account.my_info.title"),
 		"Account": acc,
 	}), "layouts/public")
 }
 
-func (h *AccountHandler) UpdateMyInfo(c *fiber.Ctx) error {
+func (h *AccountHandler) UpdateMyInfo(c *web.Ctx) error {
 	var body struct {
 		Name string `json:"name" form:"name"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+		return web.NewError(web.StatusBadRequest, "invalid request body")
 	}
 	acc, err := h.updateAccountUC.Execute(c.Context(), h.accountID(c), body.Name)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 	lang := getLang(c)
-	return c.Render("account/my-info", merge(tMap(lang), fiber.Map{
+	return c.Render("account/my-info", merge(tMap(lang), web.Map{
 		"Title":   i18n.T(lang, "account.my_info.title"),
 		"Account": acc,
 		"Saved":   true,
@@ -282,14 +280,14 @@ func (h *AccountHandler) UpdateMyInfo(c *fiber.Ctx) error {
 
 // ── Child players ────────────────────────────────────────────────────────
 
-func (h *AccountHandler) ShowAddChildForm(c *fiber.Ctx) error {
+func (h *AccountHandler) ShowAddChildForm(c *web.Ctx) error {
 	lang := getLang(c)
-	return c.Render("account/player-form", merge(tMap(lang), fiber.Map{
+	return c.Render("account/player-form", merge(tMap(lang), web.Map{
 		"Title": i18n.T(lang, "account.player_form.add_title"),
 	}), "layouts/public")
 }
 
-func (h *AccountHandler) CreateChild(c *fiber.Ctx) error {
+func (h *AccountHandler) CreateChild(c *web.Ctx) error {
 	var body struct {
 		FirstName  string `json:"firstName" form:"firstName"`
 		LastName   string `json:"lastName" form:"lastName"`
@@ -299,7 +297,7 @@ func (h *AccountHandler) CreateChild(c *fiber.Ctx) error {
 		Department string `json:"department" form:"department"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+		return web.NewError(web.StatusBadRequest, "invalid request body")
 	}
 
 	bd, _ := time.Parse("2006-01-02", body.Birthdate)
@@ -314,7 +312,7 @@ func (h *AccountHandler) CreateChild(c *fiber.Ctx) error {
 		Department:        body.Department,
 	})
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 
 	if c.Get("HX-Request") == "true" {
@@ -326,14 +324,14 @@ func (h *AccountHandler) CreateChild(c *fiber.Ctx) error {
 
 // ── Claim an existing player ────────────────────────────────────────────
 
-func (h *AccountHandler) ShowClaimForm(c *fiber.Ctx) error {
+func (h *AccountHandler) ShowClaimForm(c *web.Ctx) error {
 	lang := getLang(c)
-	return c.Render("account/claim-player", merge(tMap(lang), fiber.Map{
+	return c.Render("account/claim-player", merge(tMap(lang), web.Map{
 		"Title": i18n.T(lang, "account.claim.title"),
 	}), "layouts/public")
 }
 
-func (h *AccountHandler) SearchClaimable(c *fiber.Ctx) error {
+func (h *AccountHandler) SearchClaimable(c *web.Ctx) error {
 	lang := getLang(c)
 	query := c.Query("q")
 
@@ -341,36 +339,36 @@ func (h *AccountHandler) SearchClaimable(c *fiber.Ctx) error {
 	if h.searchClaimableUC != nil && query != "" {
 		players, err := h.searchClaimableUC.Execute(c.Context(), query)
 		if err != nil {
-			return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+			return web.NewError(web.StatusInternalServerError, err.Error())
 		}
 		results = players
 	}
-	return c.Render("account/partials/claim-results", merge(tMap(lang), fiber.Map{
+	return c.Render("account/partials/claim-results", merge(tMap(lang), web.Map{
 		"Players": results,
 	}))
 }
 
-func (h *AccountHandler) ClaimPlayer(c *fiber.Ctx) error {
+func (h *AccountHandler) ClaimPlayer(c *web.Ctx) error {
 	if h.claimPlayerUC == nil {
-		return fiber.NewError(fiber.StatusBadRequest, "not available")
+		return web.NewError(web.StatusBadRequest, "not available")
 	}
 	playerID := c.Params("id")
 	if err := h.claimPlayerUC.Execute(c.Context(), h.accountID(c), playerID); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 	lang := getLang(c)
-	return c.Render("account/partials/claim-pending", merge(tMap(lang), fiber.Map{}))
+	return c.Render("account/partials/claim-pending", merge(tMap(lang), web.Map{}))
 }
 
-func (h *AccountHandler) PlayerDetail(c *fiber.Ctx) error {
+func (h *AccountHandler) PlayerDetail(c *web.Ctx) error {
 	lang := getLang(c)
 	playerID := c.Params("id")
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), playerID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "player not found")
+		return web.NewError(web.StatusNotFound, "player not found")
 	}
 	if err := accountApp.EnsurePlayerBelongsToAccount(p, h.accountID(c)); err != nil {
-		return fiber.NewError(fiber.StatusForbidden, err.Error())
+		return web.NewError(web.StatusForbidden, err.Error())
 	}
 
 	// Only now that the player is known to be theirs.
@@ -382,10 +380,10 @@ func (h *AccountHandler) PlayerDetail(c *fiber.Ctx) error {
 	pending, err := h.getPlayerPendingMatches.Execute(c.Context(), playerID)
 	wg.Wait()
 	if err != nil {
-		return fiber.NewError(fiber.StatusInternalServerError, err.Error())
+		return web.NewError(web.StatusInternalServerError, err.Error())
 	}
 
-	return c.Render("account/player-detail", merge(tMap(lang), fiber.Map{
+	return c.Render("account/player-detail", merge(tMap(lang), web.Map{
 		"Title":       p.FullName(),
 		"Player":      p,
 		"Pending":     pending,
@@ -393,31 +391,31 @@ func (h *AccountHandler) PlayerDetail(c *fiber.Ctx) error {
 	}), "layouts/public")
 }
 
-func (h *AccountHandler) EditPlayer(c *fiber.Ctx) error {
+func (h *AccountHandler) EditPlayer(c *web.Ctx) error {
 	lang := getLang(c)
 	playerID := c.Params("id")
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), playerID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "player not found")
+		return web.NewError(web.StatusNotFound, "player not found")
 	}
 	if err := accountApp.EnsurePlayerBelongsToAccount(p, h.accountID(c)); err != nil {
-		return fiber.NewError(fiber.StatusForbidden, err.Error())
+		return web.NewError(web.StatusForbidden, err.Error())
 	}
 
-	return c.Render("account/player-form", merge(tMap(lang), fiber.Map{
+	return c.Render("account/player-form", merge(tMap(lang), web.Map{
 		"Title":  i18n.T(lang, "account.player_form.edit_title"),
 		"Player": p,
 	}), "layouts/public")
 }
 
-func (h *AccountHandler) UpdatePlayer(c *fiber.Ctx) error {
+func (h *AccountHandler) UpdatePlayer(c *web.Ctx) error {
 	playerID := c.Params("id")
 	existing, err := h.getPlayerByIDUC.Execute(c.Context(), playerID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "player not found")
+		return web.NewError(web.StatusNotFound, "player not found")
 	}
 	if err := accountApp.EnsurePlayerBelongsToAccount(existing, h.accountID(c)); err != nil {
-		return fiber.NewError(fiber.StatusForbidden, err.Error())
+		return web.NewError(web.StatusForbidden, err.Error())
 	}
 
 	var body struct {
@@ -429,7 +427,7 @@ func (h *AccountHandler) UpdatePlayer(c *fiber.Ctx) error {
 		Department string `json:"department" form:"department"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+		return web.NewError(web.StatusBadRequest, "invalid request body")
 	}
 
 	p, err := h.updatePlayerUC.Execute(c.Context(), playerID, body.FirstName, "", body.LastName, "",
@@ -437,7 +435,7 @@ func (h *AccountHandler) UpdatePlayer(c *fiber.Ctx) error {
 		"", "",
 		existing.SinglesElo, existing.DoublesElo)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 
 	if c.Get("HX-Request") == "true" {
@@ -453,7 +451,7 @@ func (h *AccountHandler) UpdatePlayer(c *fiber.Ctx) error {
 // "potential" matchup the account UI shows before any Match row exists for
 // it (:matchId is the literal "new" sentinel) — see event.BuildBoardCards
 // and ProposeMatchScoreUseCase's find-or-create handling.
-func (h *AccountHandler) ProposeScore(c *fiber.Ctx) error {
+func (h *AccountHandler) ProposeScore(c *web.Ctx) error {
 	matchID := c.Params("matchId")
 	if matchID == "new" {
 		matchID = ""
@@ -466,7 +464,7 @@ func (h *AccountHandler) ProposeScore(c *fiber.Ctx) error {
 		Sets       []string `json:"sets" form:"sets[]"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+		return web.NewError(web.StatusBadRequest, "invalid request body")
 	}
 	// fiber's BodyParser doesn't reliably bind repeated form keys into a
 	// slice field (same limitation worked around in match_handler.go) —
@@ -493,7 +491,7 @@ func (h *AccountHandler) ProposeScore(c *fiber.Ctx) error {
 
 	sets, err := matchApp.ParseSetScores(body.Sets)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 
 	err = h.proposeScoreUC.Execute(c.Context(), matchApp.ProposeMatchScoreCommand{
@@ -506,7 +504,7 @@ func (h *AccountHandler) ProposeScore(c *fiber.Ctx) error {
 		Sets:               sets,
 	})
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 
 	if c.Get("HX-Request") == "true" {
@@ -516,27 +514,27 @@ func (h *AccountHandler) ProposeScore(c *fiber.Ctx) error {
 	return c.Redirect("/account/pending-matches")
 }
 
-func (h *AccountHandler) ConfirmScore(c *fiber.Ctx) error {
+func (h *AccountHandler) ConfirmScore(c *web.Ctx) error {
 	matchID := c.Params("matchId")
 	var body struct {
 		PlayerID string `json:"playerId" form:"playerId"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+		return web.NewError(web.StatusBadRequest, "invalid request body")
 	}
 
 	// Ownership check: the confirming player must belong to this account.
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), body.PlayerID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "player not found")
+		return web.NewError(web.StatusNotFound, "player not found")
 	}
 	if err := accountApp.EnsurePlayerBelongsToAccount(p, h.accountID(c)); err != nil {
-		return fiber.NewError(fiber.StatusForbidden, err.Error())
+		return web.NewError(web.StatusForbidden, err.Error())
 	}
 
 	playerID := body.PlayerID
 	if err := h.confirmScoreUC.Execute(c.Context(), matchID, &playerID, false); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 
 	if c.Get("HX-Request") == "true" {
@@ -546,25 +544,25 @@ func (h *AccountHandler) ConfirmScore(c *fiber.Ctx) error {
 	return c.Redirect("/account/pending-matches")
 }
 
-func (h *AccountHandler) RejectScore(c *fiber.Ctx) error {
+func (h *AccountHandler) RejectScore(c *web.Ctx) error {
 	matchID := c.Params("matchId")
 	var body struct {
 		PlayerID string `json:"playerId" form:"playerId"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "invalid request body")
+		return web.NewError(web.StatusBadRequest, "invalid request body")
 	}
 
 	p, err := h.getPlayerByIDUC.Execute(c.Context(), body.PlayerID)
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "player not found")
+		return web.NewError(web.StatusNotFound, "player not found")
 	}
 	if err := accountApp.EnsurePlayerBelongsToAccount(p, h.accountID(c)); err != nil {
-		return fiber.NewError(fiber.StatusForbidden, err.Error())
+		return web.NewError(web.StatusForbidden, err.Error())
 	}
 
 	if err := h.rejectScoreUC.Execute(c.Context(), matchID, body.PlayerID); err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, err.Error())
+		return web.NewError(web.StatusBadRequest, err.Error())
 	}
 
 	if c.Get("HX-Request") == "true" {

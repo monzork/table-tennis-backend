@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 
 	tournamentDomain "table-tennis-backend/internal/domain/event"
@@ -16,7 +16,7 @@ import (
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
 
-func getSessionCookie(app *fiber.App) string {
+func getSessionCookie(app *web.App) string {
 	loginReq := httptest.NewRequest("POST", "/admin/login", strings.NewReader("username=admin&password=password"))
 	loginReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	loginResp, _ := app.Test(loginReq)

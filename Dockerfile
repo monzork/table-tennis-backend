@@ -37,7 +37,7 @@ WORKDIR /app
 # Copy the compiled binary
 COPY --from=builder /app/server .
 
-# Copy HTML templates required by Fiber's template engine at runtime
+# Copy HTML templates read by the template engine at runtime
 COPY --from=builder /app/internal/interfaces/http/templates ./internal/interfaces/http/templates
 
 # Copy static assets (CSS, JS, images)

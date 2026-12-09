@@ -4,29 +4,29 @@ import (
 	"strconv"
 	"sync"
 	tournamentDomain "table-tennis-backend/internal/domain/event"
+	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 
-	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
 
 // ShowMatchScorePage renders the standalone public score page for a match.
 // Accessed via /score/:matchId (shareable QR-code URL).
 // Renders the score form directly without requiring a PIN.
-func (h *MatchHandler) ShowMatchScorePage(c *fiber.Ctx) error {
+func (h *MatchHandler) ShowMatchScorePage(c *web.Ctx) error {
 	matchIDStr := c.Params("matchId")
 	if matchIDStr == "" {
 		matchIDStr = c.Params("id")
 	}
 	mUUID, err := uuid.Parse(matchIDStr)
 	if err != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "Invalid match ID")
+		return web.NewError(web.StatusBadRequest, "Invalid match ID")
 	}
 	m, err := h.matchRepo.GetState(c.Context(), mUUID.String())
 	if err != nil {
-		return fiber.NewError(fiber.StatusNotFound, "Match not found")
+		return web.NewError(web.StatusNotFound, "Match not found")
 	}
 
 	// Names, event rules and sets are independent: fetch them together, and
@@ -82,7 +82,7 @@ func (h *MatchHandler) ShowMatchScorePage(c *fiber.Ctx) error {
 		eventID = t.ID
 	}
 
-	return c.Render("public/match-score-page", fiber.Map{
+	return c.Render("public/match-score-page", web.Map{
 		"MatchID":     matchIDStr,
 		"EventID":     eventID,
 		"Stage":       m.Stage,
@@ -103,26 +103,26 @@ func (h *MatchHandler) ShowMatchScorePage(c *fiber.Ctx) error {
 // Accessed via /score/table/:tableNumber (shareable table QR-code URL).
 // If an active match (in_progress) is found on the table, it renders the score form directly.
 // Otherwise, it renders the table-no-match page.
-func (h *MatchHandler) ShowTableScorePage(c *fiber.Ctx) error {
+func (h *MatchHandler) ShowTableScorePage(c *web.Ctx) error {
 	tournamentIDStr := c.Params("tournamentId")
 	eventIDStr := c.Params("eventId")
 
 	if tournamentIDStr != "" {
 		if _, err := uuid.Parse(tournamentIDStr); err != nil {
-			return fiber.NewError(fiber.StatusBadRequest, "Invalid event ID")
+			return web.NewError(web.StatusBadRequest, "Invalid event ID")
 		}
 	} else if eventIDStr != "" {
 		if _, err := uuid.Parse(eventIDStr); err != nil {
-			return fiber.NewError(fiber.StatusBadRequest, "Invalid tournament ID")
+			return web.NewError(web.StatusBadRequest, "Invalid tournament ID")
 		}
 	} else {
-		return fiber.NewError(fiber.StatusBadRequest, "Missing event or tournament ID")
+		return web.NewError(web.StatusBadRequest, "Missing event or tournament ID")
 	}
 
 	tableNumberStr := c.Params("tableNumber")
 	tableNumber, err := strconv.Atoi(tableNumberStr)
 	if err != nil || tableNumber <= 0 {
-		return fiber.NewError(fiber.StatusBadRequest, "Invalid table number")
+		return web.NewError(web.StatusBadRequest, "Invalid table number")
 	}
 
 	// Query for an in_progress match on this table within the specific event or tournament
@@ -133,7 +133,7 @@ func (h *MatchHandler) ShowTableScorePage(c *fiber.Ctx) error {
 
 	if err != nil || m == nil {
 		// No match is in progress on this table.
-		return c.Render("public/table-no-match", fiber.Map{
+		return c.Render("public/table-no-match", web.Map{
 			"TableNumber": tableNumber,
 			"T":           tMap,
 			"Lang":        lang,
@@ -188,7 +188,7 @@ func (h *MatchHandler) ShowTableScorePage(c *fiber.Ctx) error {
 		eventID = t.ID
 	}
 
-	return c.Render("public/match-score-page", fiber.Map{
+	return c.Render("public/match-score-page", web.Map{
 		"MatchID":      matchIDStr,
 		"EventID":      eventID,
 		"Stage":        m.Stage,

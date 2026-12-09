@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 
-	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/tournament"
 	domainEvent "table-tennis-backend/internal/domain/event"
 )
 
 // createCommand reads the create-tournament form.
-func createCommand(c *fiber.Ctx) tournament.CreateTournamentCommand {
+func createCommand(c *web.Ctx) tournament.CreateTournamentCommand {
 	skipElo := c.FormValue("skipElo") == "on" || c.FormValue("skipElo") == "true"
 	divisionIDs := formValues(c, "divisionIds[]")
 	if id := c.FormValue("divisionId"); len(divisionIDs) == 0 && id != "" {
@@ -75,7 +75,7 @@ func createCommand(c *fiber.Ctx) tournament.CreateTournamentCommand {
 	}
 }
 
-func categoryConfig(c *fiber.Ctx, key string) tournament.CategoryConfig {
+func categoryConfig(c *web.Ctx, key string) tournament.CategoryConfig {
 	format := c.FormValue("format" + key)
 	if format == "" {
 		format = c.FormValue("format")

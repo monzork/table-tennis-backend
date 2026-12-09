@@ -7,14 +7,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	appNotification "table-tennis-backend/internal/application/notification"
 	"table-tennis-backend/internal/domain/notification"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/handler"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 type mockPushRepo struct {
@@ -62,7 +61,7 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 	h := handler.NewNotificationHandler(repo, "pubkey", broadcastUC)
 
-	app := fiber.New()
+	app := web.New()
 	app.Post("/api/subscribe", h.Subscribe)
 
 	t.Run("Valid subscription request", func(t *testing.T) {
@@ -120,7 +119,7 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 		errRepo := &mockPushRepo{saveErr: errors.New("db save error")}
 		errHandler := handler.NewNotificationHandler(errRepo, "pubkey", broadcastUC)
 
-		errApp := fiber.New()
+		errApp := web.New()
 		errApp.Post("/api/subscribe", errHandler.Subscribe)
 
 		payload := map[string]interface{}{
@@ -150,7 +149,7 @@ func TestNotificationHandler_Broadcast(t *testing.T) {
 	broadcastUC := appNotification.NewBroadcastPushNotificationUseCase(mockRepo, webpushInfra.NewSender("pubkey", "privkey"))
 	h := handler.NewNotificationHandler(mockRepo, "pubkey", broadcastUC)
 
-	app := fiber.New()
+	app := web.New()
 	app.Post("/api/broadcast", h.Broadcast)
 
 	t.Run("Valid broadcast message", func(t *testing.T) {
@@ -191,7 +190,7 @@ func TestNotificationHandler_Broadcast(t *testing.T) {
 		errUC := appNotification.NewBroadcastPushNotificationUseCase(errRepo, webpushInfra.NewSender("pubkey", "privkey"))
 		errHandler := handler.NewNotificationHandler(errRepo, "pubkey", errUC)
 
-		errApp := fiber.New()
+		errApp := web.New()
 		errApp.Post("/api/broadcast", errHandler.Broadcast)
 
 		msg := appNotification.PushMessage{Title: "T", Body: "B"}

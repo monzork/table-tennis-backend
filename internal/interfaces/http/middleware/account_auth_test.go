@@ -3,64 +3,62 @@ package middleware_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
 	"table-tennis-backend/internal/interfaces/http/middleware"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
 )
 
 func TestAccountProtectedMiddleware(t *testing.T) {
-	store := session.New()
+	store := web.NewSessionStore(web.SessionConfig{})
 
-	app := fiber.New()
+	app := web.New()
 
-	app.Post("/account-login-session", func(c *fiber.Ctx) error {
+	app.Post("/account-login-session", func(c *web.Ctx) error {
 		sess, err := store.Get(c)
 		if err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		sess.Set("account_authenticated", true)
 		sess.Set("account_id", "acc-123")
 		if err := sess.Save(); err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		return c.SendString("logged in")
 	})
 
-	app.Post("/admin-login-session", func(c *fiber.Ctx) error {
+	app.Post("/admin-login-session", func(c *web.Ctx) error {
 		sess, err := store.Get(c)
 		if err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		sess.Set("authenticated", true)
 		if err := sess.Save(); err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		return c.SendString("admin logged in")
 	})
 
-	app.Post("/account-login-session-missing-id", func(c *fiber.Ctx) error {
+	app.Post("/account-login-session-missing-id", func(c *web.Ctx) error {
 		sess, err := store.Get(c)
 		if err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		sess.Set("account_authenticated", true)
 		if err := sess.Save(); err != nil {
-			return c.SendStatus(fiber.StatusInternalServerError)
+			return c.SendStatus(web.StatusInternalServerError)
 		}
 		return c.SendString("logged in without id")
 	})
 
 	protected := app.Group("/account-area", middleware.AccountProtected(store))
-	protected.Get("/dashboard", func(c *fiber.Ctx) error {
+	protected.Get("/dashboard", func(c *web.Ctx) error {
 		accountID, _ := c.Locals("AccountID").(string)
 		return c.SendString("dashboard:" + accountID)
 	})
 
 	adminProtected := app.Group("/admin-area", middleware.Protected(store))
-	adminProtected.Get("/dashboard", func(c *fiber.Ctx) error {
+	adminProtected.Get("/dashboard", func(c *web.Ctx) error {
 		return c.SendString("admin dashboard")
 	})
 

@@ -1,13 +1,13 @@
 package handler
 
-import "github.com/gofiber/fiber/v2"
+import "table-tennis-backend/internal/interfaces/http/web"
 
 // formValues and queryValues return every value sent under a repeated name.
-func formValues(c *fiber.Ctx, key string) []string {
+func formValues(c *web.Ctx, key string) []string {
 	return texts(c.Request().PostArgs().PeekMulti(key))
 }
 
-func queryValues(c *fiber.Ctx, key string) []string {
+func queryValues(c *web.Ctx, key string) []string {
 	return texts(c.Request().URI().QueryArgs().PeekMulti(key))
 }
 

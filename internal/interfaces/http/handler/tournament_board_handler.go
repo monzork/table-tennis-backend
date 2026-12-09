@@ -6,14 +6,14 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 
-	"github.com/gofiber/fiber/v2"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/tournament"
 )
 
 // boardFilter reads the search box and ticked filters of a board page.
-func boardFilter(c *fiber.Ctx) tournament.BoardFilter {
+func boardFilter(c *web.Ctx) tournament.BoardFilter {
 	table, _ := strconv.Atoi(c.Query("table"))
 	return tournament.BoardFilter{
 		Query: c.Query("q"), Divisions: queryValues(c, "div"), Categories: queryValues(c, "cat"), Stages: queryValues(c, "stage"),
@@ -22,7 +22,7 @@ func boardFilter(c *fiber.Ctx) tournament.BoardFilter {
 }
 
 // boardFilterData is what a board's filter form shows: every choice, and which are set.
-func boardFilterData(f tournament.BoardFilter, divisions, categories, stages []string) fiber.Map {
+func boardFilterData(f tournament.BoardFilter, divisions, categories, stages []string) web.Map {
 	selected := func(values []string) map[string]bool {
 		m := make(map[string]bool, len(values))
 		for _, v := range values {
@@ -30,7 +30,7 @@ func boardFilterData(f tournament.BoardFilter, divisions, categories, stages []s
 		}
 		return m
 	}
-	return fiber.Map{
+	return web.Map{
 		"AllDivisions": divisions, "AllCategories": categories, "AllStages": stages,
 		"QueryQ": f.Query, "SelectedDivs": selected(f.Divisions), "SelectedCats": selected(f.Categories), "SelectedStages": selected(f.Stages),
 		"SelectedTable": f.Table, "FreeOnly": f.FreeOnly, "ShowAll": f.ShowAll,
@@ -39,7 +39,7 @@ func boardFilterData(f tournament.BoardFilter, divisions, categories, stages []s
 
 // boardView is the view the screen last chose, kept in a cookie so a reload
 // renders only that one: "columns" (the default) or "tables".
-func boardView(c *fiber.Ctx) string {
+func boardView(c *web.Ctx) string {
 	if c.Cookies("board-view") == "tables" {
 		return "tables"
 	}
@@ -60,16 +60,16 @@ var renderedBoards = event.NewBoardCache[boardPage]()
 // changes the HTML. The client's own version (v) is left out, being the point
 // of the comparison. "" when the filter has free text, which would make an
 // unbounded number of variants.
-func boardPageKey(c *fiber.Ctx, id string) string {
+func boardPageKey(c *web.Ctx, id string) string {
 	if c.Query("q") != "" {
 		return ""
 	}
 	var args []string
-	c.Context().QueryArgs().VisitAll(func(k, v []byte) {
+	for k, v := range c.Request().URI().QueryArgs().All() {
 		if string(k) != "v" {
 			args = append(args, string(k)+"="+string(v))
 		}
-	})
+	}
 	sort.Strings(args)
 	return id + "|" + getLang(c) + "|" + boardView(c) + "|" + strings.Join(args, "&")
 }
@@ -78,17 +78,16 @@ func boardPageKey(c *fiber.Ctx, id string) string {
 // build loads the board's data and runs only when no fresh render is shared.
 // A screen that sends the version it already has (query v) is answered 204, which
 // htmx does not swap, so an update that changed nothing visible costs it nothing.
-func renderBoardColumns(c *fiber.Ctx, id string, build func() (fiber.Map, error)) error {
+func renderBoardColumns(c *web.Ctx, id string, build func() (web.Map, error)) error {
 	render := func() (boardPage, error) {
 		data, err := build()
 		if err != nil {
 			return boardPage{}, err
 		}
-		if err := c.Render("admin/partials/board-columns", data); err != nil {
+		body, err := c.RenderBytes("admin/partials/board-columns", data)
+		if err != nil {
 			return boardPage{}, err
 		}
-		body := append([]byte(nil), c.Response().Body()...)
-		c.Response().ResetBody()
 		sum := sha1.Sum(body)
 		return boardPage{body: body, version: hex.EncodeToString(sum[:8])}, nil
 	}
@@ -102,16 +101,16 @@ func renderBoardColumns(c *fiber.Ctx, id string, build func() (fiber.Map, error)
 	if err != nil {
 		return err
 	}
-	c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+	c.Set(web.HeaderContentType, web.MIMETextHTMLCharsetUTF8)
 	c.Set("X-Board-Version", page.version)
 	if c.Query("v") == page.version {
-		return c.SendStatus(fiber.StatusNoContent)
+		return c.SendStatus(web.StatusNoContent)
 	}
 	return c.Send(page.body)
 }
 
-func boardData(c *fiber.Ctx, b tournament.Board) fiber.Map {
-	return merge(tMap(getLang(c)), fiber.Map{
+func boardData(c *web.Ctx, b tournament.Board) web.Map {
+	return merge(tMap(getLang(c)), web.Map{
 		"Tournament": b.Tournament,
 		"View":       boardView(c),
 		// Columns of a tournament board span its events and show which one each belongs to.
@@ -129,7 +128,7 @@ func boardData(c *fiber.Ctx, b tournament.Board) fiber.Map {
 	})
 }
 
-func (h *TournamentHandler) AdminBoard(c *fiber.Ctx) error {
+func (h *TournamentHandler) AdminBoard(c *web.Ctx) error {
 	filter := boardFilter(c)
 	b, err := h.getBoardUC.View(c.Context(), c.Params("id"), filter)
 	if err != nil {
@@ -145,7 +144,7 @@ func ptrOrEmpty(s *string) string {
 	return *s
 }
 
-func (h *TournamentHandler) PublicTVDashboard(c *fiber.Ctx) error {
+func (h *TournamentHandler) PublicTVDashboard(c *web.Ctx) error {
 	b, err := h.getBoardUC.View(c.Context(), c.Params("id"), tournament.BoardFilter{})
 	if err != nil {
 		return ErrorHandler(err)
@@ -153,8 +152,8 @@ func (h *TournamentHandler) PublicTVDashboard(c *fiber.Ctx) error {
 	return c.Render("public/tournament-board", boardData(c, b))
 }
 
-func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
-	err := renderBoardColumns(c, c.Params("id"), func() (fiber.Map, error) {
+func (h *TournamentHandler) BoardColumns(c *web.Ctx) error {
+	err := renderBoardColumns(c, c.Params("id"), func() (web.Map, error) {
 		b, err := h.getBoardUC.View(c.Context(), c.Params("id"), boardFilter(c))
 		if err != nil {
 			return nil, err
@@ -167,7 +166,7 @@ func (h *TournamentHandler) BoardColumns(c *fiber.Ctx) error {
 	return nil
 }
 
-func (h *TournamentHandler) TournamentHealth(c *fiber.Ctx) error {
+func (h *TournamentHandler) TournamentHealth(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 	t, err := h.getByID.Execute(c.Context(), id)
@@ -175,12 +174,12 @@ func (h *TournamentHandler) TournamentHealth(c *fiber.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	return c.Render("admin/tournament-health", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/tournament-health", merge(tMap(lang), web.Map{
 		"Tournament": t,
 	}), "layouts/admin")
 }
 
-func (h *TournamentHandler) TournamentHealthMetrics(c *fiber.Ctx) error {
+func (h *TournamentHandler) TournamentHealthMetrics(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
 	t, err := h.getByID.Execute(c.Context(), id)
@@ -194,7 +193,7 @@ func (h *TournamentHandler) TournamentHealthMetrics(c *fiber.Ctx) error {
 		avgMatchMinutes = metrics.AverageMatchDurationSeconds / 60
 	}
 
-	return c.Render("admin/partials/tournament-health-metrics", merge(tMap(lang), fiber.Map{
+	return c.Render("admin/partials/tournament-health-metrics", merge(tMap(lang), web.Map{
 		"Metrics":         metrics,
 		"AvgMatchMinutes": avgMatchMinutes,
 	}))

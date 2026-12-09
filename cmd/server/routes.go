@@ -3,33 +3,30 @@ package main
 import (
 	"table-tennis-backend/internal/interfaces/http/handler"
 	"table-tennis-backend/internal/interfaces/http/middleware"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
-
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
-	fiberws "github.com/gofiber/websocket/v2"
 )
 
-func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, accountMiddleware fiber.Handler) {
+func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, accountMiddleware web.Handler) {
 	// ==========================================
 	// HEALTH CHECK
 	// ==========================================
 
-	app.Get("/health", func(ctx *fiber.Ctx) error {
-		return ctx.JSON(fiber.Map{"status": "ok"})
+	app.Get("/health", func(ctx *web.Ctx) error {
+		return ctx.JSON(web.Map{"status": "ok"})
 	})
 
 	// Called on a schedule (e.g. daily by a Raspberry Pi) so the free Supabase project isn't paused;
 	// the keep-alive decides when a ping is actually due.
-	app.Get("/health/storage", limiter.New(limiter.Config{Max: 6, Expiration: time.Minute}), func(ctx *fiber.Ctx) error {
+	app.Get("/health/storage", web.Limiter(web.LimiterConfig{Max: 6, Expiration: time.Minute}), func(ctx *web.Ctx) error {
 		if c.StorageKeepAlive == nil {
-			return ctx.Status(fiber.StatusNotFound).JSON(fiber.Map{"status": "storage not configured"})
+			return ctx.Status(web.StatusNotFound).JSON(web.Map{"status": "storage not configured"})
 		}
 		pinged, err := c.StorageKeepAlive.Run(ctx.Context())
 		if err != nil {
-			return ctx.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{"status": "error"})
+			return ctx.Status(web.StatusServiceUnavailable).JSON(web.Map{"status": "error"})
 		}
-		return ctx.JSON(fiber.Map{"status": "ok", "pinged": pinged})
+		return ctx.JSON(web.Map{"status": "ok", "pinged": pinged})
 	})
 
 	// ==========================================
@@ -41,7 +38,7 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	app.Get("/rankings/doubles", c.LeaderboardHandler.GetDoubles)
 
 	// Redirect Root to Public Rankings
-	app.Get("/", func(ctx *fiber.Ctx) error {
+	app.Get("/", func(ctx *web.Ctx) error {
 		return ctx.Redirect("/rankings/singles")
 	})
 
@@ -97,7 +94,7 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	app.Get("/players/import/template", c.PlayerHandler.ImportTemplate) // public template download
 
 	// Push Notifications
-	app.Get("/api/vapid-public-key", func(ctx *fiber.Ctx) error {
+	app.Get("/api/vapid-public-key", func(ctx *web.Ctx) error {
 		return ctx.SendString(c.NotificationHandler.GetVAPIDPublicKey())
 	})
 	app.Post("/api/notifications/subscribe", c.NotificationHandler.Subscribe)
@@ -106,33 +103,33 @@ func SetupRoutes(app *fiber.App, c *Container, authMiddleware fiber.Handler, acc
 	// WEBSOCKET ROUTES
 	// ==========================================
 
-	app.Use("/ws", func(ctx *fiber.Ctx) error {
-		if fiberws.IsWebSocketUpgrade(ctx) {
+	app.Use("/ws", func(ctx *web.Ctx) error {
+		if ctx.IsWebSocketUpgrade() {
 			// Only allow same-origin or explicitly permitted origins
 			origin := ctx.Get("Origin")
-			host := ctx.Get("Host")
+			host := string(ctx.Request().Host())
 			if origin != "" && origin != "http://"+host && origin != "https://"+host {
-				return ctx.Status(fiber.StatusForbidden).SendString("Cross-origin WebSocket connections not allowed")
+				return ctx.Status(web.StatusForbidden).SendString("Cross-origin WebSocket connections not allowed")
 			}
 			ctx.Locals("allowed", true)
 			return ctx.Next()
 		}
-		return fiber.ErrUpgradeRequired
+		return web.ErrUpgradeRequired
 	})
-	app.Get("/ws/brackets/:tournamentId", fiberws.New(handler.WsBracketHandler))
+	app.Get("/ws/brackets/:tournamentId", web.WebSocket(handler.WsBracketHandler))
 
 	// ==========================================
 	// AUTHENTICATION ROUTES
 	// ==========================================
 
-	loginLimiter := limiter.New(limiter.Config{
+	loginLimiter := web.Limiter(web.LimiterConfig{
 		Max:        10,
 		Expiration: 1 * time.Minute,
-		KeyGenerator: func(ctx *fiber.Ctx) string {
+		KeyGenerator: func(ctx *web.Ctx) string {
 			return ctx.IP()
 		},
-		LimitReached: func(ctx *fiber.Ctx) error {
-			return ctx.Status(fiber.StatusTooManyRequests).SendString("Too many login attempts. Please wait a minute.")
+		LimitReached: func(ctx *web.Ctx) error {
+			return ctx.Status(web.StatusTooManyRequests).SendString("Too many login attempts. Please wait a minute.")
 		},
 	})
 

@@ -4,14 +4,13 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 func TestParseCreateEventCommand(t *testing.T) {
-	app := fiber.New()
-	app.Post("/create", func(c *fiber.Ctx) error {
+	app := web.New()
+	app.Post("/create", func(c *web.Ctx) error {
 		cmd, err := parseCreateEventCommand(c)
 		if err != nil {
 			return c.Status(400).SendString(err.Error())
@@ -65,8 +64,8 @@ func TestParseCreateEventCommand(t *testing.T) {
 }
 
 func TestParseUpdateEventCommand(t *testing.T) {
-	app := fiber.New()
-	app.Post("/update/:id", func(c *fiber.Ctx) error {
+	app := web.New()
+	app.Post("/update/:id", func(c *web.Ctx) error {
 		cmd, err := parseUpdateEventCommand(c)
 		if err != nil {
 			return c.Status(400).SendString(err.Error())

@@ -1,8 +1,7 @@
 package middleware
 
 import (
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/session"
+	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 // AccountProtected checks the session for a guardian-account login,
@@ -10,12 +9,12 @@ import (
 // guarantees "accounts can't reach /admin/*" (and vice versa) rather than a
 // route-level blocklist: an admin session never satisfies this guard, and an
 // account session never satisfies middleware.Protected.
-func AccountProtected(store *session.Store) fiber.Handler {
-	return func(c *fiber.Ctx) error {
+func AccountProtected(store *web.SessionStore) web.Handler {
+	return func(c *web.Ctx) error {
 		handleUnauthorized := func() error {
 			if c.Get("HX-Request") == "true" {
 				c.Set("HX-Redirect", "/account/login")
-				return c.SendStatus(fiber.StatusUnauthorized)
+				return c.SendStatus(web.StatusUnauthorized)
 			}
 			return c.Redirect("/account/login")
 		}

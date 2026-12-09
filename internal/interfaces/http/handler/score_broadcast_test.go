@@ -1,34 +1,34 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"table-tennis-backend/internal/application/event"
+	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
 	"table-tennis-backend/internal/interfaces/http/handler"
 
-	"github.com/fasthttp/websocket"
-	"github.com/gofiber/fiber/v2"
-	fiberws "github.com/gofiber/websocket/v2"
+	"github.com/gorilla/websocket"
 )
 
 // watchBroadcasts connects a viewer to the event's live channel and returns a
 // function that collects the JSON messages sent since the last call.
 func watchBroadcasts(t *testing.T, eventID string) func() []map[string]string {
 	t.Helper()
-	srv := fiber.New(fiber.Config{DisableStartupMessage: true})
-	srv.Get("/ws/brackets/:tournamentId", fiberws.New(handler.WsBracketHandler))
+	srv := web.New(web.Config{})
+	srv.Get("/ws/brackets/:tournamentId", web.WebSocket(handler.WsBracketHandler))
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	go srv.Listener(ln)
-	t.Cleanup(func() { srv.Shutdown() })
+	t.Cleanup(func() { srv.Shutdown(context.Background()) })
 
 	conn, _, err := websocket.DefaultDialer.Dial("ws://"+ln.Addr().String()+"/ws/brackets/"+eventID, nil)
 	if err != nil {
@@ -85,7 +85,7 @@ func TestScoreBroadcastPayload(t *testing.T) {
 	live := func(base, sets string) {
 		t.Helper()
 		req := httptest.NewRequest("POST", "/score/"+matchID+"/live", strings.NewReader(`{"base":`+base+`,"sets":`+sets+`}`))
-		req.Header.Set("Content-Type", fiber.MIMEApplicationJSON)
+		req.Header.Set("Content-Type", web.MIMEApplicationJSON)
 		if resp, err := app.Test(req, -1); err != nil || resp.StatusCode != 200 {
 			t.Fatalf("live %s: %v %v", sets, resp, err)
 		}
@@ -184,7 +184,7 @@ func TestLivePointKeepsBoardsUnlessTheyChange(t *testing.T) {
 	live := func(base, sets string) {
 		t.Helper()
 		req := httptest.NewRequest("POST", "/score/"+matchID+"/live", strings.NewReader(`{"base":`+base+`,"sets":`+sets+`}`))
-		req.Header.Set("Content-Type", fiber.MIMEApplicationJSON)
+		req.Header.Set("Content-Type", web.MIMEApplicationJSON)
 		if resp, err := app.Test(req, -1); err != nil || resp.StatusCode != 200 {
 			t.Fatalf("live %s: %v %v", sets, resp, err)
 		}
