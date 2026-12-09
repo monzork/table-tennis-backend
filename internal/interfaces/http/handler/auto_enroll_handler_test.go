@@ -89,7 +89,7 @@ func TestTournamentAutoEnroll(t *testing.T) {
 		t.Error("auto-enroll form not rendered")
 	}
 	// Without this the boosted "manage bracket" links never leave the page.
-	if !strings.Contains(page, `hx-disinherit="hx-select hx-select-oob hx-target hx-swap"`) {
+	if !strings.Contains(page, `<a href="/admin/events/`) || !strings.Contains(page, `hx-boost="false" class="inline-flex`) {
 		t.Error("event links inherit the refresh settings")
 	}
 }

@@ -7,9 +7,9 @@
     // ── WebSocket ─────────────────────────────────────────────────────────
     // Each JSON message becomes a <body> event named after data.tournament, so
     // containers reload with hx-trigger="score_updated from:body".
-    document.addEventListener('htmx:wsBeforeMessage', e => {
+    document.addEventListener('htmx:ws:before:message:incoming', async e => {
         let data;
-        try { data = JSON.parse(e.detail.message); } catch { return; } // HTML out-of-band swap
+        try { data = await e.detail.message.json(); } catch { return; } // HTML out-of-band swap
         if (data.tournament) htmx.trigger(document.body, data.tournament, data);
 
         if (e.target.hasAttribute('data-announce')) {
@@ -49,9 +49,9 @@
             el.className = STATUS_CLASSES[id][state];
         }
     }
-    document.addEventListener('htmx:wsOpen', () => showStatus('live'));
-    document.addEventListener('htmx:wsClose', () => showStatus('reconnecting'));
-    document.addEventListener('htmx:wsError', () => showStatus('reconnecting'));
+    document.addEventListener('htmx:ws:after:connection', () => showStatus('live'));
+    document.addEventListener('htmx:ws:close', () => showStatus('reconnecting'));
+    document.addEventListener('htmx:ws:error', () => showStatus('reconnecting'));
 
     // ── Voice announcements ───────────────────────────────────────────────
     const STAGE_LABELS_ES = {

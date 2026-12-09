@@ -6,10 +6,10 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <title>{{t .T "pin.score_entry"}}</title>
   <meta name="description" content="Submit scores for this table tennis match."/>
-  <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
+    {{template "layouts/htmx-head"}}
   <link rel="preload" href="/static/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/fonts/score-fonts.css?v=1">
-  <link rel="stylesheet" href="/static/dist/tailwind.css?v=10">
+  <link rel="stylesheet" href="/static/dist/tailwind.css?v=11">
   <link rel="stylesheet" href="/static/css/score-page.css?v=1">
 </head>
 <body>
@@ -69,7 +69,7 @@
         hx-trigger="confirmed"
         hx-target="#public-score-result"
         hx-swap="innerHTML"
-        hx-disabled-elt="find button[type='submit']"
+        hx-disable="find button[type='submit']"
         class="space-y-3 mb-4">
 
         <input type="hidden" name="tournamentId" value="{{.EventID}}">
@@ -97,7 +97,7 @@
 
         <div class="flex gap-3">
             <button type="submit" id="public-score-submit-btn"
-                class="w-full bg-white hover:bg-gray-100 text-black font-black py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg text-xs data-disabled-by-htmx:opacity-50 data-disabled-by-htmx:cursor-not-allowed">
+                class="w-full bg-white hover:bg-gray-100 text-black font-black py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg text-xs disabled:opacity-50 disabled:cursor-not-allowed">
                 {{t .T "score_pub.submit"}}
             </button>
         </div>

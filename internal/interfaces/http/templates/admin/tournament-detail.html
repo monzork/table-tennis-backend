@@ -144,9 +144,9 @@
     </div>
 
     <!-- Generated Brackets: re-fetched, with the player list, after an enrollment.
-         hx-disinherit keeps the links inside from picking up these settings,
-         which would swap this block instead of opening their page. -->
-    <div id="tournament-events" class="space-y-4" hx-get="/admin/tournaments/{{.Tournament.ID}}" hx-trigger="youth-enrolled from:body" hx-select="#tournament-events" hx-select-oob="#youth-list" hx-target="this" hx-swap="outerHTML" hx-disinherit="hx-select hx-select-oob hx-target hx-swap">
+         the links inside opt out of boosting (htmx 4 has no hx-disinherit), or they would
+         inherit these settings and swap this block instead of opening their page. -->
+    <div id="tournament-events" class="space-y-4" hx-get="/admin/tournaments/{{.Tournament.ID}}" hx-trigger="youth-enrolled from:body" hx-select="#tournament-events" hx-select-oob="#youth-list" hx-target="this" hx-swap="outerHTML">
         <h2 class="text-2xl font-extrabold uppercase tracking-tight">{{t .T "admin.tournament_detail.brackets_title"}} <span class="text-gray-500">({{len .Tournament.Events}})</span></h2>
         {{if gt (len .EventAges) 1}}
         <!-- hx-preserve keeps the picked age when the list is re-fetched -->
@@ -184,7 +184,7 @@
 
                 <div class="mt-6 pt-4 border-t border-white/5 flex justify-between items-center">
 
-                    <a href="/admin/events/{{.ID}}" class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-4 py-2 rounded-xl border border-white/10">
+                    <a href="/admin/events/{{.ID}}" hx-boost="false" class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-4 py-2 rounded-xl border border-white/10">
                         {{t $.T "admin.tournament_detail.manage_bracket"}}
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                     </a>
@@ -226,7 +226,7 @@
     </button>
     <h3 class="text-sm font-black uppercase tracking-widest text-white mb-6">{{t .T "admin.tournament_detail.add_event_modal_title"}}</h3>
     <form hx-post="/events" hx-swap="none"
-          hx-on::after-request="if(event.target === this && event.detail.successful) { location.reload(); }"
+          hx-on::after:request="if(event.target === this && event.detail.ctx.response.raw.ok) { location.reload(); }"
           class="space-y-4">
       <input type="hidden" name="eventId" value="{{.Tournament.ID}}">
       <input type="hidden" name="type" value="singles">
@@ -321,7 +321,7 @@ function filterEvents() {
 }
 
 // Refreshed lists arrive unfiltered: re-apply the filters.
-document.body.addEventListener('htmx:afterSettle', () => {
+document.body.addEventListener('htmx:after:settle', () => {
   filterEvents();
   const all = document.getElementById('youth-all');
   if (!all) return;

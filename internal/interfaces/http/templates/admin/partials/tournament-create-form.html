@@ -1,7 +1,7 @@
         <h2 class="text-3xl font-extrabold uppercase mb-8 tracking-tighter">{{t .T "admin.tournaments.modal_title_prefix"}} <span class="text-white">{{t .T "admin.tournaments.modal_title_suffix"}}</span>.</h2>
         
         <form hx-post="/tournaments" hx-target="#tournament-list" hx-swap="beforeend" 
-              hx-on::after-request="if(event.target === this && event.detail.successful) { document.getElementById('add-tournament-modal').close(); this.reset(); document.getElementById('empty-state')?.remove(); document.getElementById('customSinglesContainer').innerHTML = ''; }"
+              hx-on::after:request="if(event.target === this && event.detail.ctx.response.raw.ok) { document.getElementById('add-tournament-modal').close(); this.reset(); document.getElementById('empty-state')?.remove(); document.getElementById('customSinglesContainer').innerHTML = ''; }"
               class="space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">

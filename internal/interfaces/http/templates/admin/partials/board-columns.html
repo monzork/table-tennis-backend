@@ -3,7 +3,7 @@
 
 {{template "admin/partials/board-attention" .}}
 
-{{/* Only the active view is rendered; the board-view cookie decides it, see the view switch in admin.js. */}}
+{{/* Only the active view is rendered; the board-view cookie decides it (a view button asks with ?view=). */}}
 {{if eq (printf "%v" .View) "tables"}}
 {{/* ── Tables view: one tile per table, playing or free ── */}}
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 items-start">

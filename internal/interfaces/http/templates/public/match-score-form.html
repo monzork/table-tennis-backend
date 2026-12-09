@@ -24,7 +24,7 @@
     hx-trigger="confirmed"
     hx-target="#public-score-result"
     hx-swap="innerHTML"
-    hx-disabled-elt="find button[type='submit']"
+    hx-disable="find button[type='submit']"
     class="space-y-3 mb-4">
     
     <input type="hidden" name="tournamentId" value="{{.EventID}}">
@@ -69,7 +69,7 @@
             {{t .T "score_pub.cancel"}}
         </button>
         <button type="submit" id="public-score-submit-btn"
-            class="flex-2 bg-white hover:bg-gray-100 text-black font-black py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg text-xs data-disabled-by-htmx:opacity-50 data-disabled-by-htmx:cursor-not-allowed">
+            class="flex-2 bg-white hover:bg-gray-100 text-black font-black py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg text-xs disabled:opacity-50 disabled:cursor-not-allowed">
             {{t .T "score_pub.submit"}}
         </button>
     </div>

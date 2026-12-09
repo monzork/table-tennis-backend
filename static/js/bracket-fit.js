@@ -11,5 +11,5 @@
   }
   fit();
   window.addEventListener('resize', fit);
-  document.addEventListener('htmx:afterSettle', fit);
+  document.addEventListener('htmx:after:settle', fit);
 })();

@@ -55,7 +55,7 @@ func TestEditTournamentEvents(t *testing.T) {
 	if len(got) != 6 || got["singles women u13"] == nil || got["teams men open"] == nil {
 		t.Fatalf("created: %v", got)
 	}
-	if code, page := s.do("GET", "/admin/tournaments/"+parent.ID+"/edit", nil); code != 200 || !strings.Contains(page, `name="addCategories[]" value="singlesMen"`) || strings.Contains(page, `value="teamsMen"`) || !strings.Contains(page, `value="u13" checked`) || !strings.Contains(page, `hx-disinherit="hx-target hx-swap"`) {
+	if code, page := s.do("GET", "/admin/tournaments/"+parent.ID+"/edit", nil); code != 200 || !strings.Contains(page, `name="addCategories[]" value="singlesMen"`) || strings.Contains(page, `value="teamsMen"`) || !strings.Contains(page, `value="u13" checked`) || !strings.Contains(page, `hx-boost="false" class="block`) {
 		t.Errorf("form: %d %s", code, page)
 	}
 

@@ -95,11 +95,11 @@
   <div class="space-y-1.5">
     <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
       <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerAName}}</span>
-      <span class="text-lg font-black text-white tabular-nums italic">{{$C.ScoreA}}</span>
+      <span data-score class="text-lg font-black text-white tabular-nums italic">{{$C.ScoreA}}</span>
     </div>
     <div class="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
       <span class="text-xs font-bold text-white wrap-break-word leading-tight min-w-0 flex-1">{{$C.PlayerBName}}</span>
-      <span class="text-lg font-black text-white tabular-nums italic">{{$C.ScoreB}}</span>
+      <span data-score class="text-lg font-black text-white tabular-nums italic">{{$C.ScoreB}}</span>
     </div>
   </div>
   {{template "admin/partials/board-submatches" $C}}
@@ -111,7 +111,7 @@
   {{end}}
   <div class="proj-hide flex gap-1.5 w-full">
     <button class="flex-1 text-[10px] font-bold uppercase tracking-widest text-yellow-400 hover:text-yellow-300 border border-yellow-400/20 hover:border-yellow-400/40 bg-yellow-400/10 hover:bg-yellow-400/20 rounded-lg py-2 transition-all"
-      onclick="openScoreModal('/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}')">{{t $T "board.edit_score"}}</button>
+      hx-get="/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}" hx-target="#score-modal-body" hx-swap="innerHTML" data-modal="score-modal">{{t $T "board.edit_score"}}</button>
     {{if $C.MatchID}}
     {{template "admin/partials/board-move-table" .}}
     <button type="button" data-match-id="{{$C.MatchID}}" data-matchup="{{$C.PlayerAName}} vs {{$C.PlayerBName}}" data-table-number="{{if $C.TableNumber}}{{$C.TableNumber}}{{end}}"
@@ -143,13 +143,13 @@
   </div>
   {{template "admin/partials/board-submatches" $C}}
   <button class="proj-hide w-full text-[9px] font-bold uppercase tracking-widest text-gray-500 hover:text-gray-400 border border-white/5 hover:border-white/10 rounded-lg py-1.5 transition-all mt-1"
-    onclick="openScoreModal('/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}')">{{t $T "board.edit"}}</button>
+    hx-get="/admin/matches/score/form?tournamentId={{$eid}}&matchId={{$C.MatchID}}&stage={{$C.Stage}}&bestOf={{$C.BestOf}}&p1Id={{$C.P1Id}}&p2Id={{$C.P2Id}}" hx-target="#score-modal-body" hx-swap="innerHTML" data-modal="score-modal">{{t $T "board.edit"}}</button>
 </div>
 {{end}}
 
 {{/* Moves a running match to a free table. */}}
 {{define "admin/partials/board-move-table"}}
-<select data-fill="free-tables" onchange="if (this.value) htmx.ajax('POST', '/matches/{{.C.MatchID}}/table', {values: {tableNumber: this.value}, swap: 'none'})" title="{{t .B.T "board.move_table"}}" aria-label="{{t .B.T "board.move_table"}}"
+<select name="tableNumber" data-fill="free-tables" hx-post="/matches/{{.C.MatchID}}/table" hx-trigger="change[this.value]" hx-swap="none" title="{{t .B.T "board.move_table"}}" aria-label="{{t .B.T "board.move_table"}}"
   class="w-24 text-[10px] font-bold uppercase tracking-wider bg-club-panel border border-white/10 rounded-lg px-2 py-2 text-white/90 focus:outline-hidden focus:border-yellow-400/50">
   <option value="">⇄ {{t .B.T "board.move_table"}}</option>
 </select>

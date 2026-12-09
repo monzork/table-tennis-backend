@@ -1,6 +1,6 @@
 <div class="p-8 relative z-10">
     <h2 class="text-3xl font-black uppercase italic tracking-tight mb-8">{{if .Division.ID}}{{t .T "admin.division_form.edit_title"}} <span class="text-white">{{t .T "admin.division_form.word"}}</span>{{else}}{{t .T "admin.division_form.add_title"}} <span class="text-white">{{t .T "admin.division_form.word"}}</span>{{end}}</h2>
-    <form hx-post="/divisions" hx-target="{{if .Division.ID}}#division-{{.Division.ID}}{{else}}#division-list{{end}}" hx-swap="{{if .Division.ID}}outerHTML{{else}}beforeend{{end}}" hx-on::after-request="if(event.target === this && event.detail.successful) document.getElementById('divisionModal').close()">
+    <form hx-post="/divisions" hx-target="{{if .Division.ID}}#division-{{.Division.ID}}{{else}}#division-list{{end}}" hx-swap="{{if .Division.ID}}outerHTML{{else}}beforeend{{end}}" hx-on::after:request="if(event.target === this && event.detail.ctx.response.raw.ok) document.getElementById('divisionModal').close()">
         <input type="hidden" name="id" value="{{.Division.ID}}">
         <div class="space-y-6">
             <div>

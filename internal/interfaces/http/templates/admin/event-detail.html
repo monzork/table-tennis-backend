@@ -59,7 +59,7 @@
       <button hx-post="/admin/events/{{.Event.ID}}/regenerate-seeds"
         hx-swap="none"
         hx-confirm="{{t .T "admin.event_detail.regen_confirm"}}"
-        hx-on::response-error="showToast(event.detail.xhr.responseText, 'error')"
+        hx-on::response:error="showToast(event.detail.ctx.text, 'error')"
         {{if .Event.ManualSeedingLocked}}disabled title="{{t .T "admin.event_detail.seeding_locked_title"}}"{{end}}
         class="w-full sm:w-auto text-sm font-bold py-2 px-6 rounded-full transition-all uppercase tracking-wider text-center {{if .Event.ManualSeedingLocked}}bg-gray-800 text-gray-500 border border-gray-700 cursor-not-allowed opacity-50{{else}}bg-amber-500/20 hover:bg-amber-500/40 text-amber-400 border border-amber-500/30{{end}}">
         {{t .T "admin.event_detail.regen_btn"}}
@@ -68,7 +68,7 @@
       {{if not .Event.SkipElo}}
       <button hx-post="/admin/events/{{.Event.ID}}/recalculate-elo"
         hx-confirm="{{t .T "admin.event_detail.recalc_confirm"}}"
-        hx-on::response-error="showToast(event.detail.xhr.responseText, 'error')"
+        hx-on::response:error="showToast(event.detail.ctx.text, 'error')"
         class="w-full sm:w-auto bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold py-2 px-6 rounded-full transition-all uppercase tracking-wider shadow-lg shadow-amber-500/20 text-center font-bold">
         {{t .T "admin.event_detail.recalc_btn"}}
       </button>
@@ -454,8 +454,8 @@
       <p id="elo-edit-name" class="text-xs text-gray-500 mb-4"></p>
       <form hx-post="/admin/events/{{.Event.ID}}/participants/elo-before"
         hx-swap="none"
-        hx-on::before-request="document.getElementById('edit-elo-modal').close()"
-        hx-on::response-error="showToast(event.detail.xhr.responseText, 'error')"
+        hx-on::before:request="document.getElementById('edit-elo-modal').close()"
+        hx-on::response:error="showToast(event.detail.ctx.text, 'error')"
         class="space-y-4">
         <input type="hidden" id="elo-edit-player-id" name="playerId" value="">
         <div class="space-y-2">
@@ -493,7 +493,7 @@
   {{end}}
 
   {{/* ── Bracket/Groups Area ───────────────────────────────────── */}}
-  <section class="space-y-6" hx-ext="ws" ws-connect="/ws/brackets/{{.Event.ID}}">
+  <section class="space-y-6" hx-ws:connect="/ws/brackets/{{.Event.ID}}">
     <div class="flex items-center justify-between">
       <h2 class="text-xs font-bold uppercase text-gray-500 tracking-widest flex items-center gap-2">
         <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>

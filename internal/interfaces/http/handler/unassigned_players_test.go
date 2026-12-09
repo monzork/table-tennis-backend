@@ -68,7 +68,7 @@ func TestEventDetail_UnassignedPlayersTray(t *testing.T) {
 	// draggable, even though seeding is locked.
 	req := httptest.NewRequest("GET", fmt.Sprintf("/admin/events/%s", tourneyID), nil)
 	req.Header.Set("Cookie", sessionCookie)
-	req.Header.Set("HX-Target", "bracket-container") // as the page does on scroll
+	req.Header.Set("HX-Target", "div#bracket-container") // as htmx 4 sends it on scroll
 	resp, err := app.Test(req)
 	if err != nil {
 		t.Fatalf("failed to request event detail: %v", err)

@@ -214,7 +214,7 @@ func (h *PlayerHandler) Import(c *web.Ctx) error {
 	}
 
 	// Signal HTMX to refresh the player list after a short delay
-	c.Set("HX-Trigger-After-Settle", `{"refreshPlayerList": true}`)
+	c.Set("HX-Trigger", `{"refreshPlayerList": true}`)
 
 	return c.SendString(fmt.Sprintf(
 		`<p class="text-green-400 font-bold mb-1">✓ %s</p>%s`,

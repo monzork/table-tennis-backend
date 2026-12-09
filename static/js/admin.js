@@ -58,7 +58,7 @@ document.addEventListener('change', function(e) {
 });
 
 // After HTMX swaps the player grid, re-sync checked state from the hidden inputs.
-document.addEventListener('htmx:afterSwap', function(e) {
+document.addEventListener('htmx:after:settle', function(e) {
     const target = e.target;
     if (target && (target.id === 'player-selection-grid' || target.id === 'edit-player-selection-grid')) {
         const isEdit = target.id === 'edit-player-selection-grid';
@@ -316,21 +316,15 @@ function showToast(message, type = 'success') {
     }
 })();
 
-// htmx drops 4xx responses, which lost the error toasts the server sends with
-// them. Let those through, leaving the request's own target untouched.
-document.body.addEventListener('htmx:beforeSwap', function(evt) {
-    if (evt.detail.xhr.status === 400 && evt.detail.serverResponse.includes('beforeend:#toast-container')) {
-        evt.detail.shouldSwap = true;
-        evt.detail.swapOverride = 'none';
-    }
-});
+// 4xx/5xx responses do not swap (see the htmx-config meta), but their out-of-band
+// error toasts still do.
 // Sent by the server in the HX-Trigger header (e.g. "table is occupied").
 document.body.addEventListener('show-toast', function(evt) {
     showToast(evt.detail.message, evt.detail.type);
 });
 
 // Clear pending toast if HTMX returns a response error
-document.body.addEventListener('htmx:responseError', function() {
+document.body.addEventListener('htmx:response:error', function() {
     sessionStorage.removeItem('pending_toast');
 });
 
@@ -338,26 +332,18 @@ document.body.addEventListener('htmx:responseError', function() {
 document.body.addEventListener('htmx:confirm', function(evt) {
     const modal = document.getElementById('global-confirm-modal');
     // No hx-confirm, or no modal (htmx then asks with confirm() itself).
-    if (!evt.detail.question || !modal) return;
+    const question = evt.detail.ctx.confirm;
+    if (!question || !modal) return;
 
     evt.preventDefault();
-    document.getElementById('global-confirm-msg').textContent = evt.detail.question;
+    document.getElementById('global-confirm-msg').textContent = question;
     modal.returnValue = '';
     // Assigned, not added: this file runs again after boosted navigation.
     modal.onclose = () => {
-        if (modal.returnValue === 'ok') evt.detail.issueRequest(true);
+        if (modal.returnValue === 'ok') evt.detail.issueRequest();
+        else evt.detail.dropRequest(); // an unanswered confirm would hold the element's request queue
     };
     modal.showModal();
-});
-
-// Auto-reload bracket and matches after player move
-document.body.addEventListener('htmx:afterOnLoad', function(evt) {
-    const path = (evt.detail.pathInfo && evt.detail.pathInfo.requestPath) || 
-                 (evt.detail.requestConfig && evt.detail.requestConfig.path) || '';
-    if (path.includes('/move-player')) {
-        htmx.trigger('#bracket-container', 'reload-bracket');
-        htmx.trigger('#custom-matches-list', 'reload-matches');
-    }
 });
 
 // ── Drag & Drop ── JS reads data-* attributes at drop time → htmx.ajax() POST.
@@ -523,10 +509,11 @@ function selectQRMode(mode) {
     }
 }
 
-function openScoreModal(url) {
-    document.getElementById('score-modal').showModal();
-    htmx.ajax('GET', url, { target: '#score-modal-body', swap: 'innerHTML' });
-}
+// A control with data-modal="<dialog id>" opens that dialog as its request starts.
+document.addEventListener('htmx:before:request', e => {
+    const id = e.detail.ctx.sourceElement?.dataset?.modal;
+    if (id) document.getElementById(id)?.showModal();
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   const initDragToScroll = () => {
@@ -575,35 +562,34 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   
   initDragToScroll();
-  document.body.addEventListener('htmx:afterSwap', () => {
+  document.body.addEventListener('htmx:after:swap', () => {
       initDragToScroll();
   });
 });
 
-// The boards re-render #board-columns after score updates. Keep the page scroll,
-// each column's scroll and each match's chosen table across that swap, otherwise
-// starting or updating one match jumps around and resets every table dropdown.
+// The boards morph #board-columns in place after score updates, so scroll positions stay put
+// by themselves. A dropdown's chosen table does not: the dropdowns arrive with only their
+// placeholder (see fill below), so the option a match was given is added back after a morph.
 (function () {
-    const isBoard = e => e.detail.target && e.detail.target.id === 'board-columns';
+    const isBoard = t => t && t.id === 'board-columns';
     const key = f => f.getAttribute('hx-post');
     const tableSelects = root => root.querySelectorAll('form[hx-post] select[name="tableNumber"]');
     let saved = null;
-    document.addEventListener('htmx:beforeSwap', e => {
-        if (!isBoard(e) || !e.detail.shouldSwap) return; // a 204 swaps nothing
-        saved = { y: window.scrollY, cols: [...e.detail.target.querySelectorAll('[data-col]')].map(c => c.scrollTop), tables: {} };
-        tableSelects(e.detail.target).forEach(s => { if (s.value) saved.tables[key(s.form)] = s.value; });
+    document.addEventListener('htmx:before:swap', e => {
+        const ctx = e.detail.ctx;
+        if (!isBoard(ctx.target) || ctx.swap === 'none') return; // a 204 swaps nothing
+        saved = {};
+        tableSelects(ctx.target).forEach(s => { if (s.value) saved[key(s.form)] = s.value; });
     });
-    document.addEventListener('htmx:afterSettle', e => {
-        if (!isBoard(e) || !saved) return;
-        tableSelects(e.detail.target).forEach(s => {
-            const v = saved.tables[key(s.form)];
+    document.addEventListener('htmx:after:settle', e => {
+        if (!isBoard(e.target) || !saved) return;
+        tableSelects(e.target).forEach(s => {
+            const v = saved[key(s.form)];
             if (!v || s.value === v) return;
             // Dropdowns hold only their placeholder until used, so add the option back, unless the table was taken meanwhile.
             if (document.querySelector('#board-table-options option[value="' + v + '"]')?.disabled) return;
             s.add(new Option('T' + v, v, true, true));
         });
-        e.detail.target.querySelectorAll('[data-col]').forEach((c, i) => { c.scrollTop = saved.cols[i] || 0; });
-        window.scrollTo(0, saved.y);
         saved = null;
     });
 })();
@@ -611,32 +597,21 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── Board: columns/tables view, shared dropdown options, seating, menus, connection banner ──
 (function () {
     const board = () => document.getElementById('board-columns');
-    // The server renders the view named by this cookie, so it is the one source of truth.
-    const cookieView = () => (document.cookie.match(/(?:^|; )board-view=(columns|tables)/) || [])[1] || 'columns';
-    function showView(view) {
+    // The server renders the chosen view (and remembers it in the board-view cookie when a
+    // view button asks for it), so all that is left here is the instant feedback.
+    document.addEventListener('htmx:before:request', e => {
+        const view = e.detail.ctx.sourceElement?.dataset?.boardViewBtn;
+        if (!view) return;
         const b = board();
-        if (b) b.dataset.view = view;
+        if (!b || b.dataset.view === view) return e.preventDefault();
+        b.dataset.view = view;
         document.querySelectorAll('[data-board-view-btn]').forEach(btn =>
             btn.setAttribute('aria-pressed', btn.dataset.boardViewBtn === view));
-    }
-    function switchView(view) {
-        const b = board();
-        if (!b || b.dataset.view === view) return;
-        document.cookie = 'board-view=' + view + '; path=/; max-age=31536000; SameSite=Lax';
-        showView(view);
-        const v = document.querySelector('#board-filters [name="v"]');
-        if (v) v.value = ''; // never let the server answer "unchanged" to a view change
         const skeleton = document.getElementById('board-skeleton');
         if (skeleton) b.replaceChildren(skeleton.content.cloneNode(true));
-        htmx.trigger(document.body, 'board-view-changed');
-    }
-    const initView = () => showView(cookieView());
-    document.addEventListener('DOMContentLoaded', initView);
-    document.addEventListener('htmx:load', e => { if (e.target === document.body || e.target.id === 'board-filters') initView(); });
+    });
+    // A "more" menu closes when anything outside it is clicked.
     document.addEventListener('click', e => {
-        const btn = e.target.closest('[data-board-view-btn]');
-        if (btn) switchView(btn.dataset.boardViewBtn);
-        // A "more" menu closes when anything outside it is clicked.
         document.querySelectorAll('details.board-menu[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
     });
 
@@ -681,9 +656,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let wasDown = false;
     const banner = on => { const el = document.getElementById('board-offline'); if (el) el.hidden = !on; };
     const down = () => { wasDown = true; banner(true); };
-    document.addEventListener('htmx:wsClose', down);
-    document.addEventListener('htmx:wsError', down);
-    document.addEventListener('htmx:wsOpen', () => {
+    document.addEventListener('htmx:ws:close', down);
+    document.addEventListener('htmx:ws:error', down);
+    document.addEventListener('htmx:ws:after:connection', () => {
         banner(false);
         if (wasDown) { wasDown = false; htmx.trigger(document.body, 'score_updated'); }
     });
@@ -706,7 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     setInterval(tickWaiting, 30000);
-    document.addEventListener('htmx:afterSettle', tickWaiting);
+    document.addEventListener('htmx:after:settle', tickWaiting);
     document.addEventListener('DOMContentLoaded', tickWaiting);
 
     // Every scored point broadcasts score_updated, so a busy hall would reload the board several
@@ -717,11 +692,21 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastLive = 0, refreshTimer = 0;
     document.addEventListener('score_updated', e => {
         lastLive = Date.now();
-        // A live point that leaves the sets won unchanged changes nothing a card shows.
+        // A live point that leaves the sets won unchanged changes nothing a card shows; one that
+        // wins a set changes only the two numbers, which are written in place.
         const d = e.detail || {};
         if (d.scoreA !== undefined && !d.matchStatus) {
             const card = document.querySelector('[data-card="' + CSS.escape(d.matchId + '-p') + '"]');
-            if (card && card.dataset.sig.startsWith(d.scoreA + '-' + d.scoreB + '|')) return;
+            const prefix = d.scoreA + '-' + d.scoreB + '|';
+            if (card && card.dataset.sig.startsWith(prefix)) return;
+            const [a, b] = card ? card.querySelectorAll('[data-score]') : [];
+            if (a && b) {
+                a.textContent = d.scoreA;
+                b.textContent = d.scoreB;
+                card.dataset.sig = prefix + card.dataset.sig.slice(card.dataset.sig.indexOf('|') + 1);
+                flash(card);
+                return;
+            }
         }
         if (refreshTimer || !document.getElementById('board-filters')) return;
         refreshTimer = setTimeout(() => { refreshTimer = 0; htmx.trigger(document.body, 'board-refresh'); }, REFRESH_MS);
@@ -729,31 +714,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // The server tags each board with a version and answers 204 when the board a screen
     // already shows is still the current one; send back the version of the last full answer.
-    document.addEventListener('htmx:afterRequest', e => {
-        if (!e.detail.elt || e.detail.elt.id !== 'board-filters' || !e.detail.xhr) return;
-        const version = e.detail.xhr.getResponseHeader('X-Board-Version');
-        const input = e.detail.elt.querySelector('[name="v"]');
+    document.addEventListener('htmx:after:request', e => {
+        const { sourceElement: form, response } = e.detail.ctx;
+        if (!form || form.id !== 'board-filters' || !response) return;
+        const version = response.headers.get('X-Board-Version');
+        const input = form.querySelector('[name="v"]');
         if (version && input) input.value = version;
     });
 
     // After a live update, flash the cards that are new or whose data-sig changed.
     const board = () => document.getElementById('board-columns');
     const signatures = root => new Map([...root.querySelectorAll('[data-card]')].map(el => [el.dataset.card, el.dataset.sig]));
+    const flash = el => el && !matchMedia('(prefers-reduced-motion: reduce)').matches && el.animate(
+        [{ boxShadow: '0 0 0 3px rgba(250,204,21,.9)' }, { boxShadow: '0 0 0 0 rgba(250,204,21,0)' }],
+        { duration: 2000, easing: 'ease-out' });
     let before = null;
-    document.addEventListener('htmx:beforeSwap', e => {
-        if (e.detail.target === board() && e.detail.shouldSwap) before = signatures(e.detail.target);
+    document.addEventListener('htmx:before:swap', e => {
+        const ctx = e.detail.ctx;
+        if (ctx.target === board() && ctx.swap !== 'none') before = signatures(ctx.target);
     });
-    document.addEventListener('htmx:afterSettle', e => {
-        if (e.detail.target !== board() || !before) return;
+    document.addEventListener('htmx:after:settle', e => {
+        if (e.target !== board() || !before) return;
         const prev = before;
         before = null;
         if (Date.now() - lastLive > 15000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        signatures(e.detail.target).forEach((sig, key) => {
-            if (prev.get(key) === sig) return;
-            const el = e.detail.target.querySelector('[data-card="' + CSS.escape(key) + '"]');
-            if (el) el.animate(
-                [{ boxShadow: '0 0 0 3px rgba(250,204,21,.9)' }, { boxShadow: '0 0 0 0 rgba(250,204,21,0)' }],
-                { duration: 2000, easing: 'ease-out' });
+        signatures(e.target).forEach((sig, key) => {
+            if (prev.get(key) !== sig) flash(e.target.querySelector('[data-card="' + CSS.escape(key) + '"]'));
         });
     });
 })();
+
+// data-params="a,b" keeps only those fields of a request (htmx 4 dropped hx-params), so a
+// button inside a big form does not send the whole form.
+document.addEventListener('htmx:config:request', e => {
+    const { sourceElement, request } = e.detail.ctx;
+    const keep = sourceElement && sourceElement.dataset && sourceElement.dataset.params;
+    if (!keep || !(request.body instanceof FormData)) return;
+    const allowed = keep.split(',');
+    for (const name of new Set(request.body.keys())) if (!allowed.includes(name)) request.body.delete(name);
+});

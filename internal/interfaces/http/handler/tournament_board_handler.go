@@ -37,10 +37,14 @@ func boardFilterData(f tournament.BoardFilter, divisions, categories, stages []s
 	}
 }
 
-// boardView is the view the screen last chose, kept in a cookie so a reload
-// renders only that one: "columns" (the default) or "tables".
+// boardView is the view to render: the one a view button just asked for (query
+// view), else the one the screen last chose, kept in a cookie so a reload renders
+// only that one: "columns" (the default) or "tables".
 func boardView(c *web.Ctx) string {
-	if c.Cookies("board-view") == "tables" {
+	switch asked := c.Query("view"); {
+	case asked == "tables" || asked == "columns":
+		return asked
+	case c.Cookies("board-view") == "tables":
 		return "tables"
 	}
 	return "columns"
@@ -66,7 +70,7 @@ func boardPageKey(c *web.Ctx, id string) string {
 	}
 	var args []string
 	for k, v := range c.Request().URI().QueryArgs().All() {
-		if string(k) != "v" {
+		if string(k) != "v" && string(k) != "view" {
 			args = append(args, string(k)+"="+string(v))
 		}
 	}
@@ -100,6 +104,9 @@ func renderBoardColumns(c *web.Ctx, id string, build func() (web.Map, error)) er
 	}
 	if err != nil {
 		return err
+	}
+	if c.Query("view") != "" {
+		c.Cookie(&web.Cookie{Name: "board-view", Value: boardView(c), MaxAge: 365 * 24 * 3600, SameSite: "Lax"})
 	}
 	c.Set(web.HeaderContentType, web.MIMETextHTMLCharsetUTF8)
 	c.Set("X-Board-Version", page.version)

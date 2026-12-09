@@ -45,7 +45,7 @@
 
         <h2 id="add-event-modal-title" class="text-3xl font-extrabold uppercase mb-8 tracking-tighter">{{t .T "admin.events.modal_title_prefix"}} <span class="text-white">{{t .T "admin.events.modal_title_suffix"}}</span>.</h2>
         
-        <form hx-post="/events" hx-target="#event-list" hx-swap="beforeend" class="space-y-6" hx-on::after-request="if(event.target === this && event.detail.successful) { document.getElementById('add-event-modal').close(); this.reset(); document.getElementById('selected-participants-hidden').innerHTML = ''; document.getElementById('new-players-list').innerHTML = ''; }" hx-on:submit="console.log('submitting event...')">
+        <form hx-post="/events" hx-target="#event-list" hx-swap="beforeend" class="space-y-6" hx-on::after:request="if(event.target === this && event.detail.ctx.response.raw.ok) { document.getElementById('add-event-modal').close(); this.reset(); document.getElementById('selected-participants-hidden').innerHTML = ''; document.getElementById('new-players-list').innerHTML = ''; }" hx-on:submit="console.log('submitting event...')">
             <!-- Container for selected participant IDs -->
             <div id="selected-participants-hidden"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -78,7 +78,7 @@
                     <label class="cursor-pointer group">
                         <input type="radio" id="category-open" name="eventCategory" value="open" checked
                                hx-post="/players/search/cards"
-                               hx-params="q,eventCategory,participant_ids[]"
+                               data-params="q,eventCategory,participant_ids[]"
                                hx-target="#player-selection-grid"
                                hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                hx-trigger="change"
@@ -91,7 +91,7 @@
                     <label class="cursor-pointer group">
                         <input type="radio" id="category-men" name="eventCategory" value="men"
                                hx-post="/players/search/cards"
-                               hx-params="q,eventCategory,participant_ids[]"
+                               data-params="q,eventCategory,participant_ids[]"
                                hx-target="#player-selection-grid"
                                hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                hx-trigger="change"
@@ -104,7 +104,7 @@
                     <label class="cursor-pointer group">
                         <input type="radio" id="category-women" name="eventCategory" value="women"
                                hx-post="/players/search/cards"
-                               hx-params="q,eventCategory,participant_ids[]"
+                               data-params="q,eventCategory,participant_ids[]"
                                hx-target="#player-selection-grid"
                                hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                hx-trigger="change"
@@ -117,7 +117,7 @@
                     <label class="cursor-pointer group">
                         <input type="radio" id="category-mixed" name="eventCategory" value="mixed"
                                hx-post="/players/search/cards"
-                               hx-params="q,eventCategory,participant_ids[]"
+                               data-params="q,eventCategory,participant_ids[]"
                                hx-target="#player-selection-grid"
                                hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                hx-trigger="change"
@@ -242,19 +242,19 @@
                             <div class="flex gap-2">
                                 <button type="button"
                                     hx-post="/players/search/cards?gender=M&selectAll=true"
-                                    hx-params="q,eventCategory,participant_ids[]"
+                                    data-params="q,eventCategory,participant_ids[]"
                                     hx-target="#player-selection-grid"
                                     hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                     class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-sm bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 text-blue-400 transition-all">{{t .T "admin.events.all_male"}}</button>
                                 <button type="button"
                                     hx-post="/players/search/cards?gender=F&selectAll=true"
-                                    hx-params="q,eventCategory,participant_ids[]"
+                                    data-params="q,eventCategory,participant_ids[]"
                                     hx-target="#player-selection-grid"
                                     hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                     class="text-[9px] font-bold uppercase tracking-widest px-3 py-1 rounded-sm bg-pink-500/10 border border-pink-500/20 hover:bg-pink-500/20 text-pink-400 transition-all">{{t .T "admin.events.all_female"}}</button>
                                 <button type="button"
                                     hx-post="/players/search/cards"
-                                    hx-params="q,eventCategory,participant_ids[]"
+                                    data-params="q,eventCategory,participant_ids[]"
                                     hx-target="#player-selection-grid"
                                     hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"
                                     onclick="document.getElementById('selected-participants-hidden').innerHTML = ''"
@@ -266,7 +266,7 @@
                             <input type="text" id="player-search"
                                 name="q"
                                 hx-post="/players/search/cards"
-                                hx-params="q,eventCategory,participant_ids[]"
+                                data-params="q,eventCategory,participant_ids[]"
                                 hx-trigger="keyup changed delay:300ms"
                                 hx-target="#player-selection-grid"
                                 hx-include="#player-search, input[name='eventCategory']:checked, #selected-participants-hidden input"

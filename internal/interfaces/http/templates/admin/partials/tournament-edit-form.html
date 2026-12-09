@@ -9,8 +9,7 @@
   <form hx-put="/tournaments/{{.Tournament.ID}}"
         hx-target="#tournament-edit-form"
         hx-swap="outerHTML"
-        hx-disinherit="hx-target hx-swap"
-        hx-on::response-error="showToast(event.detail.xhr.responseText, 'error')"
+        hx-on::response:error="showToast(event.detail.ctx.text, 'error')"
         class="space-y-4">
     <input type="hidden" name="editEvents" value="1">
 
@@ -76,7 +75,7 @@
           {{range .Tournament.Events}}
           <div class="space-y-2 p-3 rounded-xl border border-white/5 bg-black/20">
             <input type="hidden" name="eventIds[]" value="{{.ID}}">
-            <a href="/admin/events/{{.ID}}" class="block text-sm font-bold text-white hover:underline">{{tn $.T .Name}}</a>
+            <a href="/admin/events/{{.ID}}" hx-boost="false" class="block text-sm font-bold text-white hover:underline">{{tn $.T .Name}}</a>
             <div class="flex flex-wrap items-center gap-2">
               <select name="format_{{.ID}}" class="bg-black/30 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-hidden">
                 <option value="groups_elimination" {{if eq .Format "groups_elimination"}}selected{{end}}>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>

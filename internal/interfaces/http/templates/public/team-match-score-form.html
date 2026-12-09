@@ -3,7 +3,7 @@
 
 <!-- Squad Selection Form -->
 <form hx-post="/public/matches/score/update" hx-target="#public-score-modal-content" hx-swap="innerHTML"
-    hx-disabled-elt="find button[type='submit']"
+    hx-disable="find button[type='submit']"
     class="space-y-4 mb-6 border-b border-white/10 pb-6">
     <input type="hidden" name="action" value="update_squads">
     <input type="hidden" name="tournamentId" value="{{.EventID}}">

@@ -21,7 +21,7 @@
   {{template "admin/partials/board-filters" (dict "P" . "URL" (printf "%s%s/board/columns" "/admin/tournaments/" .Tournament.ID))}}
 
   {{/* ── Columns — WS-connected ── */}}
-  <div hx-ext="ws" ws-connect="/ws/brackets/tournament_{{.Tournament.ID}}" data-toasts>
+  <div hx-ws:connect="/ws/brackets/tournament_{{.Tournament.ID}}" data-toasts>
 
     <div id="board-columns" data-view="{{or .View "columns"}}">
       {{template "admin/partials/board-columns" .}}

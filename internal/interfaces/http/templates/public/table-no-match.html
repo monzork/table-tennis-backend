@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <title>{{t .T "table.no_active_match"}} — {{t .T "table.title"}} {{.TableNumber}}</title>
-  <script src="/static/js/vendor/htmx.min.js?v=2.0.11"></script>
+    {{template "layouts/htmx-head"}}
   <link rel="stylesheet" href="/static/fonts/score-fonts.css?v=1">
-  <link rel="stylesheet" href="/static/dist/tailwind.css?v=10">
+  <link rel="stylesheet" href="/static/dist/tailwind.css?v=11">
   <style>
     @layer base { *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; } }
 

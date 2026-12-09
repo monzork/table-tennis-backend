@@ -121,6 +121,8 @@ func TestEventBoardTablesViewAndMenus(t *testing.T) {
 		`class="board-menu`, `"walkover": "A"`, // walkovers sit in the menu
 		`id="board-offline"`, `id="board-skeleton"`, // the connection banner, the view-switch skeleton
 		`name="v"`, `board-refresh from:body`, `hx-sync="this:queue last"`, // version token; a reload in flight finishes, then one more runs
+		`hx-swap="innerMorph`,                                                    // a refresh morphs the board in place, which keeps every scroll position
+		`hx-vals='{"view":"tables","v":""}'`, `hx-sync="#board-filters:replace"`, // a view button asks the server for its view
 	}, []string{`class="seat-pick`, `class="proj-tile`, `score_updated from:body`})
 
 	// Tables view, chosen by the board-view cookie: tiles only, no columns.
@@ -179,6 +181,17 @@ func TestBoardMoveTableAndNextUp(t *testing.T) {
 	id := regexp.MustCompile(`/matches/([0-9a-f-]{36})/table`).FindStringSubmatch(board)
 	if id == nil {
 		t.Fatal("a running match has a move-table control")
+	}
+	// The move control posts by itself on change (htmx, no script), and the card's two sets-won
+	// numbers and its score-modal button are marked for the live in-place update.
+	for _, want := range []string{`hx-post="/matches/` + id[1] + `/table"`, `hx-trigger="change[this.value]"`, `name="tableNumber" data-fill="free-tables"`,
+		`data-score class=`, `hx-target="#score-modal-body"`, `data-modal="score-modal"`} {
+		if !strings.Contains(board, want) {
+			t.Errorf("board is missing %s", want)
+		}
+	}
+	if strings.Contains(board, "openScoreModal") || strings.Contains(board, "htmx.ajax('POST', '/matches/") {
+		t.Error("the board uses htmx attributes, not inline script, for these controls")
 	}
 	for _, want := range []string{`data-card="` + id[1] + `-p"`, `<div data-col `, `proj-hide`} {
 		if !strings.Contains(board, want) {
@@ -296,5 +309,28 @@ func TestBoardColumnsConditionalAndView(t *testing.T) {
 	}
 	if _, tiles, _ := get("", "; board-view=tables"); !strings.Contains(tiles, `class="proj-tile`) {
 		t.Error("the board-view cookie selects the tables view")
+	}
+
+	// A view button asks with ?view=: that view is rendered even over the cookie's, the
+	// answer is never a 204, and the choice is remembered for the refreshes that follow.
+	req := httptest.NewRequest("GET", "/events/"+e.ID+"/board/columns?view=tables&v="+version, nil)
+	req.Header.Set("Cookie", cookie)
+	resp, err := app.Test(req, -1)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	tiles, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 || !strings.Contains(string(tiles), `class="proj-tile`) {
+		t.Errorf("?view=tables renders the tables view, got %d", resp.StatusCode)
+	}
+	remembered := false
+	for _, ck := range resp.Cookies() {
+		remembered = remembered || (ck.Name == "board-view" && ck.Value == "tables" && ck.MaxAge > 0)
+	}
+	if !remembered {
+		t.Error("the chosen view is remembered in the board-view cookie")
+	}
+	if _, cols, _ := get("?view=columns", "; board-view=tables"); strings.Contains(cols, `class="proj-tile`) {
+		t.Error("?view=columns wins over the cookie")
 	}
 }

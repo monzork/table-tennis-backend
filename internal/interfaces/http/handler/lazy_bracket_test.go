@@ -60,7 +60,7 @@ func TestEventPageLoadsBracketLater(t *testing.T) {
 	if !strings.Contains(page, waiting) {
 		t.Error("the first load should hold the bracket back")
 	}
-	loaded := send("GET", "/admin/events/"+id, "", "bracket-container")
+	loaded := send("GET", "/admin/events/"+id, "", "div#bracket-container")
 	if strings.Contains(loaded, waiting) || len(loaded) <= len(page) {
 		t.Error("the container should get the bracket", len(page), len(loaded))
 	}

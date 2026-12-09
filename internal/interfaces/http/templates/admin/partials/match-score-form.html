@@ -39,7 +39,7 @@
     {{else}}
     hx-target="#score-error"
     {{end}}
-    hx-disabled-elt="find button[type='submit']"
+    hx-disable="find button[type='submit']"
     data-best-of="{{.BestOf}}"
     class="space-y-3 mb-6">
     
@@ -130,7 +130,7 @@
 <button type="button"
     hx-post="/matches/{{.MatchID}}/reset"
     hx-swap="none"
-    hx-on::after-request="document.getElementById('score-modal').close()"
+    hx-on::after:request="document.getElementById('score-modal').close()"
     class="w-full text-[10px] font-bold uppercase tracking-widest text-red-400 border border-red-500/20 hover:border-red-500/40 bg-red-500/5 hover:bg-red-500/10 rounded-xl py-2.5 transition-all mt-2">
     {{t .T "score_form.reset"}}
 </button>

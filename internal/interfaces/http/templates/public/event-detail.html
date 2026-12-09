@@ -1,5 +1,5 @@
 <div class="space-y-10 text-white/90 animate-fade-in max-w-7xl has-[.knockout-bracket]:max-w-none mx-auto px-4"
-     hx-ext="ws" ws-connect="/ws/brackets/{{.Event.ID}}">
+     hx-ws:connect="/ws/brackets/{{.Event.ID}}">
   {{/* Header */}}
   <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 py-4">
     <div>
@@ -406,7 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   
   initDragToScroll();
-  document.body.addEventListener('htmx:afterSwap', () => {
+  document.body.addEventListener('htmx:after:settle', () => {
       initDragToScroll();
   });
 });

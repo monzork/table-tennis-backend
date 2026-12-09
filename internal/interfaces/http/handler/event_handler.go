@@ -178,7 +178,7 @@ func (h *EventHandler) Detail(c *web.Ctx) error {
 		"Divisions":        view.Divisions,
 		"BracketViewModel": view.BracketViewModel,
 		// Sent only when the bracket container asks for it, on scroll or update.
-		"ShowBracket":           c.Get("HX-Target") == "bracket-container",
+		"ShowBracket":           strings.HasSuffix(c.Get("HX-Target"), "#bracket-container"),
 		"AvailableParticipants": view.AvailableParticipants,
 		"StatusFilter":          statusFilter,
 		"PlayerSearch":          playerSearch,
