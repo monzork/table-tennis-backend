@@ -1002,3 +1002,29 @@ func TestStaticCache(t *testing.T) {
 		t.Errorf("deleted file: %d", resp.StatusCode)
 	}
 }
+
+// net/http's WriteTimeout runs from the request's arrival, so a slow handler
+// (creating a big tournament) would lose its response. The timeout must only
+// bound writing the answer.
+func TestSlowHandlerStillAnswers(t *testing.T) {
+	app := web.New(web.Config{WriteTimeout: 150 * time.Millisecond})
+	app.Get("/slow", func(c *web.Ctx) error {
+		time.Sleep(400 * time.Millisecond)
+		return c.SendString("done")
+	})
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = app.Listener(ln) }()
+	defer func() { _ = app.Shutdown(context.Background()) }()
+
+	resp, err := http.Get("http://" + ln.Addr().String() + "/slow")
+	if err != nil {
+		t.Fatalf("a handler slower than WriteTimeout lost its response: %v", err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	if string(b) != "done" {
+		t.Errorf("body %q", b)
+	}
+}

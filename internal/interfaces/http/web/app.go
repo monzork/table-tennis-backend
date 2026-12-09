@@ -34,7 +34,8 @@ type Config struct {
 	// ErrorHandler answers a request whose handler returned an error. The
 	// default answers with the error's status and message as plain text.
 	ErrorHandler func(*Ctx, error) error
-	// ReadTimeout, WriteTimeout and IdleTimeout are those of the server.
+	// ReadTimeout and IdleTimeout are those of the server. WriteTimeout bounds
+	// writing each response once the handler is done, however long that took.
 	ReadTimeout, WriteTimeout, IdleTimeout time.Duration
 	// BodyLimit caps a request body in bytes. Default 4 MiB.
 	BodyLimit int
@@ -147,8 +148,10 @@ func (a *App) Listener(ln net.Listener) error {
 		Handler:           a,
 		ReadTimeout:       a.cfg.ReadTimeout,
 		ReadHeaderTimeout: 10 * time.Second,
-		WriteTimeout:      a.cfg.WriteTimeout,
-		IdleTimeout:       a.cfg.IdleTimeout,
+		// No server-wide WriteTimeout: net/http counts it from the request's arrival, so
+		// it would cut off the answer of any handler that runs longer than it. flush
+		// applies it to the writing of each response instead.
+		IdleTimeout: a.cfg.IdleTimeout,
 	}
 	if err := a.server.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err

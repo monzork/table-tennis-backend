@@ -81,6 +81,10 @@ func (c *Ctx) flush() {
 	} else if c.r.Method != http.MethodHead || len(body) > 0 || h.Get("Content-Length") == "" {
 		h.Set("Content-Length", strconv.Itoa(len(body))) // a HEAD answer keeps the length the handler gave
 	}
+	if c.app.cfg.WriteTimeout > 0 {
+		// Not supported by every ResponseWriter (tests); there is then no deadline to set.
+		_ = http.NewResponseController(c.w).SetWriteDeadline(time.Now().Add(c.app.cfg.WriteTimeout))
+	}
 	c.w.WriteHeader(status)
 	if !noBody && c.r.Method != http.MethodHead {
 		_, _ = c.w.Write(body)
