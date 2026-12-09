@@ -14,6 +14,8 @@ import (
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+
+	"golang.org/x/sync/errgroup"
 )
 
 type CategoryConfig struct {
@@ -210,29 +212,11 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 		return nil, err
 	}
 
-	var divs []*divisionDomain.Division
-	if !cmd.SkipElo && len(cmd.DivisionIDs) > 0 {
-		all, err := uc.divisionRepo.GetAll(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("failed to fetch divisions: %w", err)
-		}
-		for _, did := range cmd.DivisionIDs {
-			if did == "" || did == "none" {
-				continue
-			}
-			i := slices.IndexFunc(all, func(d *divisionDomain.Division) bool { return d.ID == did })
-			if i < 0 {
-				return nil, fmt.Errorf("failed to fetch division: %s not found", did)
-			}
-			divs = append(divs, all[i])
-		}
-	}
-
 	for i := range cmd.CustomEvents {
 		cmd.CustomEvents[i] = cmd.CustomEvents[i].withPool()
 	}
 
-	// Collect all unique player IDs across all categories and batch-load them
+	// Collect all unique player IDs across all categories to load them at once.
 	allIDSet := make(map[string]bool)
 	for _, cfg := range cmd.Categories {
 		if !cfg.Auto {
@@ -255,15 +239,45 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 	for id := range allIDSet {
 		allIDs = append(allIDs, id)
 	}
-	playerCache := make(map[string]*playerDomain.Player)
+
+	// The divisions and the players do not depend on each other, so they load together.
+	var allDivisions []*divisionDomain.Division
+	var loaded []*playerDomain.Player
+	reads, readCtx := errgroup.WithContext(ctx)
+	if !cmd.SkipElo && len(cmd.DivisionIDs) > 0 {
+		reads.Go(func() (err error) {
+			if allDivisions, err = uc.divisionRepo.GetAll(readCtx); err != nil {
+				return fmt.Errorf("failed to fetch divisions: %w", err)
+			}
+			return nil
+		})
+	}
 	if len(allIDs) > 0 {
-		loaded, err := uc.playerRepo.GetByIDs(ctx, allIDs)
-		if err != nil {
-			return nil, fmt.Errorf("failed to load players: %w", err)
+		reads.Go(func() (err error) {
+			if loaded, err = uc.playerRepo.GetByIDs(readCtx, allIDs); err != nil {
+				return fmt.Errorf("failed to load players: %w", err)
+			}
+			return nil
+		})
+	}
+	if err := reads.Wait(); err != nil {
+		return nil, err
+	}
+
+	var divs []*divisionDomain.Division
+	for _, did := range cmd.DivisionIDs {
+		if cmd.SkipElo || did == "" || did == "none" {
+			continue
 		}
-		for _, p := range loaded {
-			playerCache[p.ID] = p
+		i := slices.IndexFunc(allDivisions, func(d *divisionDomain.Division) bool { return d.ID == did })
+		if i < 0 {
+			return nil, fmt.Errorf("failed to fetch division: %s not found", did)
 		}
+		divs = append(divs, allDivisions[i])
+	}
+	playerCache := make(map[string]*playerDomain.Player, len(loaded))
+	for _, p := range loaded {
+		playerCache[p.ID] = p
 	}
 
 	// Helper to create a event under this tournament
@@ -428,7 +442,10 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 		}
 	}
 
-	// Reload the tournament with loaded events
+	// What was just built is what is stored, unless existing events were moved in.
+	if len(validTournamentIDs) == 0 {
+		return e, nil
+	}
 	return uc.tournamentRepo.GetByID(ctx, e.ID)
 }
 

@@ -25,22 +25,41 @@ func (r *EventRepository) SaveTx(ctx context.Context, tx bun.IDB, t *event.Event
 }
 
 func (r *EventRepository) saveTx(ctx context.Context, tx bun.IDB, t *event.Event) error {
-	tID, err := uuid.Parse(t.ID)
-	if err != nil {
-		return err
-	}
+	return r.SaveAllTx(ctx, tx, []*event.Event{t})
+}
 
-	var tournamentIDPtr *uuid.UUID
+// insertBatch is how many rows one INSERT carries; bun writes the values into
+// the statement, so this only keeps a single statement a sensible size.
+const insertBatch = 1000
+
+// insertAll inserts rows with as few statements as it can.
+func insertAll[M any](ctx context.Context, tx bun.IDB, rows []M) error {
+	for len(rows) > 0 {
+		batch := rows[:min(len(rows), insertBatch)]
+		if _, err := tx.NewInsert().Model(&batch).Exec(ctx); err != nil {
+			return err
+		}
+		rows = rows[len(batch):]
+	}
+	return nil
+}
+
+// eventModel is the row an event is stored as.
+func eventModel(t *event.Event) (*EventModel, error) {
+	id, err := uuid.Parse(t.ID)
+	if err != nil {
+		return nil, err
+	}
+	var tournamentID *uuid.UUID
 	if t.TournamentID != nil {
 		uid, err := uuid.Parse(*t.TournamentID)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		tournamentIDPtr = &uid
+		tournamentID = &uid
 	}
-
-	model := &EventModel{
-		ID:     tID,
+	return &EventModel{
+		ID:     id,
 		Name:   t.Name,
 		Type:   t.Type,
 		Format: t.Format,
@@ -56,7 +75,7 @@ func (r *EventRepository) saveTx(ctx context.Context, tx bun.IDB, t *event.Event
 		BestExtraQualifiers:   t.BestExtraQualifiers,
 		KnockoutFillSize:      t.KnockoutFillSize,
 		RegistrationOpen:      t.RegistrationOpen,
-		TournamentID:          tournamentIDPtr,
+		TournamentID:          tournamentID,
 		SkipElo:               t.SkipElo,
 		TeamFormat:            t.TeamFormat,
 		WinnerName:            t.WinnerName,
@@ -67,116 +86,105 @@ func (r *EventRepository) saveTx(ctx context.Context, tx bun.IDB, t *event.Event
 		ManualSeedingLocked:   t.ManualSeedingLocked,
 		SkipDivisionSplit:     t.SkipDivisionSplit,
 		UseGenderDivisions:    t.UseGenderDivisions,
-	}
-	if _, err := tx.NewInsert().Model(model).Exec(ctx); err != nil {
-		return err
-	}
+	}, nil
+}
 
-	// Save participants in bulk with unique PINs per event. EloBefore is
-	// seeded from whichever Elo pool this event's age category dictates
-	// (see player.Player.EloFor) -- not always the Open rating -- since
-	// FinishTournamentUseCase falls back to this snapshot as the frozen
-	// start-of-event rating when computing match deltas.
-	if len(t.Participants) > 0 {
+// SaveAllTx stores events with everything that hangs off them in a fixed handful of
+// statements, however many events there are: one transaction is one connection, so
+// its statements cannot overlap, and the only way to make saving faster is to send less.
+//
+// Each participant's EloBefore is seeded from whichever Elo pool the event's age
+// category dictates (see player.Player.EloFor), not always the Open rating, since
+// FinishTournamentUseCase falls back to this snapshot as the frozen start-of-event
+// rating when computing match deltas. PINs are unique within an event.
+func (r *EventRepository) SaveAllTx(ctx context.Context, tx bun.IDB, events []*event.Event) error {
+	var (
+		eventModels []EventModel
+		partModels  []EventParticipantModel
+		groupModels []GroupModel
+		gpModels    []GroupParticipantModel
+		rules       []event.StageRule
+		teamModels  []TeamModel
+		tpModels    []TeamPlayerModel
+	)
+	for _, t := range events {
+		model, err := eventModel(t)
+		if err != nil {
+			return err
+		}
+		eventModels = append(eventModels, *model)
+
 		usedPINs := make(map[string]bool)
-		partModels := make([]EventParticipantModel, len(t.Participants))
-		for i, p := range t.Participants {
+		for _, p := range t.Participants {
 			pID, err := uuid.Parse(p.ID)
 			if err != nil {
 				return err
 			}
 			eloBeforeSingles := p.EloFor(t.AgeCategory, "singles")
 			eloBeforeDoubles := p.EloFor(t.AgeCategory, "doubles")
-			partModels[i] = EventParticipantModel{
-				EventID:          tID,
+			partModels = append(partModels, EventParticipantModel{
+				EventID:          model.ID,
 				PlayerID:         pID,
 				Pin:              pin.UniqueInBatch(usedPINs),
 				EloBeforeSingles: &eloBeforeSingles,
 				EloBeforeDoubles: &eloBeforeDoubles,
 				DivisionFloor:    p.EntryDivisionFloor(t.AgeCategory),
-			}
+			})
 		}
-		if _, err := tx.NewInsert().Model(&partModels).Exec(ctx); err != nil {
-			return err
-		}
-	}
 
-	// Save groups and group participants in bulk
-	if len(t.Groups) > 0 {
-		groupModels := make([]GroupModel, len(t.Groups))
-		var gpModels []GroupParticipantModel
-		for i, g := range t.Groups {
+		for _, g := range t.Groups {
 			gID, err := uuid.Parse(g.ID)
 			if err != nil {
 				return err
 			}
-			groupModels[i] = GroupModel{
-				ID:      gID,
-				EventID: tID,
-				Name:    g.Name,
-			}
+			groupModels = append(groupModels, GroupModel{ID: gID, EventID: model.ID, Name: g.Name})
 			for _, p := range g.Players {
 				pID, err := uuid.Parse(p.ID)
 				if err != nil {
 					return err
 				}
-				gpModels = append(gpModels, GroupParticipantModel{
-					GroupID:  gID,
-					PlayerID: pID,
-				})
+				gpModels = append(gpModels, GroupParticipantModel{GroupID: gID, PlayerID: pID})
 			}
 		}
-		if _, err := tx.NewInsert().Model(&groupModels).Exec(ctx); err != nil {
-			return err
-		}
-		if len(gpModels) > 0 {
-			if _, err := tx.NewInsert().Model(&gpModels).Exec(ctx); err != nil {
-				return err
-			}
-		}
-	}
 
-	// Save default stage rules
-	if err := saveStageRules(ctx, tx, t.StageRules); err != nil {
-		return err
-	}
+		rules = append(rules, t.StageRules...)
 
-	// Save teams and team players in bulk
-	if len(t.Teams) > 0 {
-		teamModels := make([]TeamModel, len(t.Teams))
-		var tpModels []TeamPlayerModel
-		for i, team := range t.Teams {
+		for _, team := range t.Teams {
 			teamID, err := uuid.Parse(team.ID)
 			if err != nil {
 				return err
 			}
-			teamModels[i] = TeamModel{
-				ID:      teamID,
-				EventID: tID,
-				Name:    team.Name,
-			}
+			teamModels = append(teamModels, TeamModel{ID: teamID, EventID: model.ID, Name: team.Name})
 			for _, p := range team.Players {
 				pID, err := uuid.Parse(p.ID)
 				if err != nil {
 					return err
 				}
-				tpModels = append(tpModels, TeamPlayerModel{
-					TeamID:   teamID,
-					PlayerID: pID,
-				})
-			}
-		}
-		if _, err := tx.NewInsert().Model(&teamModels).Exec(ctx); err != nil {
-			return err
-		}
-		if len(tpModels) > 0 {
-			if _, err := tx.NewInsert().Model(&tpModels).Exec(ctx); err != nil {
-				return err
+				tpModels = append(tpModels, TeamPlayerModel{TeamID: teamID, PlayerID: pID})
 			}
 		}
 	}
 
-	return nil
+	// Parents before the rows that point at them.
+	if err := insertAll(ctx, tx, eventModels); err != nil {
+		return err
+	}
+	if err := insertAll(ctx, tx, partModels); err != nil {
+		return err
+	}
+	if err := insertAll(ctx, tx, groupModels); err != nil {
+		return err
+	}
+	if err := insertAll(ctx, tx, gpModels); err != nil {
+		return err
+	}
+	if err := saveStageRules(ctx, tx, rules); err != nil {
+		return err
+	}
+	if err := insertAll(ctx, tx, teamModels); err != nil {
+		return err
+	}
+	return insertAll(ctx, tx, tpModels)
 }
 
 func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
@@ -185,46 +193,12 @@ func (r *EventRepository) Update(ctx context.Context, t *event.Event) error {
 		return err
 	}
 
-	var tournamentIDPtr *uuid.UUID
-	if t.TournamentID != nil {
-		uid, err := uuid.Parse(*t.TournamentID)
-		if err != nil {
-			return err
-		}
-		tournamentIDPtr = &uid
+	model, err := eventModel(t)
+	if err != nil {
+		return err
 	}
 
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
-
-		model := &EventModel{
-			ID:     tID,
-			Name:   t.Name,
-			Type:   t.Type,
-			Format: t.Format,
-
-			Status:                t.Status,
-			EventCategory:         t.EventCategory,
-			AgeCategory:           t.AgeCategory,
-			StartDate:             t.StartDate,
-			EndDate:               t.EndDate,
-			GroupCount:            t.GroupCount,
-			GroupPassCount:        t.GroupPassCount,
-			LosersGroupPassCount:  t.LosersGroupPassCount,
-			BestExtraQualifiers:   t.BestExtraQualifiers,
-			KnockoutFillSize:      t.KnockoutFillSize,
-			RegistrationOpen:      t.RegistrationOpen,
-			TournamentID:          tournamentIDPtr,
-			SkipElo:               t.SkipElo,
-			TeamFormat:            t.TeamFormat,
-			WinnerName:            t.WinnerName,
-			NumTables:             t.NumTables,
-			HasThirdPlaceMatch:    t.HasThirdPlaceMatch,
-			KnockoutBracketsCount: t.KnockoutBracketsCount,
-			Metrics:               t.Metrics,
-			ManualSeedingLocked:   t.ManualSeedingLocked,
-			SkipDivisionSplit:     t.SkipDivisionSplit,
-			UseGenderDivisions:    t.UseGenderDivisions,
-		}
 
 		_, err = tx.NewUpdate().Model(model).WherePK().Column("name", "type", "format", "event_category", "age_category", "status", "start_date", "end_date", "group_count", "group_pass_count", "losers_group_pass_count", "best_extra_qualifiers", "knockout_fill_size", "registration_open", "tournament_id", "skip_elo", "team_format", "winner_name", "num_tables", "has_third_place_match", "knockout_brackets_count", "metrics", "manual_seeding_locked", "skip_division_split").Exec(ctx)
 		if err != nil {

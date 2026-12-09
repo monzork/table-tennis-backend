@@ -51,13 +51,7 @@ func (r *TournamentRepository) Save(ctx context.Context, e *tournament.Tournamen
 			return err
 		}
 
-		for _, t := range e.Events {
-			if err := r.tournamentRepo.SaveTx(ctx, tx, t); err != nil {
-				return err
-			}
-		}
-
-		return nil
+		return r.tournamentRepo.SaveAllTx(ctx, tx, e.Events)
 	})
 }
 
