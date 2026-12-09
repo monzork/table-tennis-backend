@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"table-tennis-backend/internal/application/event"
 	"testing"
 	"time"
 
@@ -167,4 +168,50 @@ func TestPublicScoreDoubleSubmit(t *testing.T) {
 	if find(next(), "matchId") == nil {
 		t.Fatal("a changed score is announced")
 	}
+}
+
+// A point inside a set leaves every board as it was, so the boards built
+// earlier stay cached; winning a set (or finishing) drops them.
+func TestLivePointKeepsBoardsUnlessTheyChange(t *testing.T) {
+	app, db, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	eventID, matchID := seedLiveMatch(t, db)
+	builds := 0
+	cache := event.NewBoardCache[int]()
+	get := func() { cache.Get(eventID, func() (int, error) { builds++; return builds, nil }) }
+	live := func(base, sets string) {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/score/"+matchID+"/live", strings.NewReader(`{"base":`+base+`,"sets":`+sets+`}`))
+		req.Header.Set("Content-Type", fiber.MIMEApplicationJSON)
+		if resp, err := app.Test(req, -1); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("live %s: %v %v", sets, resp, err)
+		}
+	}
+	stays := func(what string, fn func()) {
+		t.Helper()
+		get()
+		before := builds
+		fn()
+		get()
+		if builds != before {
+			t.Fatalf("%s: the cached board must stay valid", what)
+		}
+	}
+	drops := func(what string, fn func()) {
+		t.Helper()
+		get()
+		before := builds
+		fn()
+		get()
+		if builds != before+1 {
+			t.Fatalf("%s: the cached board must be rebuilt", what)
+		}
+	}
+
+	stays("the first point (still 0-0 in sets)", func() { live(`[]`, `[{"a":1,"b":0}]`) })
+	stays("a point inside the set", func() { live(`[{"a":1,"b":0}]`, `[{"a":5,"b":3}]`) })
+	drops("winning the set", func() { live(`[{"a":5,"b":3}]`, `[{"a":11,"b":3}]`) })
+	stays("a point in the next set", func() { live(`[{"a":11,"b":3}]`, `[{"a":11,"b":3},{"a":2,"b":1}]`) })
 }

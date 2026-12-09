@@ -247,7 +247,7 @@ func (h *MatchHandler) UpdatePublicScore(c *fiber.Ctx) error {
 	}
 
 	if !unchanged {
-		h.publishScoreUpdate(c, body.EventID, matchID, m.Status == event.StatusFinished, updatedMatch)
+		h.publishScoreUpdate(c, body.EventID, matchID, m.Status == event.StatusFinished, false, updatedMatch)
 	}
 
 	if c.Get("HX-Request") != "" {

@@ -164,7 +164,9 @@ func (h *MatchHandler) UpdateLiveScore(c *fiber.Ctx) error {
 		if id, err := uuid.Parse(matchID); err == nil {
 			if model, err := h.matchRepo.GetState(c.Context(), id.String()); err == nil {
 				model.Sets = updated.Sets // GetState omits them; the broadcast carries sets won
-				h.publishScoreUpdate(c, updated.EventID, matchID, false, model)
+				// Same sets won as before: a card on the board looks the same.
+				sameBoard := updated.Status == m.Status && updated.ScoreA() == m.ScoreA() && updated.ScoreB() == m.ScoreB()
+				h.publishScoreUpdate(c, updated.EventID, matchID, false, sameBoard, model)
 			}
 		}
 	}

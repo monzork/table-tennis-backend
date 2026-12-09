@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"sync"
+	"table-tennis-backend/internal/application/event"
 	"testing"
 	"time"
 
@@ -100,4 +101,25 @@ func TestWsBracketHandler(t *testing.T) {
 
 	// Stop the app
 	app.Shutdown()
+}
+
+// The flag that keeps boards cached is for the hub: viewers never see it.
+func TestBracketHub_KeepBoardsFlagIsNotSent(t *testing.T) {
+	room := "keep-flag-room"
+	builds := 0
+	cache := event.NewBoardCache[int]()
+	get := func() { cache.Get(room, func() (int, error) { builds++; return builds, nil }) }
+
+	get()
+	handler.GlobalBracketHub.Broadcast(room, map[string]string{"tournament": "score_updated", "boardUnchanged": "1"})
+	get()
+	if builds != 1 {
+		t.Fatal("a message flagged boardUnchanged keeps the cached board")
+	}
+	msg := map[string]string{"tournament": "score_updated"}
+	handler.GlobalBracketHub.Broadcast(room, msg)
+	get()
+	if builds != 2 {
+		t.Fatal("any other message drops the cached board")
+	}
 }

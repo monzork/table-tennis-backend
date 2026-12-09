@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"maps"
 	"sync"
 	"table-tennis-backend/internal/application/event"
 	"time"
@@ -81,24 +82,36 @@ func (h *BracketHub) remove(tournamentID string, conn *fiberws.Conn) *wsClient {
 	return client
 }
 
+// keepBoardsKey, set on a message, says the change leaves every board as it
+// was (a live point that wins no set), so cached boards stay valid. It is for
+// the hub only and is not sent on.
+const keepBoardsKey = "boardUnchanged"
+
 // Broadcast sends a JSON message to all clients watching a specific event.
 func (h *BracketHub) Broadcast(tournamentID string, tournament map[string]string) {
+	keep := tournament[keepBoardsKey] != ""
+	if keep {
+		tournament = maps.Clone(tournament)
+		delete(tournament, keepBoardsKey)
+	}
 	payload, err := json.Marshal(tournament)
 	if err != nil {
 		return
 	}
-	h.broadcastRaw(tournamentID, payload)
+	h.broadcastRaw(tournamentID, payload, keep)
 }
 
 // BroadcastHTML sends a raw HTML string to all clients for HTMX out-of-band swaps.
 func (h *BracketHub) BroadcastHTML(tournamentID string, html string) {
-	h.broadcastRaw(tournamentID, []byte(html))
+	h.broadcastRaw(tournamentID, []byte(html), false)
 }
 
-func (h *BracketHub) broadcastRaw(tournamentID string, payload []byte) {
+func (h *BracketHub) broadcastRaw(tournamentID string, payload []byte, keepBoards bool) {
 	// A change is being announced, so a board built before it is out of date.
 	// Dropped before the screens are told, so their reload builds a fresh one.
-	event.InvalidateBoards(tournamentID)
+	if !keepBoards {
+		event.InvalidateBoards(tournamentID)
+	}
 
 	// Snapshot under the lock so slow writes don't block Register/Unregister.
 	h.mu.RLock()

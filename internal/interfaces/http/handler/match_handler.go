@@ -126,7 +126,8 @@ func (h *MatchHandler) broadcastToTournamentOrEvent(c *fiber.Ctx, eventID string
 	broadcastFunc := func(tID string) {
 		GlobalBracketHub.Broadcast(tID, eventData)
 		if htmlStr != "" {
-			GlobalBracketHub.BroadcastHTML(tID, htmlStr)
+			// The row follows the message and keeps its decision about the boards.
+			GlobalBracketHub.broadcastRaw(tID, []byte(htmlStr), eventData[keepBoardsKey] != "")
 		}
 	}
 
@@ -259,7 +260,10 @@ func (h *MatchHandler) resolveOrCreateMatch(c *fiber.Ctx, matchID, eventID, stag
 
 // publishScoreUpdate tells viewers about a saved score and, when it has just
 // finished the match, announces the result.
-func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string, wasFinished bool, updatedMatch *event.Match) {
+//
+// boardUnchanged says the caller knows the sets won did not change, so the boards
+// need no rebuild for a point inside a set.
+func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string, wasFinished, boardUnchanged bool, updatedMatch *event.Match) {
 	// Names are only spoken in the "finished" notice, so an in-progress point
 	// (the common, per-point case) loads nothing but the broadcast itself.
 	justFinished := !wasFinished && updatedMatch != nil && updatedMatch.Status == event.StatusFinished
@@ -281,6 +285,9 @@ func (h *MatchHandler) publishScoreUpdate(c *fiber.Ctx, eventID, matchID string,
 	// caller loaded the sets, and never for team ties (their card shows rubbers).
 	if m := updatedMatch; m != nil && len(m.Sets) > 0 && m.Status != event.StatusFinished && m.MatchType != "teams" && m.TeamMatchID == nil {
 		broadcastData["scoreA"], broadcastData["scoreB"] = strconv.Itoa(m.ScoreA()), strconv.Itoa(m.ScoreB())
+		if boardUnchanged {
+			broadcastData[keepBoardsKey] = "1"
+		}
 	}
 	if updatedMatch != nil && updatedMatch.Status == event.StatusFinished {
 		broadcastData["matchStatus"] = string(event.StatusFinished)
