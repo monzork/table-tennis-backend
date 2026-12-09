@@ -1,101 +1,10 @@
-<h2 class="text-2xl font-extrabold uppercase mb-1 tracking-tighter text-white">{{t .T "team_form.title_team"}} <span class="text-blue-500">{{t .T "team_form.title_matchup"}}</span></h2>
-<p class="text-xs text-gray-400 mb-6 font-mono">{{if .TeamA}}{{.TeamA.Name}}{{else}}{{t .T "team_form.team_a_default"}}{{end}} vs {{if .TeamB}}{{.TeamB.Name}}{{else}}{{t .T "team_form.team_b_default"}}{{end}} · {{.TeamFormat}} {{t .T "team_form.cup_suffix"}}</p>
+{{template "partials/team-match-header" .}}
 
 <!-- Squad Selection Form -->
 <form hx-post="/public/matches/score/update" hx-target="#public-score-modal-content" hx-swap="innerHTML"
     hx-disable="find button[type='submit']"
     class="space-y-4 mb-6 border-b border-white/10 pb-6">
-    <input type="hidden" name="action" value="update_squads">
-    <input type="hidden" name="tournamentId" value="{{.EventID}}">
-    <input type="hidden" name="matchId" value="{{.MatchID}}">
-    <input type="hidden" name="p1Id" value="{{if .TeamA}}{{.TeamA.ID}}{{end}}">
-    <input type="hidden" name="p2Id" value="{{if .TeamB}}{{.TeamB.ID}}{{end}}">
-
-    <div class="grid grid-cols-2 gap-4">
-        <!-- Team A Squad -->
-        <div class="space-y-2">
-            <h4 class="text-[10px] font-bold uppercase text-gray-400 tracking-wider mb-1">
-                <span id="team-a-name-label">{{if .TeamA}}{{.TeamA.Name}}{{else}}{{t .T "team_form.team_a_default"}}{{end}}</span> {{t .T "team_form.squad_abc"}}
-            </h4>
-            <div class="space-y-1.5">
-                <select name="squad_a_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="" disabled {{if not .SquadAP1}}selected{{end}}>{{t .T "team_form.sel_a1"}}</option>
-                    {{if .TeamA}}{{range .TeamA.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadAP1}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-                <select name="squad_a_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="" disabled {{if not .SquadAP2}}selected{{end}}>{{t .T "team_form.sel_a2"}}</option>
-                    {{if .TeamA}}{{range .TeamA.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadAP2}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-{{if eq .TeamFormat "corbillon"}}
-                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="">{{t .T "team_form.sel_doubles1"}}</option>
-                    {{if .TeamA}}{{range .TeamA.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadAP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-                <select name="squad_a_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="">{{t .T "team_form.sel_doubles2"}}</option>
-                    {{if .TeamA}}{{range .TeamA.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadAP4}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-{{else}}
-                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="" disabled {{if not .SquadAP3}}selected{{end}}>{{t .T "team_form.sel_a3"}}</option>
-                    {{if .TeamA}}{{range .TeamA.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadAP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-{{end}}
-            </div>
-        </div>
-
-        <!-- Team B Squad -->
-        <div class="space-y-2">
-            <h4 class="text-[10px] font-bold uppercase text-gray-400 tracking-wider mb-1">
-                <span id="team-b-name-label">{{if .TeamB}}{{.TeamB.Name}}{{else}}{{t .T "team_form.team_b_default"}}{{end}}</span> {{t .T "team_form.squad_xyz"}}
-            </h4>
-            <div class="space-y-1.5">
-                <select name="squad_b_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="" disabled {{if not .SquadBP1}}selected{{end}}>{{t .T "team_form.sel_b1"}}</option>
-                    {{if .TeamB}}{{range .TeamB.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadBP1}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-                <select name="squad_b_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="" disabled {{if not .SquadBP2}}selected{{end}}>{{t .T "team_form.sel_b2"}}</option>
-                    {{if .TeamB}}{{range .TeamB.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadBP2}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-{{if eq .TeamFormat "corbillon"}}
-                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="">{{t .T "team_form.sel_doubles1"}}</option>
-                    {{if .TeamB}}{{range .TeamB.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadBP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-                <select name="squad_b_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="">{{t .T "team_form.sel_doubles2"}}</option>
-                    {{if .TeamB}}{{range .TeamB.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadBP4}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-{{else}}
-                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
-                    <option value="" disabled {{if not .SquadBP3}}selected{{end}}>{{t .T "team_form.sel_b3"}}</option>
-                    {{if .TeamB}}{{range .TeamB.Players}}
-                    <option value="{{.ID}}" {{if eq .ID $.SquadBP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
-                    {{end}}{{end}}
-                </select>
-{{end}}
-            </div>
-        </div>
-    </div>
+{{template "partials/team-match-squads" .}}
 
     <!-- Referee (Optional) -->
     <div class="space-y-1 mt-4">
@@ -137,55 +46,7 @@
     </div>
 </form>
 
-<!-- Sub-matches List -->
-<div class="space-y-3 mb-6">
-    <h3 class="text-[10px] font-bold uppercase text-gray-400 tracking-wider mb-2">{{t .T "team_form.sub_matches"}}</h3>
-    {{range .SubMatches}}
-    <div class="flex items-center justify-between bg-black/20 border border-white/5 rounded-xl p-3">
-        <div class="flex-1">
-            <div class="flex items-center gap-1.5">
-                <span class="text-[9px] font-bold uppercase text-gray-500 bg-white/5 px-1.5 py-0.5 rounded-sm font-mono">{{t $.T "team_form.match"}} {{.RoundNumber}}</span>
-                <span class="text-[9px] font-extrabold uppercase tracking-wide text-blue-400">{{.MatchType}}</span>
-                {{if eq .Status "finished"}}
-                <span class="text-[8px] font-bold uppercase tracking-wider text-green-500 bg-green-500/10 px-1 rounded-sm">{{t $.T "status.finished"}}</span>
-                {{end}}
-            </div>
-
-            <div class="mt-2 space-y-1">
-                <div class="flex justify-between items-center text-xs">
-                    <span class="font-bold {{if eq .WinnerTeam "A"}}text-green-400{{else}}text-white/80{{end}}">
-                        {{.PlayerAName}} {{if .AlignmentA}}<span class="text-gray-500 text-[10px]">({{.AlignmentA}})</span>{{end}}
-                    </span>
-                    <span class="font-mono text-gray-400 font-bold">
-                        {{.ScoreA}}
-                    </span>
-                </div>
-                <div class="flex justify-between items-center text-xs">
-                    <span class="font-bold {{if eq .WinnerTeam "B"}}text-green-400{{else}}text-white/80{{end}}">
-                        {{.PlayerBName}} {{if .AlignmentB}}<span class="text-gray-500 text-[10px]">({{.AlignmentB}})</span>{{end}}
-                    </span>
-                    <span class="font-mono text-gray-400 font-bold">
-                        {{.ScoreB}}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <div class="ml-4">
-            {{if or (not $.Finished) (eq .Status "finished")}}
-            <button hx-get="/public/matches/score/form?tournamentId={{$.EventID}}&matchId={{.ID}}&stage={{$.Stage}}&bestOf={{$.BestOf}}&p1Id={{.TeamAPlayer1ID}}&p2Id={{.TeamBPlayer1ID}}"
-                hx-target="#public-score-modal-content"
-                class="bg-white hover:bg-gray-200 text-black font-extrabold text-[10px] uppercase tracking-widest px-3 py-2 rounded-xl transition-colors">
-                {{t $.T "pub_detail.score"}}
-            </button>
-            {{else}}
-            <span class="text-[9px] font-bold uppercase tracking-wider text-gray-500 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">{{t $.T "team_form.unplayed"}}</span>
-            {{end}}
-        </div>
-    </div>
-    {{end}}
-</div>
-
+{{template "partials/team-match-rubbers" (dict "V" . "FormURL" "/public/matches/score/form" "Target" "#public-score-modal-content" "ScoreKey" "pub_detail.score")}}
 <div class="flex gap-3">
     <button type="button"
         onclick="document.getElementById('public-score-modal').close()"

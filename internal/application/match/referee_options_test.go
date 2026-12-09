@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/application/match"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -14,11 +14,11 @@ func TestScoreFormView_OffersTournamentOfficialsAsReferees(t *testing.T) {
 	matchRepo, eventRepo, playerRepo := newMockMatchRepo(), newMockEventRepo(), newMockPlayerRepo()
 	ana, bea, ref := &playerDomain.Player{ID: "ana"}, &playerDomain.Player{ID: "bea"}, &playerDomain.Player{ID: "ref"}
 	playerRepo.players = map[string]*playerDomain.Player{"ana": ana, "bea": bea, "ref": ref}
-	eventRepo.events["ev"] = &eventDomain.Event{ID: "ev", Type: "singles", Participants: []*playerDomain.Player{ana, bea}}
+	eventRepo.events["ev"] = &eventdomain.Event{ID: "ev", Type: "singles", Participants: []*playerDomain.Player{ana, bea}}
 	createUC := match.NewCreateMatchUseCase(matchRepo, playerRepo, eventRepo, newMockDivisionRepo())
 	teamUC := match.NewTeamMatchOrchestratorUseCase(matchRepo)
 	uc := match.NewGetScoreFormViewUseCase(matchRepo, eventRepo, playerRepo, createUC, teamUC)
-	matchRepo.matches["00000000-0000-0000-0000-000000000001"] = &eventDomain.Match{
+	matchRepo.matches["00000000-0000-0000-0000-000000000001"] = &eventdomain.Match{
 		ID: "00000000-0000-0000-0000-000000000001", EventID: "ev", MatchType: "singles",
 		TeamA: []*playerDomain.Player{ana}, TeamB: []*playerDomain.Player{bea},
 	}
@@ -27,7 +27,7 @@ func TestScoreFormView_OffersTournamentOfficialsAsReferees(t *testing.T) {
 		t.Helper()
 		eventRepo.officials = nil
 		for _, id := range officials {
-			eventRepo.officials = append(eventRepo.officials, eventDomain.ParticipantSnapshot{PlayerID: id})
+			eventRepo.officials = append(eventRepo.officials, eventdomain.ParticipantSnapshot{PlayerID: id})
 		}
 		view, err := uc.Execute(context.Background(), "00000000-0000-0000-0000-000000000001", "ev", "group", 5, "ana", "bea")
 		if err != nil {

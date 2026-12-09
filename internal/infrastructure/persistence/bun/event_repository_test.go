@@ -1050,3 +1050,25 @@ func TestEventRepository_DB(t *testing.T) {
 		t.Fatal("expected DB() to return the underlying bun.DB")
 	}
 }
+
+// SaveTx writes inside the caller's transaction, so rolling that back leaves nothing behind.
+func TestEventRepository_SaveTx_RollsBack(t *testing.T) {
+	db := setupTestDB(t)
+	repo := bunRepo.NewEventRepository(db)
+	ctx := context.Background()
+	e := newBareEvent(t, "Rolled back", nil)
+
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.SaveTx(ctx, tx, e); err != nil {
+		t.Fatalf("SaveTx: %v", err)
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.GetByID(ctx, e.ID); err == nil {
+		t.Fatal("a rolled-back SaveTx must not leave the event behind")
+	}
+}

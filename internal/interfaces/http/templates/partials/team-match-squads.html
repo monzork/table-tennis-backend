@@ -1,0 +1,91 @@
+    <input type="hidden" name="action" value="update_squads">
+    <input type="hidden" name="tournamentId" value="{{.EventID}}">
+    <input type="hidden" name="matchId" value="{{.MatchID}}">
+    <input type="hidden" name="p1Id" value="{{if .TeamA}}{{.TeamA.ID}}{{end}}">
+    <input type="hidden" name="p2Id" value="{{if .TeamB}}{{.TeamB.ID}}{{end}}">
+
+    <div class="grid grid-cols-2 gap-4">
+        <!-- Team A Squad -->
+        <div class="space-y-2">
+            <h4 class="text-[10px] font-bold uppercase text-gray-400 tracking-wider mb-1">
+                <span id="team-a-name-label">{{if .TeamA}}{{.TeamA.Name}}{{else}}{{t .T "team_form.team_a_default"}}{{end}}</span> {{t .T "team_form.squad_abc"}}
+            </h4>
+            <div class="space-y-1.5">
+                <select name="squad_a_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="" disabled {{if not .SquadAP1}}selected{{end}}>{{t .T "team_form.sel_a1"}}</option>
+                    {{if .TeamA}}{{range .TeamA.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadAP1}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+                <select name="squad_a_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="" disabled {{if not .SquadAP2}}selected{{end}}>{{t .T "team_form.sel_a2"}}</option>
+                    {{if .TeamA}}{{range .TeamA.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadAP2}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+{{if eq .TeamFormat "corbillon"}}
+                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="">{{t .T "team_form.sel_doubles1"}}</option>
+                    {{if .TeamA}}{{range .TeamA.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadAP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+                <select name="squad_a_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="">{{t .T "team_form.sel_doubles2"}}</option>
+                    {{if .TeamA}}{{range .TeamA.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadAP4}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+{{else}}
+                <select name="squad_a_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="" disabled {{if not .SquadAP3}}selected{{end}}>{{t .T "team_form.sel_a3"}}</option>
+                    {{if .TeamA}}{{range .TeamA.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadAP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+{{end}}
+            </div>
+        </div>
+
+        <!-- Team B Squad -->
+        <div class="space-y-2">
+            <h4 class="text-[10px] font-bold uppercase text-gray-400 tracking-wider mb-1">
+                <span id="team-b-name-label">{{if .TeamB}}{{.TeamB.Name}}{{else}}{{t .T "team_form.team_b_default"}}{{end}}</span> {{t .T "team_form.squad_xyz"}}
+            </h4>
+            <div class="space-y-1.5">
+                <select name="squad_b_p1" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="" disabled {{if not .SquadBP1}}selected{{end}}>{{t .T "team_form.sel_b1"}}</option>
+                    {{if .TeamB}}{{range .TeamB.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadBP1}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+                <select name="squad_b_p2" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="" disabled {{if not .SquadBP2}}selected{{end}}>{{t .T "team_form.sel_b2"}}</option>
+                    {{if .TeamB}}{{range .TeamB.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadBP2}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+{{if eq .TeamFormat "corbillon"}}
+                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="">{{t .T "team_form.sel_doubles1"}}</option>
+                    {{if .TeamB}}{{range .TeamB.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadBP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+                <select name="squad_b_p4" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="">{{t .T "team_form.sel_doubles2"}}</option>
+                    {{if .TeamB}}{{range .TeamB.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadBP4}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+{{else}}
+                <select name="squad_b_p3" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+                    <option value="" disabled {{if not .SquadBP3}}selected{{end}}>{{t .T "team_form.sel_b3"}}</option>
+                    {{if .TeamB}}{{range .TeamB.Players}}
+                    <option value="{{.ID}}" {{if eq .ID $.SquadBP3}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}}</option>
+                    {{end}}{{end}}
+                </select>
+{{end}}
+            </div>
+        </div>
+    </div>

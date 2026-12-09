@@ -8,11 +8,11 @@ import (
 
 	"table-tennis-backend/internal/application/division"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 type BoardView struct {
-	Event     *tournamentDomain.Event
+	Event     *eventdomain.Event
 	Divisions []*divisionDomain.Division
 	// Scheduled lists the first of the queue; ScheduledAll every scheduled match
 	// that passes the filter, for the dropdown that seats one on a free table.
@@ -31,18 +31,18 @@ type BoardView struct {
 // builtBoard is an event's board before any filter. It is shared between
 // screens, so nothing may change it.
 type builtBoard struct {
-	event                           *tournamentDomain.Event
+	event                           *eventdomain.Event
 	divisions                       []*divisionDomain.Division
 	scheduled, inProgress, finished []BoardCard
 }
 
 type GetBoardViewUseCase struct {
-	getByID    *GetTournamentByIDUseCase
+	getByID    *GetEventByIDUseCase
 	divisionUC *division.DivisionUseCase
 	cache      *BoardCache[*builtBoard]
 }
 
-func NewGetBoardViewUseCase(getByID *GetTournamentByIDUseCase, divisionUC *division.DivisionUseCase) *GetBoardViewUseCase {
+func NewGetBoardViewUseCase(getByID *GetEventByIDUseCase, divisionUC *division.DivisionUseCase) *GetBoardViewUseCase {
 	return &GetBoardViewUseCase{
 		getByID:    getByID,
 		divisionUC: divisionUC,
@@ -54,7 +54,7 @@ func NewGetBoardViewUseCase(getByID *GetTournamentByIDUseCase, divisionUC *divis
 func (uc *GetBoardViewUseCase) build(ctx context.Context, id string) (*builtBoard, error) {
 	var (
 		wg        sync.WaitGroup
-		ev        *tournamentDomain.Event
+		ev        *eventdomain.Event
 		err       error
 		divisions []*divisionDomain.Division
 	)

@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/application/tournament"
-	subTourneyDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/inactivity"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 type mockSettingsRepo struct {
@@ -39,7 +39,7 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 	t.Run("non-federation-endorsed tournament never increments a non-participant's streak", func(t *testing.T) {
 		repo := newMockEventRepo()
 		id := "t1"
-		repo.events[id] = &tournamentDomain.Tournament{ID: id, FederationEndorsed: false, Events: []*subTourneyDomain.Event{{Status: "finished"}}}
+		repo.events[id] = &tournamentdomain.Tournament{ID: id, FederationEndorsed: false, Events: []*eventdomain.Event{{Status: "finished"}}}
 		playerRepo := newMockPlayerRepo()
 		p := &playerDomain.Player{ID: "p1", SinglesElo: 1000}
 		playerRepo.players["p1"] = p
@@ -59,9 +59,9 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 		floor := int16(1700)
 		enrolledElsewhere := &playerDomain.Player{ID: "played-local", SinglesElo: 1859, MissedFederatedTournaments: 12, Inactive: true, FloorSingles: &floor}
 		untouched := &playerDomain.Player{ID: "elsewhere", SinglesElo: 1600, MissedFederatedTournaments: 3, Inactive: false}
-		repo.events[id] = &tournamentDomain.Tournament{
+		repo.events[id] = &tournamentdomain.Tournament{
 			ID: id, FederationEndorsed: false,
-			Events: []*subTourneyDomain.Event{{Status: "finished", Participants: []*playerDomain.Player{enrolledElsewhere}}},
+			Events: []*eventdomain.Event{{Status: "finished", Participants: []*playerDomain.Player{enrolledElsewhere}}},
 		}
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players[enrolledElsewhere.ID] = enrolledElsewhere
@@ -89,9 +89,9 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 		id := "t1"
 		floor := int16(1700)
 		p := &playerDomain.Player{ID: "p1", SinglesElo: 1859, MissedFederatedTournaments: 12, Inactive: true, FloorSingles: &floor}
-		repo.events[id] = &tournamentDomain.Tournament{
+		repo.events[id] = &tournamentdomain.Tournament{
 			ID: id, FederationEndorsed: false, SkipElo: true,
-			Events: []*subTourneyDomain.Event{{Status: "finished", Participants: []*playerDomain.Player{p}}},
+			Events: []*eventdomain.Event{{Status: "finished", Participants: []*playerDomain.Player{p}}},
 		}
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players[p.ID] = p
@@ -108,9 +108,9 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 	t.Run("skipped while any child event is still unfinished", func(t *testing.T) {
 		repo := newMockEventRepo()
 		id := "t1"
-		repo.events[id] = &tournamentDomain.Tournament{
+		repo.events[id] = &tournamentdomain.Tournament{
 			ID: id, FederationEndorsed: true,
-			Events: []*subTourneyDomain.Event{{Status: "finished"}, {Status: "in_progress"}},
+			Events: []*eventdomain.Event{{Status: "finished"}, {Status: "in_progress"}},
 		}
 		playerRepo := newMockPlayerRepo()
 		p := &playerDomain.Player{ID: "p1", SinglesElo: 1000}
@@ -130,9 +130,9 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 		id := "t1"
 		enrolled := &playerDomain.Player{ID: "enrolled", SinglesElo: 1000, MissedFederatedTournaments: 2, Inactive: true}
 		absent := &playerDomain.Player{ID: "absent", SinglesElo: 2000, MissedFederatedTournaments: 3}
-		repo.events[id] = &tournamentDomain.Tournament{
+		repo.events[id] = &tournamentdomain.Tournament{
 			ID: id, FederationEndorsed: true,
-			Events: []*subTourneyDomain.Event{{Status: "finished", Participants: []*playerDomain.Player{enrolled}}},
+			Events: []*eventdomain.Event{{Status: "finished", Participants: []*playerDomain.Player{enrolled}}},
 		}
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players[enrolled.ID] = enrolled
@@ -174,7 +174,7 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 		for _, tc := range cases {
 			repo := newMockEventRepo()
 			id := "t1"
-			repo.events[id] = &tournamentDomain.Tournament{ID: id, FederationEndorsed: true, Events: []*subTourneyDomain.Event{{Status: "finished"}}}
+			repo.events[id] = &tournamentdomain.Tournament{ID: id, FederationEndorsed: true, Events: []*eventdomain.Event{{Status: "finished"}}}
 			p := &playerDomain.Player{ID: "p1", SinglesElo: tc.startElo, MissedFederatedTournaments: 3}
 			playerRepo := newMockPlayerRepo()
 			playerRepo.players[p.ID] = p
@@ -195,9 +195,9 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 	t.Run("elo decay never drops a player below their fixed band floor, and it doesn't keep sliding down", func(t *testing.T) {
 		repo := newMockEventRepo()
 		id := "t1"
-		repo.events[id] = &tournamentDomain.Tournament{
+		repo.events[id] = &tournamentdomain.Tournament{
 			ID: id, FederationEndorsed: true,
-			Events: []*subTourneyDomain.Event{{Status: "finished"}},
+			Events: []*eventdomain.Event{{Status: "finished"}},
 		}
 		// Band 1800-1899 floors at 1700 (matches the 1859 -> 1700 example).
 		p := &playerDomain.Player{ID: "p1", SinglesElo: 1859, MissedFederatedTournaments: 3}
@@ -249,9 +249,9 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 		}
 		floor := int16(1700)
 		enrolled.FloorSingles = &floor
-		repo.events[id] = &tournamentDomain.Tournament{
+		repo.events[id] = &tournamentdomain.Tournament{
 			ID: id, FederationEndorsed: true,
-			Events: []*subTourneyDomain.Event{{Status: "finished", Participants: []*playerDomain.Player{enrolled}}},
+			Events: []*eventdomain.Event{{Status: "finished", Participants: []*playerDomain.Player{enrolled}}},
 		}
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players[enrolled.ID] = enrolled
@@ -268,7 +268,7 @@ func TestApplyInactivityDecayUseCase_ExecuteForEvent(t *testing.T) {
 	t.Run("settings error propagates", func(t *testing.T) {
 		repo := newMockEventRepo()
 		id := "t1"
-		repo.events[id] = &tournamentDomain.Tournament{ID: id, FederationEndorsed: true, Events: []*subTourneyDomain.Event{{Status: "finished"}}}
+		repo.events[id] = &tournamentdomain.Tournament{ID: id, FederationEndorsed: true, Events: []*eventdomain.Event{{Status: "finished"}}}
 		uc := tournament.NewApplyInactivityDecayUseCase(repo, newMockPlayerRepo(), &errSettingsRepo{})
 		if err := uc.ExecuteForEvent(context.Background(), &id); err == nil {
 			t.Fatal("expected error, got nil")

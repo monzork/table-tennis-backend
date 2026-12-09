@@ -2,14 +2,14 @@ package event
 
 import (
 	"context"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 type MovePlayerUseCase struct {
-	repo tournamentDomain.Repository
+	repo eventdomain.Repository
 }
 
-func NewMovePlayerUseCase(repo tournamentDomain.Repository) *MovePlayerUseCase {
+func NewMovePlayerUseCase(repo eventdomain.Repository) *MovePlayerUseCase {
 	return &MovePlayerUseCase{repo: repo}
 }
 

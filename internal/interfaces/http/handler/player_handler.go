@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
-	matchDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/web"
 
 	accountApp "table-tennis-backend/internal/application/account"
@@ -36,7 +36,7 @@ type PlayerHandler struct {
 	searchPlayerSelectionUC *player.SearchPlayersForSelectionUseCase
 	importPlayersUC         *player.ImportPlayersUseCase
 	enrollPlayerUC          *event.EnrollPlayerUseCase
-	getTournamentsUC        *event.GetTournamentsUseCase
+	getTournamentsUC        *event.GetEventsUseCase
 	getPlayerStatsUC        *player.GetPlayerTournamentStatsUseCase
 	getEloTrendUC           *player.GetPlayerEloTrendUseCase
 	// assignPlayerToAccountUC is optional: nil in older callers/tests still
@@ -93,7 +93,7 @@ func NewPlayerHandler(
 	ssuc *player.SearchPlayersForSelectionUseCase,
 	iuc *player.ImportPlayersUseCase,
 	enrollUC *event.EnrollPlayerUseCase,
-	gtuc *event.GetTournamentsUseCase,
+	gtuc *event.GetEventsUseCase,
 	gpsuc *player.GetPlayerTournamentStatsUseCase,
 	getEloTrendUC *player.GetPlayerEloTrendUseCase,
 ) *PlayerHandler {
@@ -364,7 +364,7 @@ func (h *PlayerHandler) ShowEditForm(c *web.Ctx) error {
 	wg.Go(func() {
 		events, _ := h.getTournamentsUC.Execute(c.Context())
 		for _, t := range events {
-			if t.Status != matchDomain.StatusFinished {
+			if t.Status != eventdomain.StatusFinished {
 				activeTournaments = append(activeTournaments, t)
 			}
 		}

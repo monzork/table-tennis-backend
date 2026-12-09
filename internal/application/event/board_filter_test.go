@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/application/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -34,15 +34,15 @@ func TestBoardFilterUpcoming(t *testing.T) {
 // a broadcast makes the next request rebuild.
 func TestGetBoardViewScheduledLimitAndSharedBuild(t *testing.T) {
 	repo := newMockRepo()
-	var matches []tournamentDomain.Match
+	var matches []eventdomain.Match
 	for i := 0; i < ScheduledLimit+5; i++ {
 		a := &playerDomain.Player{ID: fmt.Sprintf("a%d", i), FirstName: "A", LastName: fmt.Sprint(i)}
 		b := &playerDomain.Player{ID: fmt.Sprintf("b%d", i), FirstName: "B", LastName: fmt.Sprint(i)}
-		matches = append(matches, tournamentDomain.Match{ID: fmt.Sprintf("m%d", i), Status: tournamentDomain.StatusScheduled, MatchType: "singles", Stage: "group",
+		matches = append(matches, eventdomain.Match{ID: fmt.Sprintf("m%d", i), Status: eventdomain.StatusScheduled, MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}})
 	}
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Name: "First", Type: "singles", Matches: matches}
-	uc := NewGetBoardViewUseCase(NewGetTournamentByIDUseCase(repo), division.NewDivisionUseCase(&mockDivisionRepo{}))
+	repo.events["t1"] = &eventdomain.Event{ID: "t1", Name: "First", Type: "singles", Matches: matches}
+	uc := NewGetBoardViewUseCase(NewGetEventByIDUseCase(repo), division.NewDivisionUseCase(&mockDivisionRepo{}))
 	ctx := context.Background()
 
 	view, err := uc.Execute(ctx, "t1", BoardFilter{})
@@ -62,7 +62,7 @@ func TestGetBoardViewScheduledLimitAndSharedBuild(t *testing.T) {
 		t.Errorf("marking the next match must not leak into the shared build; %d marked", n)
 	}
 
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Name: "Second", Type: "singles"}
+	repo.events["t1"] = &eventdomain.Event{ID: "t1", Name: "Second", Type: "singles"}
 	if v, _ := uc.Execute(ctx, "t1", BoardFilter{}); v.Event.Name != "First" {
 		t.Error("within the cache window a second screen is served the shared build")
 	}

@@ -3,7 +3,7 @@ package handler
 import (
 	"strconv"
 	"sync"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/domain/player"
@@ -33,8 +33,8 @@ func (h *MatchHandler) ShowMatchScorePage(c *web.Ctx) error {
 	// both players in one query.
 	idA, idB := playerIDOrEmpty(m.TeamA), playerIDOrEmpty(m.TeamB)
 	var players []*player.Player
-	var t *tournamentDomain.Event
-	var savedSets []tournamentDomain.MatchSet
+	var t *eventdomain.Event
+	var savedSets []eventdomain.MatchSet
 	var wg sync.WaitGroup
 	wg.Go(func() { players, _ = h.playerRepo.GetByIDs(c.Context(), []string{idA, idB}) })
 	wg.Go(func() { t, _ = h.tournamentRepo.GetMeta(c.Context(), m.EventID) })
@@ -64,7 +64,7 @@ func (h *MatchHandler) ShowMatchScorePage(c *web.Ctx) error {
 		ScoreB interface{}
 	}
 	var sets []setVM
-	existingScores := make(map[int]tournamentDomain.MatchSet)
+	existingScores := make(map[int]eventdomain.MatchSet)
 	for _, sm := range savedSets {
 		existingScores[sm.Number] = sm
 	}
@@ -168,7 +168,7 @@ func (h *MatchHandler) ShowTableScorePage(c *web.Ctx) error {
 		ScoreB interface{}
 	}
 	var sets []setVM
-	existingScores := make(map[int]tournamentDomain.MatchSet)
+	existingScores := make(map[int]eventdomain.MatchSet)
 	if s, err := h.matchRepo.GetSets(c.Context(), matchIDStr); err == nil {
 		for _, sm := range s {
 			existingScores[sm.Number] = sm

@@ -8,9 +8,9 @@ import (
 
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/tournament"
-	subEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 // A table stays busy while its match is filtered out of view.
@@ -18,11 +18,11 @@ func TestBoardViewKeepsHiddenTablesBusy(t *testing.T) {
 	repo := newMockEventRepo()
 	a := &playerDomain.Player{ID: "p1", FirstName: "Ana", Gender: "F"}
 	b := &playerDomain.Player{ID: "p2", FirstName: "Bea", Gender: "F"}
-	ev, _ := subEvent.NewEvent("t1", "Singles", "singles", "elimination", "women", "", time.Now(), time.Now(), nil, 1, []*playerDomain.Player{a, b}, false)
+	ev, _ := eventdomain.NewEvent("t1", "Singles", "singles", "elimination", "women", "", time.Now(), time.Now(), nil, 1, []*playerDomain.Player{a, b}, false)
 	table := 2
-	ev.Matches = []subEvent.Match{{ID: "m1", Status: subEvent.StatusInProgress, MatchType: "singles", Stage: "final", TableNumber: &table,
+	ev.Matches = []eventdomain.Match{{ID: "m1", Status: eventdomain.StatusInProgress, MatchType: "singles", Stage: "final", TableNumber: &table,
 		TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}}}
-	repo.events["e1"] = &tournamentDomain.Tournament{ID: "e1", NumTables: 3, Events: []*subEvent.Event{ev}}
+	repo.events["e1"] = &tournamentdomain.Tournament{ID: "e1", NumTables: 3, Events: []*eventdomain.Event{ev}}
 
 	board, err := tournament.NewGetBoardDataUseCase(repo, newMockDivisionRepo()).View(context.Background(), "e1", tournament.BoardFilter{Query: "nobody"})
 	if err != nil {
@@ -37,14 +37,14 @@ func TestBoardViewKeepsHiddenTablesBusy(t *testing.T) {
 // and is rebuilt after a broadcast to its room.
 func TestBoardViewScheduledLimitAndRebuild(t *testing.T) {
 	repo := newMockEventRepo()
-	ev, _ := subEvent.NewEvent("t1", "Singles", "singles", "elimination", "open", "", time.Now(), time.Now(), nil, 1, nil, false)
+	ev, _ := eventdomain.NewEvent("t1", "Singles", "singles", "elimination", "open", "", time.Now(), time.Now(), nil, 1, nil, false)
 	for i := 0; i < event.ScheduledLimit+3; i++ {
 		a := &playerDomain.Player{ID: fmt.Sprintf("a%d", i), FirstName: "A"}
 		b := &playerDomain.Player{ID: fmt.Sprintf("b%d", i), FirstName: "B"}
-		ev.Matches = append(ev.Matches, subEvent.Match{ID: fmt.Sprintf("m%d", i), Status: subEvent.StatusScheduled, MatchType: "singles", Stage: "group",
+		ev.Matches = append(ev.Matches, eventdomain.Match{ID: fmt.Sprintf("m%d", i), Status: eventdomain.StatusScheduled, MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}})
 	}
-	repo.events["e1"] = &tournamentDomain.Tournament{ID: "e1", Name: "First", NumTables: 2, Events: []*subEvent.Event{ev}}
+	repo.events["e1"] = &tournamentdomain.Tournament{ID: "e1", Name: "First", NumTables: 2, Events: []*eventdomain.Event{ev}}
 	uc := tournament.NewGetBoardDataUseCase(repo, newMockDivisionRepo())
 	ctx := context.Background()
 
@@ -56,7 +56,7 @@ func TestBoardViewScheduledLimitAndRebuild(t *testing.T) {
 		t.Fatalf("limit %d, all %d, total %d", len(b.Scheduled), len(b.ScheduledAll), b.ScheduledTotal)
 	}
 
-	repo.events["e1"] = &tournamentDomain.Tournament{ID: "e1", Name: "Second", NumTables: 2, Events: []*subEvent.Event{ev}}
+	repo.events["e1"] = &tournamentdomain.Tournament{ID: "e1", Name: "Second", NumTables: 2, Events: []*eventdomain.Event{ev}}
 	if b, _ = uc.View(ctx, "e1", tournament.BoardFilter{}); b.Tournament.Name != "First" {
 		t.Error("within the cache window a second screen is served the shared build")
 	}

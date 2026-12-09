@@ -11,7 +11,7 @@ import (
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	eventDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 func TestCreateEventUseCase_Execute(t *testing.T) {
@@ -20,7 +20,7 @@ func TestCreateEventUseCase_Execute(t *testing.T) {
 	playerRepo := newMockPlayerRepo()
 	divRepo := newMockDivisionRepo()
 
-	uc := tournament.NewCreateEventUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
+	uc := tournament.NewCreateTournamentUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
 	ctx := context.Background()
 
 	p1 := &playerDomain.Player{ID: "p1", Gender: "M", SinglesElo: 1000, DoublesElo: 1100}
@@ -153,7 +153,7 @@ func TestCreateEventUseCase_Execute_TeamsMixed(t *testing.T) {
 	playerRepo := newMockPlayerRepo()
 	divRepo := newMockDivisionRepo()
 
-	uc := tournament.NewCreateEventUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
+	uc := tournament.NewCreateTournamentUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
 	ctx := context.Background()
 
 	pMale := &playerDomain.Player{ID: "pm", Gender: "M", SinglesElo: 1000}
@@ -191,7 +191,7 @@ func TestCreateEventUseCase_Execute_GenderDivisions(t *testing.T) {
 	playerRepo := newMockPlayerRepo()
 	divRepo := newMockDivisionRepo()
 
-	uc := tournament.NewCreateEventUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
+	uc := tournament.NewCreateTournamentUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
 	ctx := context.Background()
 
 	// A man just above the male 1st-division threshold and a woman just
@@ -251,7 +251,7 @@ func TestCreateEventUseCase_Execute_ZeroPlayerCategoryStillCreatesEvent(t *testi
 	playerRepo := newMockPlayerRepo()
 	divRepo := newMockDivisionRepo()
 
-	uc := tournament.NewCreateEventUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
+	uc := tournament.NewCreateTournamentUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
 	ctx := context.Background()
 
 	div1, _ := divisionDomain.NewDivision("d1", "Div 1", 1, 1200, nil, "singles", "#000")
@@ -291,7 +291,7 @@ func TestCreateEventUseCase_Execute_AgeCategories(t *testing.T) {
 	playerRepo := newMockPlayerRepo()
 	divRepo := newMockDivisionRepo()
 
-	uc := tournament.NewCreateEventUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
+	uc := tournament.NewCreateTournamentUseCase(eventRepo, subTourneyRepo, playerRepo, divRepo)
 	ctx := context.Background()
 
 	adult := &playerDomain.Player{ID: "p1", Gender: "M", SinglesElo: 1000, Birthdate: time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)}
@@ -350,11 +350,11 @@ func TestCreateEventUseCase_Execute_AgeCategories(t *testing.T) {
 
 func TestUpdateEventUseCase_Execute(t *testing.T) {
 	eventRepo := newMockEventRepo()
-	uc := tournament.NewUpdateEventUseCase(eventRepo)
+	uc := tournament.NewUpdateTournamentUseCase(eventRepo)
 	ctx := context.Background()
 
 	now := time.Now()
-	e, _ := eventDomain.NewTournament("e1", "Event 1", nil, true, now, now)
+	e, _ := tournamentdomain.NewTournament("e1", "Event 1", nil, true, now, now)
 	eventRepo.Save(ctx, e)
 
 	updated, err := uc.Execute(ctx, "e1", "Updated Name", "2026-10-10", "2026-10-12", 5, map[string][]int{"t": {1}}, true, false)
@@ -387,7 +387,7 @@ func TestUpdateEventUseCase_Execute(t *testing.T) {
 
 func TestGetAllEventsUseCase_Execute(t *testing.T) {
 	eventRepo := newMockEventRepo()
-	uc := tournament.NewGetAllEventsUseCase(eventRepo)
+	uc := tournament.NewGetAllTournamentsUseCase(eventRepo)
 	ctx := context.Background()
 
 	res, err := uc.Execute(ctx)
@@ -401,10 +401,10 @@ func TestGetAllEventsUseCase_Execute(t *testing.T) {
 
 func TestGetEventByIDUseCase_Execute(t *testing.T) {
 	eventRepo := newMockEventRepo()
-	uc := tournament.NewGetEventByIDUseCase(eventRepo)
+	uc := tournament.NewGetTournamentByIDUseCase(eventRepo)
 	ctx := context.Background()
 
-	e, _ := eventDomain.NewTournament("e1", "Event 1", nil, true, time.Now(), time.Now())
+	e, _ := tournamentdomain.NewTournament("e1", "Event 1", nil, true, time.Now(), time.Now())
 	eventRepo.Save(ctx, e)
 
 	res, err := uc.Execute(ctx, "e1")
@@ -421,7 +421,7 @@ func TestCreateEventUseCase_EloEventsTakeTheirPlayersFromThePool(t *testing.T) {
 	for id, elo := range map[string]int16{"hi": 2100, "edge": 1800, "mid": 1500} {
 		players.players[id] = &playerDomain.Player{ID: id, FirstName: id, Gender: "M", SinglesElo: elo}
 	}
-	uc := tournament.NewCreateEventUseCase(newMockEventRepo(), newMockSubTourneyRepo(), players, newMockDivisionRepo())
+	uc := tournament.NewCreateTournamentUseCase(newMockEventRepo(), newMockSubTourneyRepo(), players, newMockDivisionRepo())
 	pool := []string{"hi", "edge", "mid"}
 	create := func(events ...tournament.CustomEventConfig) (map[string]int, error) {
 		var none tournament.CategoryConfig

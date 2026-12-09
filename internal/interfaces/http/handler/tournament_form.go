@@ -7,7 +7,7 @@ import (
 	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/application/tournament"
-	domainEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 // createCommand reads the create-tournament form.
@@ -53,7 +53,7 @@ func createCommand(c *web.Ctx) tournament.CreateTournamentCommand {
 			pool = append(pool, string(rawId))
 		}
 		customSinglesEvents = append(customSinglesEvents, tournament.CustomEventConfig{
-			Range:          domainEvent.EloRange{Min: minElo, Max: maxElo, Gender: c.FormValue("customEventGender_" + suffix)},
+			Range:          eventdomain.EloRange{Min: minElo, Max: maxElo, Gender: c.FormValue("customEventGender_" + suffix)},
 			Name:           customName,
 			Format:         format,
 			GroupPassCount: passCount,

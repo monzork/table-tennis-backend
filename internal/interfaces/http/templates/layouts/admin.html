@@ -7,9 +7,9 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/png" href="/static/icon-48.png">
     {{template "layouts/htmx-head"}}
-    <script src="/static/js/live.js?v=5"></script>
-    <link href="/static/dist/tailwind.css?v=13" rel="stylesheet">
-    <link href="/static/dist/light-theme.css?v=2" rel="stylesheet">
+    <script src="{{asset "js/live.js"}}"></script>
+    <link href="{{asset "dist/tailwind.css"}}" rel="stylesheet">
+    <link href="{{asset "dist/light-theme.css"}}" rel="stylesheet">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
     <script>
       // Apply theme early to prevent flash
@@ -312,7 +312,7 @@
     </dialog>
 
     <!-- External admin JS (cacheable) -->
-    <script src="/static/js/admin.js?v=26"></script>
-    <script src="/static/js/bracket-fit.js?v=2"></script>
+    <script src="{{asset "js/admin.js"}}"></script>
+    <script src="{{asset "js/bracket-fit.js"}}"></script>
 </body>
 </html>

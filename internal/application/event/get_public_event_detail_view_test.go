@@ -9,13 +9,13 @@ import (
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/leaderboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
 func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 	newUC := func(repo *mockRepo, divRepo *mockDivisionRepo, playerRepo *mockPlayerRepo) *GetPublicEventDetailViewUseCase {
-		getByID := NewGetTournamentByIDUseCase(repo)
+		getByID := NewGetEventByIDUseCase(repo)
 		leaderboardUC := leaderboard.NewGetLeaderboardUseCase(playerRepo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		return NewGetPublicEventDetailViewUseCase(getByID, leaderboardUC, divisionUC)
@@ -25,22 +25,22 @@ func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1200}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1100}
 		refID := "p1"
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "m1", Status: "scheduled", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, RefereeID: &refID,
 		}
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Name: `Cup "2026"`, Type: "singles",
 			StartDate: time.Now(), EndDate: time.Now().Add(24 * time.Hour),
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches:      []tournamentDomain.Match{m},
+			Matches:      []eventdomain.Match{m},
 		}
 		divRepo := &mockDivisionRepo{}
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players["p1"] = p1
 
 		uc := newUC(repo, divRepo, playerRepo)
-		build := func(t *tournamentDomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
+		build := func(t *eventdomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
 			return nil, nil, nil
 		}
 
@@ -63,7 +63,7 @@ func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 		playerRepo := newMockPlayerRepo()
 
 		uc := newUC(repo, divRepo, playerRepo)
-		build := func(t *tournamentDomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
+		build := func(t *eventdomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
 			return nil, nil, nil
 		}
 		_, err := uc.Execute(context.Background(), "missing", "all", "", "", build, nil)
@@ -76,7 +76,7 @@ func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1200}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1100}
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Type: "singles",
 			StartDate: time.Now(), EndDate: time.Now().Add(24 * time.Hour),
 			Participants: []*playerDomain.Player{p1, p2},
@@ -85,7 +85,7 @@ func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 		playerRepo := newMockPlayerRepo()
 
 		uc := newUC(repo, divRepo, playerRepo)
-		build := func(t *tournamentDomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
+		build := func(t *eventdomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
 			return []BoardCard{{MatchID: "", P1Id: "p1", P2Id: "p2", Stage: "final"}}, nil, nil
 		}
 
@@ -108,10 +108,10 @@ func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A"}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B"}
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", StartDate: time.Now(), EndDate: time.Now().Add(time.Hour),
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches: []tournamentDomain.Match{
+			Matches: []eventdomain.Match{
 				{ID: "m1", Status: "scheduled", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}},
 			},
 		}
@@ -119,7 +119,7 @@ func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 		playerRepo := newMockPlayerRepo()
 
 		uc := newUC(repo, divRepo, playerRepo)
-		build := func(t *tournamentDomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
+		build := func(t *eventdomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
 			return nil, nil, nil
 		}
 

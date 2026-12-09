@@ -5,21 +5,21 @@ import (
 	"errors"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
-// ─── GetTournamentByIDUseCase ───────────────────────────────────────────────
+// ─── GetEventByIDUseCase ───────────────────────────────────────────────
 
 func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 	t.Run("returns event as-is when groups already present", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:     "t1",
 			Format: "round_robin",
-			Groups: []tournamentDomain.Group{{ID: "g1", Name: "Group A"}},
+			Groups: []eventdomain.Group{{ID: "g1", Name: "Group A"}},
 		}
-		uc := NewGetTournamentByIDUseCase(repo)
+		uc := NewGetEventByIDUseCase(repo)
 
 		got, err := uc.Execute(context.Background(), "t1")
 		if err != nil {
@@ -35,13 +35,13 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 
 	t.Run("regenerates missing groups for group formats", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Format:       "round_robin",
 			SkipElo:      true,
 			Participants: []*playerDomain.Player{{ID: "p1", FirstName: "A", LastName: "B"}},
 		}
-		uc := NewGetTournamentByIDUseCase(repo)
+		uc := NewGetEventByIDUseCase(repo)
 
 		got, err := uc.Execute(context.Background(), "t1")
 		if err != nil {
@@ -57,18 +57,18 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 
 	t.Run("regenerates when team count mismatches group participant count", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:      "t1",
 			Format:  "groups_elimination",
 			Type:    "doubles",
 			SkipElo: true,
-			Teams: []*tournamentDomain.Team{
+			Teams: []*eventdomain.Team{
 				{ID: "team1", Name: "T1"},
 				{ID: "team2", Name: "T2"},
 			},
-			Groups: []tournamentDomain.Group{{ID: "g1", Name: "Group A", Players: nil}},
+			Groups: []eventdomain.Group{{ID: "g1", Name: "Group A", Players: nil}},
 		}
-		uc := NewGetTournamentByIDUseCase(repo)
+		uc := NewGetEventByIDUseCase(repo)
 
 		got, err := uc.Execute(context.Background(), "t1")
 		if err != nil {
@@ -86,7 +86,7 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 	t.Run("get error propagates", func(t *testing.T) {
 		repo := newMockRepo()
 		repo.getErr = errors.New("db error")
-		uc := NewGetTournamentByIDUseCase(repo)
+		uc := NewGetEventByIDUseCase(repo)
 
 		_, err := uc.Execute(context.Background(), "missing")
 		if err == nil {
@@ -96,8 +96,8 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 
 	t.Run("GetSnapshots delegates to repo", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.snapshots = []tournamentDomain.ParticipantSnapshot{{PlayerID: "p1"}}
-		uc := NewGetTournamentByIDUseCase(repo)
+		repo.snapshots = []eventdomain.ParticipantSnapshot{{PlayerID: "p1"}}
+		uc := NewGetEventByIDUseCase(repo)
 
 		snaps, err := uc.GetSnapshots(context.Background(), "t1")
 		if err != nil || len(snaps) != 1 {
@@ -107,8 +107,8 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 
 	t.Run("GetOfficials delegates to repo", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.officials = []tournamentDomain.ParticipantSnapshot{{PlayerID: "p1"}}
-		uc := NewGetTournamentByIDUseCase(repo)
+		repo.officials = []eventdomain.ParticipantSnapshot{{PlayerID: "p1"}}
+		uc := NewGetEventByIDUseCase(repo)
 
 		offs, err := uc.GetOfficials(context.Background(), "t1")
 		if err != nil || len(offs) != 1 {
@@ -118,8 +118,8 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 
 	t.Run("AddOfficial generates unique pin avoiding existing", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.officials = []tournamentDomain.ParticipantSnapshot{{PlayerID: "p1", Pin: "1234"}}
-		uc := NewGetTournamentByIDUseCase(repo)
+		repo.officials = []eventdomain.ParticipantSnapshot{{PlayerID: "p1", Pin: "1234"}}
+		uc := NewGetEventByIDUseCase(repo)
 
 		err := uc.AddOfficial(context.Background(), "t1", "p2")
 		if err != nil {
@@ -130,7 +130,7 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 	t.Run("AddOfficial propagates GetOfficials error", func(t *testing.T) {
 		repo := newMockRepo()
 		repo.officialsErr = errors.New("boom")
-		uc := NewGetTournamentByIDUseCase(repo)
+		uc := NewGetEventByIDUseCase(repo)
 
 		if err := uc.AddOfficial(context.Background(), "t1", "p2"); err == nil {
 			t.Fatal("expected error, got nil")
@@ -139,7 +139,7 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 
 	t.Run("RemoveOfficial delegates to repo", func(t *testing.T) {
 		repo := newMockRepo()
-		uc := NewGetTournamentByIDUseCase(repo)
+		uc := NewGetEventByIDUseCase(repo)
 		if err := uc.RemoveOfficial(context.Background(), "t1", "p1"); err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
@@ -150,13 +150,13 @@ func TestGetTournamentByIDUseCase_Execute(t *testing.T) {
 	})
 }
 
-// ─── UpdateTournamentUseCase ────────────────────────────────────────────────
+// ─── UpdateEventUseCase ────────────────────────────────────────────────
 
 func TestUpdateTournamentUseCase_Execute(t *testing.T) {
-	newUC := func() (*UpdateTournamentUseCase, *mockRepo, *mockPlayerRepo) {
+	newUC := func() (*UpdateEventUseCase, *mockRepo, *mockPlayerRepo) {
 		repo := newMockRepo()
 		playerRepo := newMockPlayerRepo()
-		uc := NewUpdateTournamentUseCase(repo, playerRepo)
+		uc := NewUpdateEventUseCase(repo, playerRepo)
 		return uc, repo, playerRepo
 	}
 
@@ -195,7 +195,7 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 	t.Run("keeps the parent tournament when the command names none", func(t *testing.T) {
 		uc, repo, _ := newUC()
 		parent := "parent-1"
-		existing := &tournamentDomain.Event{ID: "t1", TournamentID: &parent}
+		existing := &eventdomain.Event{ID: "t1", TournamentID: &parent}
 		repo.events["t1"] = existing
 		got, err := uc.Execute(context.Background(), baseCmd())
 		if err != nil {
@@ -223,8 +223,8 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("preserves groups when nothing changed and manual lock is off", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		existingGroups := []tournamentDomain.Group{{ID: "g1", Name: "Group A"}}
-		repo.events["t1"] = &tournamentDomain.Event{
+		existingGroups := []eventdomain.Group{{ID: "g1", Name: "Group A"}}
+		repo.events["t1"] = &eventdomain.Event{
 			ID:            "t1",
 			Format:        "round_robin",
 			Type:          "singles",
@@ -244,7 +244,7 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("preserves SkipDivisionSplit and ManualSeedingLocked from the existing event", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:                  "t1",
 			Format:              "round_robin",
 			Type:                "singles",
@@ -276,14 +276,14 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 	// applied.
 	t.Run("preserves Status, WinnerName, and Metrics from the existing event", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:            "t1",
 			Format:        "round_robin",
 			Type:          "singles",
 			EventCategory: "open",
 			Status:        "finished",
 			WinnerName:    "Champion Player",
-			Metrics:       &tournamentDomain.TournamentMetrics{TotalMatchesPlayed: 42},
+			Metrics:       &eventdomain.TournamentMetrics{TotalMatchesPlayed: 42},
 		}
 		cmd := baseCmd()
 
@@ -304,13 +304,13 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("regenerates groups when format changed", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:            "t1",
 			Format:        "elimination",
 			Type:          "singles",
 			EventCategory: "open",
 			SkipElo:       true,
-			Groups:        []tournamentDomain.Group{{ID: "g1", Name: "Old Group"}},
+			Groups:        []eventdomain.Group{{ID: "g1", Name: "Old Group"}},
 		}
 		cmd := baseCmd()
 		cmd.SkipElo = true
@@ -329,13 +329,13 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("regenerates groups when GroupCount changed", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:            "t1",
 			Format:        "round_robin",
 			Type:          "singles",
 			EventCategory: "open",
 			GroupCount:    0,
-			Groups:        []tournamentDomain.Group{{ID: "g1", Name: "Old Group"}},
+			Groups:        []eventdomain.Group{{ID: "g1", Name: "Old Group"}},
 		}
 		cmd := baseCmd()
 		cmd.GroupCount = 3
@@ -353,8 +353,8 @@ func TestUpdateTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("preserves groups when manual seeding locked even if participants changed", func(t *testing.T) {
 		uc, repo, playerRepo := newUC()
-		existingGroups := []tournamentDomain.Group{{ID: "g1", Name: "Locked Group"}}
-		repo.events["t1"] = &tournamentDomain.Event{
+		existingGroups := []eventdomain.Group{{ID: "g1", Name: "Locked Group"}}
+		repo.events["t1"] = &eventdomain.Event{
 			ID:                  "t1",
 			Format:              "round_robin",
 			Type:                "singles",

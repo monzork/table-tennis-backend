@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -45,7 +45,7 @@ func TestEventDetail_UnassignedPlayersTray(t *testing.T) {
 	}
 
 	tourneyID := uuid.New().String()
-	tourney := &tournamentDomain.Event{
+	tourney := &eventdomain.Event{
 		ID:                  tourneyID,
 		Name:                "Unassigned Tray Test",
 		Status:              "scheduled",
@@ -58,8 +58,8 @@ func TestEventDetail_UnassignedPlayersTray(t *testing.T) {
 	}
 
 	g1ID := uuid.New().String()
-	g1 := tournamentDomain.Group{ID: g1ID, Name: "Open - Group A", Players: []*playerDomain.Player{seated}}
-	tourney.Groups = []tournamentDomain.Group{g1}
+	g1 := eventdomain.Group{ID: g1ID, Name: "Open - Group A", Players: []*playerDomain.Player{seated}}
+	tourney.Groups = []eventdomain.Group{g1}
 	if err := tournamentRepo.UpdateGroups(ctx, tourney); err != nil {
 		t.Fatalf("failed to save groups: %v", err)
 	}

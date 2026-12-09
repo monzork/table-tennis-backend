@@ -6,7 +6,7 @@ import (
 	"sort"
 	"sync"
 
-	tournamentEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/domain/tournament"
 
@@ -16,9 +16,9 @@ import (
 // PlayerEventStatsView pairs a child event (category) with the requested
 // player's match record and Elo snapshot within it.
 type PlayerEventStatsView struct {
-	Event            *tournamentEvent.Event
-	Stats            tournamentEvent.PlayerEventStats
-	Matches          []tournamentEvent.PlayerMatchDetail
+	Event            *eventdomain.Event
+	Stats            eventdomain.PlayerEventStats
+	Matches          []eventdomain.PlayerMatchDetail
 	Participated     bool // false if the player was registered but never actually played a match
 	EloBeforeSingles *int16
 	EloAfterSingles  *int16
@@ -26,9 +26,9 @@ type PlayerEventStatsView struct {
 	EloAfterDoubles  *int16
 	// PendingProposals previews the Elo effect of any not-yet-confirmed
 	// score proposal on this player's matches within the event.
-	PendingProposals []tournamentEvent.PendingProposalPreview
+	PendingProposals []eventdomain.PendingProposalPreview
 	// Placement/PlacementBonus are this player's durable podium result for
-	// this specific event, if any -- see tournamentEvent.SavePlacementResults.
+	// this specific event, if any -- see eventdomain.SavePlacementResults.
 	Placement      *string
 	PlacementBonus *float64
 }
@@ -51,11 +51,11 @@ func (v PlayerTournamentView) TotalMatchesPlayed() int {
 
 type GetPlayerTournamentStatsUseCase struct {
 	playerRepo     player.Repository
-	eventRepo      tournamentEvent.Repository
+	eventRepo      eventdomain.Repository
 	tournamentRepo tournament.Repository
 }
 
-func NewGetPlayerTournamentStatsUseCase(playerRepo player.Repository, eventRepo tournamentEvent.Repository, tournamentRepo tournament.Repository) *GetPlayerTournamentStatsUseCase {
+func NewGetPlayerTournamentStatsUseCase(playerRepo player.Repository, eventRepo eventdomain.Repository, tournamentRepo tournament.Repository) *GetPlayerTournamentStatsUseCase {
 	return &GetPlayerTournamentStatsUseCase{
 		playerRepo:     playerRepo,
 		eventRepo:      eventRepo,
@@ -65,7 +65,7 @@ func NewGetPlayerTournamentStatsUseCase(playerRepo player.Repository, eventRepo 
 
 func (uc *GetPlayerTournamentStatsUseCase) Execute(ctx context.Context, playerID string) (*player.Player, []PlayerTournamentView, error) {
 	var p *player.Player
-	var events []*tournamentEvent.Event
+	var events []*eventdomain.Event
 
 	eg, egCtx := errgroup.WithContext(ctx)
 	eg.Go(func() error {
@@ -92,14 +92,14 @@ func (uc *GetPlayerTournamentStatsUseCase) Execute(ctx context.Context, playerID
 		}
 	}
 
-	var snapshots map[string][]tournamentEvent.ParticipantSnapshot
+	var snapshots map[string][]eventdomain.ParticipantSnapshot
 	var parents []*tournament.Tournament
 	var wg sync.WaitGroup
 	wg.Go(func() { snapshots, _ = uc.eventRepo.GetSnapshotsByEvents(ctx, eventIDs) })
 	wg.Go(func() { parents, _ = uc.tournamentRepo.GetHeaders(ctx, tournamentIDs) })
 	wg.Wait()
 
-	snapshotsByEvent := make(map[string]tournamentEvent.ParticipantSnapshot, len(events))
+	snapshotsByEvent := make(map[string]eventdomain.ParticipantSnapshot, len(events))
 	for eventID, rows := range snapshots {
 		for _, snap := range rows {
 			if snap.PlayerID == playerID {
@@ -126,13 +126,13 @@ func (uc *GetPlayerTournamentStatsUseCase) Execute(ctx context.Context, playerID
 			order = append(order, tid)
 		}
 
-		stats := tournamentEvent.BuildPlayerEventStats(playerID, ev.Matches)
+		stats := eventdomain.BuildPlayerEventStats(playerID, ev.Matches)
 		view := PlayerEventStatsView{
 			Event:            ev,
 			Stats:            stats,
-			Matches:          tournamentEvent.BuildPlayerMatchDetails(playerID, ev.Matches, ev.Status == tournamentEvent.StatusFinished),
+			Matches:          eventdomain.BuildPlayerMatchDetails(playerID, ev.Matches, ev.Status == eventdomain.StatusFinished),
 			Participated:     stats.Played > 0,
-			PendingProposals: tournamentEvent.BuildPendingProposalPreviews(playerID, ev.Name, ev.Matches),
+			PendingProposals: eventdomain.BuildPendingProposalPreviews(playerID, ev.Name, ev.Matches),
 		}
 		if snap, ok := snapshotsByEvent[ev.ID]; ok {
 			view.EloBeforeSingles = snap.EloBeforeSingles

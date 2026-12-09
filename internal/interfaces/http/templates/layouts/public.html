@@ -28,10 +28,10 @@
     <meta name="twitter:description" content="{{if .Description}}{{.Description}}{{else}}Official Open TDM Nicaragua rankings, athlete registration, and event management platform.{{end}}">
     <meta name="twitter:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
     {{template "layouts/htmx-head"}}
-    <script defer src="/static/js/push.js?v=1"></script>
-    <script defer src="/static/js/live.js?v=5"></script>
-    <link href="/static/dist/tailwind.css?v=13" rel="stylesheet">
-    <link href="/static/dist/light-theme.css?v=2" rel="stylesheet">
+    <script defer src="{{asset "js/push.js"}}"></script>
+    <script defer src="{{asset "js/live.js"}}"></script>
+    <link href="{{asset "dist/tailwind.css"}}" rel="stylesheet">
+    <link href="{{asset "dist/light-theme.css"}}" rel="stylesheet">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/static/fonts/QGYvz_MVcBeNP4NJtEtq.woff2">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
     
@@ -218,7 +218,7 @@
             <span class="text-[9px] font-bold uppercase tracking-widest">{{t .T "nav.mob_account"}}</span>
         </a>
     </div>
-    <script src="/static/js/bracket-fit.js?v=2"></script>
+    <script src="{{asset "js/bracket-fit.js"}}"></script>
     {{template "partials/alert-dialog" .}}
 </body>
 </html>

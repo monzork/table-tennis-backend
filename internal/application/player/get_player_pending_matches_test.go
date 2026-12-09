@@ -7,7 +7,7 @@ import (
 
 	"table-tennis-backend/internal/application/player"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -28,12 +28,12 @@ func TestGetPlayerPendingMatchesUseCase_Execute(t *testing.T) {
 
 	t.Run("flattens pending matches across every event the player is in", func(t *testing.T) {
 		eventRepo := &fakeEventRepo{
-			events: []*eventDomain.Event{
+			events: []*eventdomain.Event{
 				{
 					ID:         "e1",
 					Name:       "Men's Singles",
-					StageRules: []eventDomain.StageRule{{Stage: "group", BestOf: 3, PointsToWin: 11, PointsMargin: 2}},
-					Matches: []eventDomain.Match{
+					StageRules: []eventdomain.StageRule{{Stage: "group", BestOf: 3, PointsToWin: 11, PointsMargin: 2}},
+					Matches: []eventdomain.Match{
 						{ID: "m1", Status: "scheduled", Stage: "group", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{opponent}},
 						{ID: "m2", Status: "finished", WinnerTeam: "A", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{opponent}},
 					},
@@ -41,7 +41,7 @@ func TestGetPlayerPendingMatchesUseCase_Execute(t *testing.T) {
 				{
 					ID:   "e2",
 					Name: "Mixed Doubles",
-					Matches: []eventDomain.Match{
+					Matches: []eventdomain.Match{
 						{ID: "m3", Status: "in_progress", TeamA: []*playerDomain.Player{opponent}, TeamB: []*playerDomain.Player{p1}},
 					},
 				},
@@ -78,7 +78,7 @@ func TestGetPlayerPendingMatchesUseCase_Execute(t *testing.T) {
 	t.Run("surfaces a potential round-robin matchup with no Match row yet", func(t *testing.T) {
 		p3 := &playerDomain.Player{ID: "p3", FirstName: "Caro"}
 		eventRepo := &fakeEventRepo{
-			events: []*eventDomain.Event{
+			events: []*eventdomain.Event{
 				{
 					ID:            "e3",
 					Name:          "Primera Division",

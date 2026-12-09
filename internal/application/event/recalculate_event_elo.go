@@ -6,19 +6,19 @@ import (
 	"table-tennis-backend/internal/domain/errs"
 
 	"table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
 
-type RecalculateTournamentEloUseCase struct {
-	tournamentRepo tournamentDomain.Repository
-	matchRepo      tournamentDomain.MatchRepository
+type RecalculateEventEloUseCase struct {
+	tournamentRepo eventdomain.Repository
+	matchRepo      eventdomain.MatchRepository
 	playerRepo     player.Repository
 	divisionRepo   division.Repository
 }
 
-func NewRecalculateTournamentEloUseCase(tournamentRepo tournamentDomain.Repository, matchRepo tournamentDomain.MatchRepository, playerRepo player.Repository, divisionRepo division.Repository) *RecalculateTournamentEloUseCase {
-	return &RecalculateTournamentEloUseCase{
+func NewRecalculateEventEloUseCase(tournamentRepo eventdomain.Repository, matchRepo eventdomain.MatchRepository, playerRepo player.Repository, divisionRepo division.Repository) *RecalculateEventEloUseCase {
+	return &RecalculateEventEloUseCase{
 		tournamentRepo: tournamentRepo,
 		matchRepo:      matchRepo,
 		playerRepo:     playerRepo,
@@ -26,7 +26,7 @@ func NewRecalculateTournamentEloUseCase(tournamentRepo tournamentDomain.Reposito
 	}
 }
 
-func (uc *RecalculateTournamentEloUseCase) Execute(ctx context.Context, tournamentID string) error {
+func (uc *RecalculateEventEloUseCase) Execute(ctx context.Context, tournamentID string) error {
 	t, err := uc.tournamentRepo.GetByID(ctx, tournamentID)
 	if err != nil {
 		return err
@@ -55,7 +55,7 @@ func (uc *RecalculateTournamentEloUseCase) Execute(ctx context.Context, tourname
 	if err != nil {
 		return err
 	}
-	calculator := tournamentDomain.NewMetricsCalculator()
+	calculator := eventdomain.NewMetricsCalculator()
 	t.Metrics = calculator.Calculate(t, snapshots)
 
 	return uc.tournamentRepo.Update(ctx, t)

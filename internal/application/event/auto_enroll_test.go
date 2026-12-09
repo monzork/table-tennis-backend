@@ -6,15 +6,15 @@ import (
 	"testing"
 	"time"
 
-	subEventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	singleTournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 func TestOwnAgeCategory(t *testing.T) {
 	for birth, want := range map[int]string{2018: "u11", 2016: "u11", 2015: "u13", 2014: "u13", 2013: "u15", 2012: "u15", 2011: "u17", 2010: "u17", 2009: "17-25"} {
 		p := &playerDomain.Player{Birthdate: time.Date(birth, 12, 31, 0, 0, 0, 0, time.UTC)}
-		if got := subEventDomain.OwnAgeCategory(p, 2026); got != want {
+		if got := eventdomain.OwnAgeCategory(p, 2026); got != want {
 			t.Errorf("born %d: got %q want %q", birth, got, want)
 		}
 	}
@@ -31,11 +31,11 @@ func TestAutoEnrollUseCase(t *testing.T) {
 		players.players[p.ID] = p
 	}
 	start := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
-	girls := &subEventDomain.Event{ID: "g13", Type: "singles", EventCategory: "women", AgeCategory: "u13", StartDate: start}
+	girls := &eventdomain.Event{ID: "g13", Type: "singles", EventCategory: "women", AgeCategory: "u13", StartDate: start}
 	events := newMockRepo()
 	events.events["g13"] = girls
 	parents := newMockSingleTournamentRepo()
-	parents.tournaments["t"] = &singleTournamentDomain.Tournament{ID: "t", StartDate: start, Events: []*subEventDomain.Event{
+	parents.tournaments["t"] = &tournamentdomain.Tournament{ID: "t", StartDate: start, Events: []*eventdomain.Event{
 		{ID: "b13", Type: "singles", EventCategory: "men", AgeCategory: "u13"},
 		{ID: "old", Type: "singles", EventCategory: "women", AgeCategory: "u13", Status: "finished"},
 		girls,
@@ -73,12 +73,12 @@ func TestEnrollOptions(t *testing.T) {
 	p := func(name, gender string, year int) *playerDomain.Player {
 		return &playerDomain.Player{FirstName: name, Gender: gender, Birthdate: time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC)}
 	}
-	ev := func(sex, age, status string) *subEventDomain.Event {
-		return &subEventDomain.Event{Type: "singles", EventCategory: sex, AgeCategory: age, Status: subEventDomain.Status(status)}
+	ev := func(sex, age, status string) *eventdomain.Event {
+		return &eventdomain.Event{Type: "singles", EventCategory: sex, AgeCategory: age, Status: eventdomain.Status(status)}
 	}
-	parent := &singleTournamentDomain.Tournament{
+	parent := &tournamentdomain.Tournament{
 		StartDate: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
-		Events:    []*subEventDomain.Event{ev("men", "u17", ""), ev("men", "u11", ""), ev("women", "u11", ""), ev("men", "u13", "finished"), ev("men", "open", "")},
+		Events:    []*eventdomain.Event{ev("men", "u17", ""), ev("men", "u11", ""), ev("women", "u11", ""), ev("men", "u13", "finished"), ev("men", "open", "")},
 	}
 	// Playing up: shown as enrolled in the older event.
 	inEvent := p("InU17", "F", 2016)
@@ -112,9 +112,9 @@ func TestAutoEnrollIntoChosenEvent(t *testing.T) {
 	players.players["man"] = &playerDomain.Player{ID: "man", Gender: "M", Birthdate: born(1980)}
 	start := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
 	events := newMockRepo()
-	parent := &singleTournamentDomain.Tournament{ID: "t", StartDate: start}
+	parent := &tournamentdomain.Tournament{ID: "t", StartDate: start}
 	for id, category := range map[string][2]string{"men": {"men", "open"}, "women": {"women", "open"}, "u13": {"men", "u13"}} {
-		e := &subEventDomain.Event{ID: id, Type: "singles", EventCategory: category[0], AgeCategory: category[1], StartDate: start}
+		e := &eventdomain.Event{ID: id, Type: "singles", EventCategory: category[0], AgeCategory: category[1], StartDate: start}
 		events.events[id] = e
 		parent.Events = append(parent.Events, e)
 	}
@@ -169,11 +169,11 @@ func TestAutoEnrollDrawsOncePerEvent(t *testing.T) {
 		players.players[id] = &playerDomain.Player{ID: id, Gender: "M", Birthdate: time.Date(2014, 1, 1, 0, 0, 0, 0, time.UTC)}
 	}
 	start := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
-	ev := &subEventDomain.Event{ID: "e", Type: "singles", EventCategory: "men", AgeCategory: "u13", StartDate: start}
+	ev := &eventdomain.Event{ID: "e", Type: "singles", EventCategory: "men", AgeCategory: "u13", StartDate: start}
 	events := newMockRepo()
 	events.events["e"] = ev
 	parents := newMockSingleTournamentRepo()
-	parents.tournaments["t"] = &singleTournamentDomain.Tournament{ID: "t", StartDate: start, Events: []*subEventDomain.Event{ev}}
+	parents.tournaments["t"] = &tournamentdomain.Tournament{ID: "t", StartDate: start, Events: []*eventdomain.Event{ev}}
 	draw := &countingDraw{err: errors.New("locked")}
 	uc := NewAutoEnrollUseCase(parents, players, NewEnrollPlayerUseCase(events, players, nil)).WithGroupDraw(draw)
 	res, err := uc.Execute(context.Background(), "t", []string{"a", "b", "c", "nobody"})

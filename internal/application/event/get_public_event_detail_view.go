@@ -12,12 +12,12 @@ import (
 	"table-tennis-backend/internal/application/leaderboard"
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
 
 type PublicEventDetailView struct {
-	Event            *tournamentDomain.Event
+	Event            *eventdomain.Event
 	Divisions        []*divisionDomain.Division
 	BracketViewModel *bracket.Bracket
 	RefereeNames     map[string]string
@@ -26,13 +26,13 @@ type PublicEventDetailView struct {
 }
 
 type GetPublicEventDetailViewUseCase struct {
-	getByID         *GetTournamentByIDUseCase
+	getByID         *GetEventByIDUseCase
 	leaderboardUC   *leaderboard.GetLeaderboardUseCase
 	divisionUC      *division.DivisionUseCase
-	buildBoardCards func(*tournamentDomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) // We'll inject or use a domain service for BoardCards if needed, wait.
+	buildBoardCards func(*eventdomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) // We'll inject or use a domain service for BoardCards if needed, wait.
 }
 
-func NewGetPublicEventDetailViewUseCase(getByID *GetTournamentByIDUseCase, leaderboardUC *leaderboard.GetLeaderboardUseCase, divisionUC *division.DivisionUseCase) *GetPublicEventDetailViewUseCase {
+func NewGetPublicEventDetailViewUseCase(getByID *GetEventByIDUseCase, leaderboardUC *leaderboard.GetLeaderboardUseCase, divisionUC *division.DivisionUseCase) *GetPublicEventDetailViewUseCase {
 	return &GetPublicEventDetailViewUseCase{
 		getByID:       getByID,
 		leaderboardUC: leaderboardUC,
@@ -41,9 +41,9 @@ func NewGetPublicEventDetailViewUseCase(getByID *GetTournamentByIDUseCase, leade
 }
 
 // Execute performs the complex orchestration and view-model construction.
-func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID string, statusFilter, playerSearch string, canonicalURL string, buildBoardCards func(*tournamentDomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard), tmap map[string]string) (*PublicEventDetailView, error) {
+func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID string, statusFilter, playerSearch string, canonicalURL string, buildBoardCards func(*eventdomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard), tmap map[string]string) (*PublicEventDetailView, error) {
 	type result struct {
-		event     *tournamentDomain.Event
+		event     *eventdomain.Event
 		err       error
 		divisions []*divisionDomain.Division
 	}
@@ -121,13 +121,13 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 			}
 
 			if len(teamA) > 0 && len(teamB) > 0 {
-				allMatches = append(allMatches, tournamentDomain.Match{
+				allMatches = append(allMatches, eventdomain.Match{
 					ID:            "",
 					EventID:       t.ID,
 					MatchType:     t.Type,
 					TeamA:         teamA,
 					TeamB:         teamB,
-					Status:        tournamentDomain.StatusScheduled,
+					Status:        eventdomain.StatusScheduled,
 					Stage:         sc.Stage,
 					QueuePosition: queuePosMap[fmt.Sprintf("virtual_%s_%s", sc.P1Id, sc.P2Id)],
 				})
@@ -142,7 +142,7 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 	vm.IsPublic = true
 
 	// 3. Filter matches for the list view below the bracket
-	var displayMatches []tournamentDomain.Match
+	var displayMatches []eventdomain.Match
 	for _, m := range allMatches {
 		matchStatus := statusFilter == "all" || string(m.Status) == statusFilter
 		matchPlayer := true

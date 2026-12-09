@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -37,7 +37,7 @@ func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {
 
 	t.Run("division get all error propagates", func(t *testing.T) {
 		uc, repo, divRepo := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		divRepo.getAllErr = errors.New("boom")
 		err := uc.Execute(context.Background(), "t1", "d1", `["p1"]`)
 		if err == nil {
@@ -48,7 +48,7 @@ func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {
 	t.Run("creates new knockout group with resolved division name", func(t *testing.T) {
 		uc, repo, divRepo := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Participants: []*playerDomain.Player{p1}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Participants: []*playerDomain.Player{p1}}
 		divRepo.divisions = []*divisionDomain.Division{{ID: "d1", Name: "First Division"}}
 
 		if err := uc.Execute(context.Background(), "t1", "d1", `["p1"]`); err != nil {
@@ -72,7 +72,7 @@ func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {
 	t.Run("empty divID falls back to Open Bracket when SkipElo", func(t *testing.T) {
 		uc, repo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", SkipElo: true, Participants: []*playerDomain.Player{p1}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", SkipElo: true, Participants: []*playerDomain.Player{p1}}
 
 		if err := uc.Execute(context.Background(), "t1", "", `["p1"]`); err != nil {
 			t.Fatalf("expected no error, got %v", err)
@@ -91,7 +91,7 @@ func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {
 	t.Run("empty divID falls back to Unclassified when not SkipElo", func(t *testing.T) {
 		uc, repo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Participants: []*playerDomain.Player{p1}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Participants: []*playerDomain.Player{p1}}
 
 		if err := uc.Execute(context.Background(), "t1", "", `["p1"]`); err != nil {
 			t.Fatalf("expected no error, got %v", err)
@@ -109,13 +109,13 @@ func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {
 
 	t.Run("resolves team players when player not found in participants", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		team := &tournamentDomain.Team{ID: "team1", Name: "Team X"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", SkipElo: true, Teams: []*tournamentDomain.Team{team}}
+		team := &eventdomain.Team{ID: "team1", Name: "Team X"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", SkipElo: true, Teams: []*eventdomain.Team{team}}
 
 		if err := uc.Execute(context.Background(), "t1", "", `["team1"]`); err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
-		var got *tournamentDomain.Group
+		var got *eventdomain.Group
 		for i := range repo.events["t1"].Groups {
 			if repo.events["t1"].Groups[i].Name == "Open Bracket - Knockout Seeds" {
 				got = &repo.events["t1"].Groups[i]
@@ -129,9 +129,9 @@ func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {
 	t.Run("updates existing knockout group in place", func(t *testing.T) {
 		uc, repo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", SkipElo: true, Participants: []*playerDomain.Player{p1},
-			Groups: []tournamentDomain.Group{{ID: "g1", Name: "Open Bracket - Knockout Seeds", Players: nil}},
+			Groups: []eventdomain.Group{{ID: "g1", Name: "Open Bracket - Knockout Seeds", Players: nil}},
 		}
 
 		if err := uc.Execute(context.Background(), "t1", "", `["p1"]`); err != nil {
@@ -148,7 +148,7 @@ func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {
 	t.Run("update groups error propagates", func(t *testing.T) {
 		uc, repo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", SkipElo: true, Participants: []*playerDomain.Player{p1}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", SkipElo: true, Participants: []*playerDomain.Player{p1}}
 		repo.updateGroupsErr = errors.New("boom")
 
 		if err := uc.Execute(context.Background(), "t1", "", `["p1"]`); err == nil {

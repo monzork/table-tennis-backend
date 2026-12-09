@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -45,7 +45,7 @@ func TestTournamentHandler_MovePlayer(t *testing.T) {
 
 	// Seed event
 	tourneyID := uuid.New().String()
-	tourney := &tournamentDomain.Event{
+	tourney := &eventdomain.Event{
 		ID:           tourneyID,
 		Name:         "Move Player Test Tourney",
 		Status:       "scheduled",
@@ -59,18 +59,18 @@ func TestTournamentHandler_MovePlayer(t *testing.T) {
 
 	// Seed Groups
 	g1ID := uuid.New().String()
-	g1 := tournamentDomain.Group{
+	g1 := eventdomain.Group{
 		ID:      g1ID,
 		Name:    "First Division - Group A",
 		Players: []*playerDomain.Player{p},
 	}
 	g2ID := uuid.New().String()
-	g2 := tournamentDomain.Group{
+	g2 := eventdomain.Group{
 		ID:      g2ID,
 		Name:    "First Division - Group B",
 		Players: []*playerDomain.Player{},
 	}
-	tourney.Groups = []tournamentDomain.Group{g1, g2}
+	tourney.Groups = []eventdomain.Group{g1, g2}
 	err = tournamentRepo.UpdateGroups(ctx, tourney)
 	if err != nil {
 		t.Fatalf("failed to update groups: %v", err)

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 // rateEvent runs the rating domain service and stores the per-match deltas and
@@ -13,17 +13,17 @@ import (
 // here stops it before any rating is touched and the admin can simply retry.
 func rateEvent(
 	ctx context.Context,
-	tournamentRepo tournamentDomain.Repository,
-	matchRepo tournamentDomain.MatchRepository,
+	tournamentRepo eventdomain.Repository,
+	matchRepo eventdomain.MatchRepository,
 	divisionRepo division.Repository,
-	t *tournamentDomain.Event,
-	snapshots []tournamentDomain.ParticipantSnapshot,
-) (map[string]tournamentDomain.EloChange, error) {
+	t *eventdomain.Event,
+	snapshots []eventdomain.ParticipantSnapshot,
+) (map[string]eventdomain.EloChange, error) {
 	divisions, err := divisionRepo.GetAll(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load divisions: %w", err)
 	}
-	result := tournamentDomain.RatePeriod(t, snapshots, divisions)
+	result := eventdomain.RatePeriod(t, snapshots, divisions)
 
 	if err := matchRepo.UpdateEloDeltas(ctx, result.MatchDeltas); err != nil {
 		return nil, fmt.Errorf("save match Elo deltas: %w", err)

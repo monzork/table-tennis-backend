@@ -63,7 +63,7 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 
 	dispatcher := tournaments.NewInMemoryDispatcher()
 	enrollPlayerUC := event.NewEnrollPlayerUseCase(eventRepo, playerRepo, dispatcher)
-	getTournamentsUC := event.NewGetTournamentsUseCase(eventRepo)
+	getTournamentsUC := event.NewGetEventsUseCase(eventRepo)
 
 	leaderboardUC := leaderboard.NewGetLeaderboardUseCase(playerRepo)
 	rankMovementUC := leaderboard.NewGetRankMovementUseCase(eventRepo)
@@ -71,13 +71,13 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 	divisionRepo := bun.NewDivisionRepository(bun.DB)
 	divisionUC := division.NewDivisionUseCase(divisionRepo)
 
-	createTournamentUC := event.NewCreateTournamentUseCase(eventRepo, playerRepo)
-	getTournamentByIDUC := event.NewGetTournamentByIDUseCase(eventRepo)
-	updateTournamentUC := event.NewUpdateTournamentUseCase(eventRepo, playerRepo)
-	deleteTournamentUC := event.NewDeleteTournamentUseCase(eventRepo)
+	createTournamentUC := event.NewCreateEventUseCase(eventRepo, playerRepo)
+	getTournamentByIDUC := event.NewGetEventByIDUseCase(eventRepo)
+	updateTournamentUC := event.NewUpdateEventUseCase(eventRepo, playerRepo)
+	deleteTournamentUC := event.NewDeleteEventUseCase(eventRepo)
 	matchRepo := bun.NewMatchRepository(bun.DB, playerRepo)
-	finishTournamentUC := event.NewFinishTournamentUseCase(eventRepo, matchRepo, playerRepo, divisionRepo)
-	recalculateTournamentEloUC := event.NewRecalculateTournamentEloUseCase(eventRepo, matchRepo, playerRepo, divisionRepo)
+	finishTournamentUC := event.NewFinishEventUseCase(eventRepo, matchRepo, playerRepo, divisionRepo).WithTransactions(bun.NewBunTransactionManager(bun.DB))
+	recalculateTournamentEloUC := event.NewRecalculateEventEloUseCase(eventRepo, matchRepo, playerRepo, divisionRepo)
 	exportTournamentUC := event.NewExportTournamentReportUseCase(eventRepo)
 	pdfGenerator := pdfinfra.NewGoFpdfGenerator()
 	exportTournamentPdfUC := event.NewExportTournamentPdfUseCase(eventRepo, divisionRepo, pdfGenerator)
@@ -144,11 +144,11 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 	inactivitySettingsRepo := bun.NewInactivitySettingsRepository(bun.DB)
 	tournamentHandler = tournamentHandler.WithInactivityDecay(tournament.NewApplyInactivityDecayUseCase(tournamentRepo, playerRepo, inactivitySettingsRepo).WithDivisionHolds(divisionRepo, playerRepo, divisionRepo))
 	exportEventPdfUC := event.NewExportEventPdfUseCase(tournamentRepo, eventRepo, divisionRepo, pdfGenerator).WithIDAccessLog(idAccessLog)
-	createEventUC := tournament.NewCreateEventUseCase(tournamentRepo, eventRepo, playerRepo, divisionRepo)
-	getEventByIDUC := tournament.NewGetEventByIDUseCase(tournamentRepo)
-	getAllEventsUC := tournament.NewGetAllEventsUseCase(tournamentRepo)
-	deleteEventUC := tournament.NewDeleteEventUseCase(tournamentRepo)
-	updateEventUC := tournament.NewUpdateEventUseCase(tournamentRepo)
+	createEventUC := tournament.NewCreateTournamentUseCase(tournamentRepo, eventRepo, playerRepo, divisionRepo)
+	getEventByIDUC := tournament.NewGetTournamentByIDUseCase(tournamentRepo)
+	getAllEventsUC := tournament.NewGetAllTournamentsUseCase(tournamentRepo)
+	deleteEventUC := tournament.NewDeleteTournamentUseCase(tournamentRepo)
+	updateEventUC := tournament.NewUpdateTournamentUseCase(tournamentRepo)
 	getBoardUC := tournament.NewGetBoardDataUseCase(tournamentRepo, divisionRepo)
 	eventHandler := handler.NewTournamentHandler(createEventUC, updateEventUC, getEventByIDUC, getAllEventsUC, deleteEventUC, divisionUC, leaderboardUC, exportEventPdfUC, getBoardUC)
 	eventHandler.WithEditEvents(tournament.NewEditTournamentEventsUseCase(tournamentRepo, eventRepo, matchRepo))
@@ -157,7 +157,6 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 	GetMatchesUC := match.NewGetMatchesUseCase(matchRepo)
 
 	createMatchUC := match.NewCreateMatchUseCase(matchRepo, playerRepo, eventRepo, divisionRepo)
-	finishMatchUC := match.NewFinishMatchUseCase()
 	updateScoreUC := match.NewUpdateMatchScoreUseCase(matchRepo, eventRepo)
 	updateScoreUC.OnGroupResult = event.NewStartKnockoutStageUseCase(eventRepo, matchRepo, divisionRepo).Resync
 	teamMatchUC := match.NewTeamMatchOrchestratorUseCase(matchRepo)
@@ -167,7 +166,7 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 	broadcastNotificationUC := notification.NewBroadcastPushNotificationUseCase(notificationRepo, webpushInfra.NewSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey))
 
 	tournamentHandler = tournamentHandler.WithForfeitParticipant(event.NewForfeitParticipantUseCase(eventRepo, matchRepo, updateScoreUC))
-	matchHandler := handler.NewMatchHandler(createMatchUC, finishMatchUC, updateScoreUC, playerRepo, matchRepo, eventRepo, tournamentRepo, finishTournamentUC, broadcastNotificationUC, teamMatchUC, startMatchUC, divisionRepo)
+	matchHandler := handler.NewMatchHandler(createMatchUC, updateScoreUC, playerRepo, matchRepo, eventRepo, tournamentRepo, finishTournamentUC, broadcastNotificationUC, teamMatchUC, startMatchUC, divisionRepo)
 
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(chartGenerator)
 	leaderboardHandler := handler.NewLeaderboardHandler(leaderboardUC, divisionUC, distUC, rankMovementUC)
@@ -184,7 +183,9 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 
 	// Seed default admin if DB empty
 	count, _ := adminRepo.Count(context.Background())
-	if count == 0 {
+	if count == 0 && cfg.AdminPassword == "" {
+		slog.Error("No admin exists and ADMIN_PASSWORD is not set: set it to create the first admin")
+	} else if count == 0 {
 		user := cfg.AdminUsername
 		pass := cfg.AdminPassword
 		hashed, err := hasher.Hash(pass)

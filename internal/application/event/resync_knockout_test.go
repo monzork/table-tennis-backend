@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -14,9 +14,9 @@ func TestResyncKnockout(t *testing.T) {
 		return &playerDomain.Player{ID: id, FirstName: id, SinglesElo: elo}
 	}
 	a1, a2, b1, b2 := mk("a1", 1400), mk("a2", 1300), mk("b1", 1200), mk("b2", 1100)
-	match := func(id, stage, status string, p, q *playerDomain.Player) tournamentDomain.Match {
-		return tournamentDomain.Match{
-			ID: id, MatchType: "singles", Stage: stage, Status: tournamentDomain.Status(status), WinnerTeam: "A",
+	match := func(id, stage, status string, p, q *playerDomain.Player) eventdomain.Match {
+		return eventdomain.Match{
+			ID: id, MatchType: "singles", Stage: stage, Status: eventdomain.Status(status), WinnerTeam: "A",
 			TeamA: []*playerDomain.Player{p}, TeamB: []*playerDomain.Player{q},
 		}
 	}
@@ -33,14 +33,14 @@ func TestResyncKnockout(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repo, matchRepo := newMockRepo(), &mockMatchRepo{}
-			repo.events["t1"] = &tournamentDomain.Event{
+			repo.events["t1"] = &eventdomain.Event{
 				ID: "t1", Status: "in_progress", Type: "singles", Format: "groups_elimination", GroupPassCount: 1,
 				Participants: []*playerDomain.Player{a1, a2, b1, b2},
-				Groups: []tournamentDomain.Group{
+				Groups: []eventdomain.Group{
 					{ID: "ga", Name: "Group A", Players: []*playerDomain.Player{a1, a2}},
 					{ID: "gb", Name: "Group B", Players: []*playerDomain.Player{b1, b2}},
 				},
-				Matches: []tournamentDomain.Match{
+				Matches: []eventdomain.Match{
 					match("g1", "group", "finished", a1, a2),
 					match("g2", "group", "finished", b1, b2),
 					match("f1", "final", tc.status, tc.pairs[0], tc.pairs[1]),

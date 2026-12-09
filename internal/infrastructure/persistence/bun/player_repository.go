@@ -283,8 +283,13 @@ func (r *PlayerRepository) GetByIDs(ctx context.Context, ids []string) ([]*playe
 		return nil, nil
 	}
 	var models []PlayerModel
-	err := ExtractDB(ctx, r.db).NewSelect().Model(&models).Where("id IN (?)", bun.List(uids)).Scan(ctx)
-	if err != nil {
+	q := ExtractDB(ctx, r.db).NewSelect().Model(&models).Where("id IN (?)", bun.List(uids))
+	// Inside a transaction the rows are about to be rewritten (final Elo): lock
+	// them so two events finishing together can't overwrite each other's change.
+	if _, inTx := ctx.Value(txKey{}).(bun.Tx); inTx && r.db.Dialect().Name() == dialect.PG {
+		q = q.OrderExpr("id").For("UPDATE")
+	}
+	if err := q.Scan(ctx); err != nil {
 		return nil, err
 	}
 	return r.mapModelsToDomain(models), nil

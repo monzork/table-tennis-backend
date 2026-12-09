@@ -7,12 +7,12 @@ import (
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/leaderboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 // EditFormView holds all data required to render the event edit form.
 type EditFormView struct {
-	Event     *tournamentDomain.Event
+	Event     *eventdomain.Event
 	Players   any
 	Divisions []*divisionDomain.Division
 }
@@ -20,13 +20,13 @@ type EditFormView struct {
 // GetEditFormViewUseCase orchestrates parallel fetching of event, players, and divisions
 // for rendering the admin event edit form.
 type GetEditFormViewUseCase struct {
-	getByID       *GetTournamentByIDUseCase
+	getByID       *GetEventByIDUseCase
 	leaderboardUC *leaderboard.GetLeaderboardUseCase
 	divisionUC    *division.DivisionUseCase
 }
 
 func NewGetEditFormViewUseCase(
-	getByID *GetTournamentByIDUseCase,
+	getByID *GetEventByIDUseCase,
 	leaderboardUC *leaderboard.GetLeaderboardUseCase,
 	divisionUC *division.DivisionUseCase,
 ) *GetEditFormViewUseCase {
@@ -39,7 +39,7 @@ func NewGetEditFormViewUseCase(
 
 func (uc *GetEditFormViewUseCase) Execute(ctx context.Context, id string) (*EditFormView, error) {
 	type result struct {
-		event     *tournamentDomain.Event
+		event     *eventdomain.Event
 		err       error
 		players   any
 		divisions []*divisionDomain.Division

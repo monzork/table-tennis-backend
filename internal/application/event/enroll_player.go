@@ -5,7 +5,7 @@ import (
 
 	"table-tennis-backend/internal/domain/errs"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/domain/tournaments"
 )
@@ -13,12 +13,12 @@ import (
 // EnrollPlayerUseCase adds an existing player as a participant of a event,
 // e.g. right after the player is created from the admin players page.
 type EnrollPlayerUseCase struct {
-	repo       tournamentDomain.Repository
+	repo       eventdomain.Repository
 	playerRepo playerDomain.Repository
 	dispatcher tournaments.Dispatcher
 }
 
-func NewEnrollPlayerUseCase(repo tournamentDomain.Repository, playerRepo playerDomain.Repository, dispatcher tournaments.Dispatcher) *EnrollPlayerUseCase {
+func NewEnrollPlayerUseCase(repo eventdomain.Repository, playerRepo playerDomain.Repository, dispatcher tournaments.Dispatcher) *EnrollPlayerUseCase {
 	return &EnrollPlayerUseCase{repo: repo, playerRepo: playerRepo, dispatcher: dispatcher}
 }
 
@@ -31,10 +31,10 @@ func (uc *EnrollPlayerUseCase) Execute(ctx context.Context, eventID, playerID st
 	if err != nil {
 		return err
 	}
-	if !tournamentDomain.GenderAllowed(ev.EventCategory, p.Gender) {
+	if !eventdomain.GenderAllowed(ev.EventCategory, p.Gender) {
 		return errs.Invalid("Only female athletes are allowed in women's events")
 	}
-	if !tournamentDomain.IsAgeEligible(p, ev.AgeCategory, ev.StartDate.Year()) {
+	if !eventdomain.IsAgeEligible(p, ev.AgeCategory, ev.StartDate.Year()) {
 		return errs.Invalid("restricted: %s %s does not meet the %s age requirement", p.FirstName, p.LastName, ev.AgeCategory)
 	}
 

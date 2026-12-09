@@ -1,0 +1,2 @@
+<h2 class="text-2xl font-extrabold uppercase mb-1 tracking-tighter text-white">{{t .T "team_form.title_team"}} <span class="text-blue-500">{{t .T "team_form.title_matchup"}}</span></h2>
+<p class="text-xs text-gray-400 mb-6 font-mono">{{if .TeamA}}{{.TeamA.Name}}{{else}}{{t .T "team_form.team_a_default"}}{{end}} vs {{if .TeamB}}{{.TeamB.Name}}{{else}}{{t .T "team_form.team_b_default"}}{{end}} · {{.TeamFormat}} {{t .T "team_form.cup_suffix"}}</p>

@@ -7,17 +7,17 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 type RegenerateGroupSeedsUseCase struct {
-	tournamentRepo tournamentDomain.Repository
-	matchRepo      tournamentDomain.MatchRepository
+	tournamentRepo eventdomain.Repository
+	matchRepo      eventdomain.MatchRepository
 }
 
 func NewRegenerateGroupSeedsUseCase(
-	tournamentRepo tournamentDomain.Repository,
-	matchRepo tournamentDomain.MatchRepository,
+	tournamentRepo eventdomain.Repository,
+	matchRepo eventdomain.MatchRepository,
 ) *RegenerateGroupSeedsUseCase {
 	return &RegenerateGroupSeedsUseCase{
 		tournamentRepo: tournamentRepo,
@@ -27,7 +27,7 @@ func NewRegenerateGroupSeedsUseCase(
 
 func (uc *RegenerateGroupSeedsUseCase) Execute(ctx context.Context, eventID string) error {
 	var (
-		t           *tournamentDomain.Event
+		t           *eventdomain.Event
 		hasActivity bool
 	)
 
@@ -49,7 +49,7 @@ func (uc *RegenerateGroupSeedsUseCase) Execute(ctx context.Context, eventID stri
 		return err
 	}
 
-	if t.Status == tournamentDomain.StatusFinished {
+	if t.Status == eventdomain.StatusFinished {
 		return errs.Invalid("cannot regenerate seeds: event is already finished")
 	}
 
@@ -61,7 +61,7 @@ func (uc *RegenerateGroupSeedsUseCase) Execute(ctx context.Context, eventID stri
 		return errs.Invalid("cannot regenerate seeds: matches have already been started or finished")
 	}
 
-	if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
+	if err := (&eventdomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
 		return err
 	}
 

@@ -133,3 +133,6 @@
   background: rgba(255,255,255,0.15);
   border-color: rgba(255,255,255,0.4);
 }
+
+/* Fast taps must not double-tap-zoom; pinch zoom stays available. */
+html { touch-action: manipulation; }

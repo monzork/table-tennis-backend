@@ -7,7 +7,7 @@ import (
 
 	"table-tennis-backend/internal/application/tournament"
 	"table-tennis-backend/internal/domain/errs"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -19,7 +19,7 @@ func (brokenPlayerRepo) GetByIDs(context.Context, []string) ([]*playerDomain.Pla
 
 func TestCreateTournamentReportsErrors(t *testing.T) {
 	tournaments := newMockEventRepo()
-	uc := tournament.NewCreateEventUseCase(tournaments, newMockSubTourneyRepo(), brokenPlayerRepo{newMockPlayerRepo()}, newMockDivisionRepo())
+	uc := tournament.NewCreateTournamentUseCase(tournaments, newMockSubTourneyRepo(), brokenPlayerRepo{newMockPlayerRepo()}, newMockDivisionRepo())
 	cmd := tournament.CreateTournamentCommand{
 		Name: "T", SkipElo: true, StartDate: "2026-10-01", EndDate: "2026-10-02",
 		Categories: map[tournament.Category]tournament.CategoryConfig{
@@ -37,7 +37,7 @@ func TestCreateTournamentReportsErrors(t *testing.T) {
 		t.Fatalf("bad date: got %v, want ErrInvalid", err)
 	}
 	cmd.StartDate = "2026-10-01"
-	cmd.CustomEvents = []tournament.CustomEventConfig{{Name: "B", Range: eventDomain.EloRange{Min: 900, Max: 100}}}
+	cmd.CustomEvents = []tournament.CustomEventConfig{{Name: "B", Range: eventdomain.EloRange{Min: 900, Max: 100}}}
 	if _, err := uc.Execute(context.Background(), cmd); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("bad Elo range: got %v, want ErrInvalid", err)
 	}

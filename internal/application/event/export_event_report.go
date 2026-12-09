@@ -5,14 +5,14 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 type ExportTournamentReportUseCase struct {
-	tournamentRepo tournamentDomain.Repository
+	tournamentRepo eventdomain.Repository
 }
 
-func NewExportTournamentReportUseCase(tournamentRepo tournamentDomain.Repository) *ExportTournamentReportUseCase {
+func NewExportTournamentReportUseCase(tournamentRepo eventdomain.Repository) *ExportTournamentReportUseCase {
 	return &ExportTournamentReportUseCase{tournamentRepo: tournamentRepo}
 }
 
@@ -27,7 +27,7 @@ func (uc *ExportTournamentReportUseCase) Execute(ctx context.Context, tournament
 		return nil, err
 	}
 
-	snapshotMap := make(map[string]tournamentDomain.ParticipantSnapshot)
+	snapshotMap := make(map[string]eventdomain.ParticipantSnapshot)
 	for _, s := range snapshots {
 		snapshotMap[s.PlayerID] = s
 	}

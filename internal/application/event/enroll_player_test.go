@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
 func TestEnrollPlayerUseCase_Execute(t *testing.T) {
 	newFixtures := func() (*mockRepo, *mockPlayerRepo) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", AgeCategory: "open", StartDate: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", AgeCategory: "open", StartDate: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players["p1"] = &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A", Birthdate: time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC)}
 		return repo, playerRepo
@@ -78,7 +78,7 @@ func TestEnrollPlayerUseCase_Execute(t *testing.T) {
 
 	t.Run("age-ineligible player is rejected and never added", func(t *testing.T) {
 		repo, playerRepo := newFixtures()
-		repo.events["t13"] = &tournamentDomain.Event{ID: "t13", AgeCategory: "u13", StartDate: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+		repo.events["t13"] = &eventdomain.Event{ID: "t13", AgeCategory: "u13", StartDate: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
 		dispatcher := &mockDispatcher{}
 		uc := NewEnrollPlayerUseCase(repo, playerRepo, dispatcher)
 
@@ -95,7 +95,7 @@ func TestEnrollPlayerUseCase_Execute(t *testing.T) {
 
 	t.Run("age-eligible player is accepted into an age-category event", func(t *testing.T) {
 		repo, playerRepo := newFixtures()
-		repo.events["t13"] = &tournamentDomain.Event{ID: "t13", AgeCategory: "u13", StartDate: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+		repo.events["t13"] = &eventdomain.Event{ID: "t13", AgeCategory: "u13", StartDate: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
 		playerRepo.players["p-young"] = &playerDomain.Player{ID: "p-young", FirstName: "Young", LastName: "Player", Birthdate: time.Date(2015, 1, 1, 0, 0, 0, 0, time.UTC)}
 		uc := NewEnrollPlayerUseCase(repo, playerRepo, nil)
 

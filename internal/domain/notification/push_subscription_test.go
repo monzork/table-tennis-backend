@@ -95,3 +95,24 @@ func TestPushSubscriptionRepository_Interface(t *testing.T) {
 		t.Errorf("expected 0 subscriptions after delete, got %d", len(all))
 	}
 }
+
+func TestValidEndpoint(t *testing.T) {
+	cases := map[string]bool{
+		"https://fcm.googleapis.com/fcm/send/abc":                true,
+		"https://updates.push.services.mozilla.com/wpush/v2/abc": true,
+		"https://web.push.apple.com/abc":                         true,
+		"https://db5p.notify.windows.com/?token=x":               true,
+		"http://fcm.googleapis.com/fcm/send/abc":                 false,
+		"https://fcm.googleapis.com.evil.com/x":                  false,
+		"https://evil.com/fcm.googleapis.com":                    false,
+		"https://fcm.googleapis.com:8443/x":                      false,
+		"https://user@fcm.googleapis.com/x":                      false,
+		"https://169.254.169.254/latest":                         false,
+		"":                                                       false,
+	}
+	for in, want := range cases {
+		if got := notification.ValidEndpoint(in); got != want {
+			t.Errorf("notification.ValidEndpoint(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

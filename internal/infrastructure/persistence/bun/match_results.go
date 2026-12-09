@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect"
 )
 
 // ProposeScore stages a player-submitted score on the match without
@@ -59,6 +60,23 @@ func (r *MatchRepository) ClearScoreProposal(ctx context.Context, matchID string
 	return err
 }
 
+// lockModelByID loads a match inside the transaction and, on PostgreSQL, locks
+// its row so two concurrent score/finish requests for the same match run one
+// after the other: the second one sees the first one's result instead of both
+// advancing the bracket from the same stale copy. SQLite has no row locks (and
+// serializes writers anyway), so the lock is skipped there.
+func (r *MatchRepository) lockModelByID(ctx context.Context, tx bun.Tx, id uuid.UUID) (*MatchModel, error) {
+	m := new(MatchModel)
+	q := tx.NewSelect().Model(m).Where("id = ?", id)
+	if r.db.Dialect().Name() == dialect.PG {
+		q = q.For("UPDATE")
+	}
+	if err := q.Scan(ctx); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
 // UpdateScore replaces all set scores and records the result they give (see
 // event.RecordResult).
 func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []event.MatchSet, stageRule event.StageRule, isForfeit bool) error {
@@ -67,12 +85,12 @@ func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []
 		return err
 	}
 
-	m, err := r.GetModelByID(ctx, id)
-	if err != nil {
-		return err
-	}
-
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		m, err := r.lockModelByID(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+
 		// Replace sets. A forfeit's 11-0 sets only exist to pick a winner
 		// through the normal StageRule.SetWins path above (so it advances the
 		// bracket like any other finish) -- they're fabricated, not real
@@ -115,12 +133,12 @@ func (r *MatchRepository) DoubleForfeit(ctx context.Context, idStr string) error
 		return err
 	}
 
-	m, err := r.GetModelByID(ctx, id)
-	if err != nil {
-		return err
-	}
-
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		m, err := r.lockModelByID(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+
 		if _, err := tx.NewDelete().TableExpr("match_sets").Where("match_id = ?", id).Exec(ctx); err != nil {
 			return err
 		}
@@ -142,19 +160,18 @@ func (r *MatchRepository) FinishMatch(ctx context.Context, cmd event.FinishMatch
 		return err
 	}
 
-	mModel, err := r.GetModelByID(ctx, mUUID)
-	if err != nil {
-		return err
-	}
-
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		mModel, err := r.lockModelByID(ctx, tx, mUUID)
+		if err != nil {
+			return err
+		}
 		return event.RecordResult(ctx, resultStore{tx: tx}, matchLinks(mModel), event.Outcome{Status: event.StatusFinished, Winner: cmd.WinnerTeam})
 	})
 }
 
 // UpdateEloDeltas persists the per-match Elo points gained/lost by each
 // team, for every match in one statement, computed once Elo is applied for
-// the owning event (see FinishTournamentUseCase/RecalculateTournamentEloUseCase).
+// the owning event (see FinishEventUseCase/RecalculateEventEloUseCase).
 // Done as a single bulk statement rather than one UPDATE per match to avoid
 // N round-trips when recalculating Elo for a whole event (see
 // PlayerRepository.UpdateElo for the same pattern).

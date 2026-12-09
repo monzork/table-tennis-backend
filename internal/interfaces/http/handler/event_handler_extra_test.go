@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -49,7 +49,7 @@ func TestEventHandlerExtraEndpoints(t *testing.T) {
 	playerRepo.Save(ctx, p2)
 
 	// Create a test tournament
-	tourney, _ := tournamentDomain.NewEvent(uuid.New().String(), "Test Event", "singles", "elimination", "open", "", time.Now(), time.Now(), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
+	tourney, _ := eventdomain.NewEvent(uuid.New().String(), "Test Event", "singles", "elimination", "open", "", time.Now(), time.Now(), []eventdomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
 	tournamentRepo.Save(ctx, tourney)
 	tournamentID := tourney.ID
 

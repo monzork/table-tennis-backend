@@ -3,7 +3,7 @@ package handler
 import (
 	"fmt"
 	"strings"
-	appTournament "table-tennis-backend/internal/application/event"
+	appevent "table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/player"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 	"table-tennis-backend/internal/interfaces/http/web"
@@ -11,12 +11,12 @@ import (
 
 type PublicHandler struct {
 	registerPlayerUC *player.RegisterPlayerUseCase
-	selfRegisterUC   *appTournament.SelfRegisterUseCase
+	selfRegisterUC   *appevent.SelfRegisterUseCase
 }
 
 func NewPublicHandler(
 	uc *player.RegisterPlayerUseCase,
-	selfRegUC *appTournament.SelfRegisterUseCase,
+	selfRegUC *appevent.SelfRegisterUseCase,
 ) *PublicHandler {
 	return &PublicHandler{
 		registerPlayerUC: uc,

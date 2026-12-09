@@ -2,15 +2,15 @@
 <html lang="{{if .Lang}}{{.Lang}}{{else}}en{{end}}">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <link rel="icon" type="image/png" href="/static/icon-48.png">
   <title>{{t .T "pin.score_entry"}}</title>
   <meta name="description" content="Submit scores for this table tennis match."/>
     {{template "layouts/htmx-head"}}
   <link rel="preload" href="/static/fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/fonts/score-fonts.css?v=1">
-  <link rel="stylesheet" href="/static/dist/tailwind.css?v=13">
-  <link rel="stylesheet" href="/static/css/score-page.css?v=1">
+  <link rel="stylesheet" href="{{asset "fonts/score-fonts.css"}}">
+  <link rel="stylesheet" href="{{asset "dist/tailwind.css"}}">
+  <link rel="stylesheet" href="{{asset "css/score-page.css"}}">
 </head>
 <body>
   <!-- Language Switcher -->
@@ -117,6 +117,6 @@
       </div>
   </dialog>
 
-  <script src="/static/js/score-public.js?v=2"></script>
+  <script src="{{asset "js/score-public.js"}}"></script>
 </body>
 </html>

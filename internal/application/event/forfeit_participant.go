@@ -5,7 +5,7 @@ import (
 
 	"table-tennis-backend/internal/domain/errs"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 // WalkoverRecorder is satisfied by match.UpdateMatchScoreUseCase.
@@ -18,12 +18,12 @@ type WalkoverRecorder interface {
 // missing ones are created here) plus any already-existing knockout match
 // with both sides known.
 type ForfeitParticipantUseCase struct {
-	repo      tournamentDomain.Repository
-	matchRepo tournamentDomain.MatchRepository
+	repo      eventdomain.Repository
+	matchRepo eventdomain.MatchRepository
 	walkover  WalkoverRecorder
 }
 
-func NewForfeitParticipantUseCase(repo tournamentDomain.Repository, matchRepo tournamentDomain.MatchRepository, walkover WalkoverRecorder) *ForfeitParticipantUseCase {
+func NewForfeitParticipantUseCase(repo eventdomain.Repository, matchRepo eventdomain.MatchRepository, walkover WalkoverRecorder) *ForfeitParticipantUseCase {
 	return &ForfeitParticipantUseCase{repo: repo, matchRepo: matchRepo, walkover: walkover}
 }
 
@@ -32,7 +32,7 @@ func (uc *ForfeitParticipantUseCase) Execute(ctx context.Context, eventID, parti
 	if err != nil {
 		return err
 	}
-	if t.Status == tournamentDomain.StatusFinished {
+	if t.Status == eventdomain.StatusFinished {
 		return errs.Invalid("cannot forfeit: event is already finished")
 	}
 
@@ -54,7 +54,7 @@ func (uc *ForfeitParticipantUseCase) Execute(ctx context.Context, eventID, parti
 			}
 		}
 	}
-	side := func(m *tournamentDomain.Match) string {
+	side := func(m *eventdomain.Match) string {
 		for _, p := range m.TeamA {
 			if ours[p.ID] {
 				return "A"
@@ -67,8 +67,8 @@ func (uc *ForfeitParticipantUseCase) Execute(ctx context.Context, eventID, parti
 		}
 		return ""
 	}
-	decided := func(m *tournamentDomain.Match) bool {
-		return m.Status == tournamentDomain.StatusFinished || m.Status == tournamentDomain.StatusDoubleForfeit
+	decided := func(m *eventdomain.Match) bool {
+		return m.Status == eventdomain.StatusFinished || m.Status == eventdomain.StatusDoubleForfeit
 	}
 
 	forfeit := func(matchID, stage string) error {

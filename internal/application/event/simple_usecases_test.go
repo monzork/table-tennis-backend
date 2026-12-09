@@ -5,13 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 func TestDeleteTournamentUseCase_Execute(t *testing.T) {
 	repo := newMockRepo()
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
-	uc := NewDeleteTournamentUseCase(repo)
+	repo.events["t1"] = &eventdomain.Event{ID: "t1"}
+	uc := NewDeleteEventUseCase(repo)
 
 	if err := uc.Execute(context.Background(), "t1"); err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -27,7 +27,7 @@ func TestDeleteTournamentUseCase_Execute(t *testing.T) {
 func TestDeleteTournamentUseCase_Execute_Error(t *testing.T) {
 	repo := newMockRepo()
 	repo.deleteErr = errors.New("db error")
-	uc := NewDeleteTournamentUseCase(repo)
+	uc := NewDeleteEventUseCase(repo)
 
 	if err := uc.Execute(context.Background(), "t1"); err == nil {
 		t.Fatal("expected error, got nil")
@@ -50,9 +50,9 @@ func TestRemoveParticipantUseCase_Execute(t *testing.T) {
 
 func TestGetTournamentsUseCase_Execute(t *testing.T) {
 	repo := newMockRepo()
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
-	repo.events["t2"] = &tournamentDomain.Event{ID: "t2"}
-	uc := NewGetTournamentsUseCase(repo)
+	repo.events["t1"] = &eventdomain.Event{ID: "t1"}
+	repo.events["t2"] = &eventdomain.Event{ID: "t2"}
+	uc := NewGetEventsUseCase(repo)
 
 	res, err := uc.Execute(context.Background())
 	if err != nil {
@@ -66,7 +66,7 @@ func TestGetTournamentsUseCase_Execute(t *testing.T) {
 func TestGetTournamentsUseCase_Execute_Error(t *testing.T) {
 	repo := newMockRepo()
 	repo.getAllErr = errors.New("db down")
-	uc := NewGetTournamentsUseCase(repo)
+	uc := NewGetEventsUseCase(repo)
 
 	if _, err := uc.Execute(context.Background()); err == nil {
 		t.Fatal("expected error, got nil")
@@ -86,7 +86,7 @@ func TestGetOccupiedTablesUseCase_Execute(t *testing.T) {
 
 	t.Run("event with TournamentID uses GetOccupiedTablesByTournament", func(t *testing.T) {
 		tid := "e1"
-		res, err := uc.Execute(context.Background(), &tournamentDomain.Event{ID: "t1", TournamentID: &tid})
+		res, err := uc.Execute(context.Background(), &eventdomain.Event{ID: "t1", TournamentID: &tid})
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
@@ -96,7 +96,7 @@ func TestGetOccupiedTablesUseCase_Execute(t *testing.T) {
 	})
 
 	t.Run("event without TournamentID uses GetOccupiedTablesByEvent", func(t *testing.T) {
-		res, err := uc.Execute(context.Background(), &tournamentDomain.Event{ID: "t1"})
+		res, err := uc.Execute(context.Background(), &eventdomain.Event{ID: "t1"})
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
@@ -109,7 +109,7 @@ func TestGetOccupiedTablesUseCase_Execute(t *testing.T) {
 		errRepo := &mockMatchRepo{occupiedByTournErr: errors.New("boom")}
 		uc := NewGetOccupiedTablesUseCase(errRepo)
 		tid := "e1"
-		_, err := uc.Execute(context.Background(), &tournamentDomain.Event{ID: "t1", TournamentID: &tid})
+		_, err := uc.Execute(context.Background(), &eventdomain.Event{ID: "t1", TournamentID: &tid})
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -118,7 +118,7 @@ func TestGetOccupiedTablesUseCase_Execute(t *testing.T) {
 
 func TestToggleSeedingLockUseCase_Execute(t *testing.T) {
 	repo := newMockRepo()
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", ManualSeedingLocked: false}
+	repo.events["t1"] = &eventdomain.Event{ID: "t1", ManualSeedingLocked: false}
 	uc := NewToggleSeedingLockUseCase(repo)
 
 	if err := uc.Execute(context.Background(), "t1"); err != nil {
@@ -148,7 +148,7 @@ func TestToggleSeedingLockUseCase_Execute_GetError(t *testing.T) {
 
 func TestToggleSeedingLockUseCase_Execute_UpdateError(t *testing.T) {
 	repo := newMockRepo()
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+	repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 	repo.updateErr = errors.New("db error")
 	uc := NewToggleSeedingLockUseCase(repo)
 

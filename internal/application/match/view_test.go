@@ -14,7 +14,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"table-tennis-backend/internal/application/match"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -110,11 +110,11 @@ func (f *viewFixture) savePlayer(t *testing.T, first, last, gender string) *play
 	return p
 }
 
-func (f *viewFixture) saveEvent(t *testing.T, name, typ, format string, participants []*playerDomain.Player) *eventDomain.Event {
+func (f *viewFixture) saveEvent(t *testing.T, name, typ, format string, participants []*playerDomain.Player) *eventdomain.Event {
 	t.Helper()
 	start := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
 	end := start.Add(24 * time.Hour)
-	e, err := eventDomain.NewEvent(uuid.NewString(), name, typ, format, "open", "", start, end, nil, 4, participants, false)
+	e, err := eventdomain.NewEvent(uuid.NewString(), name, typ, format, "open", "", start, end, nil, 4, participants, false)
 	if err != nil {
 		t.Fatalf("NewTournament: %v", err)
 	}
@@ -154,7 +154,7 @@ func TestGetScoreFormViewUseCase_ExistingMatchWithSets(t *testing.T) {
 	p2 := f.savePlayer(t, "Diana", "Delgado", "F")
 	e := f.saveEvent(t, "Singles Open 2", "singles", "elimination", []*playerDomain.Player{p1, p2})
 
-	m := &eventDomain.Match{
+	m := &eventdomain.Match{
 		ID:        uuid.NewString(),
 		EventID:   e.ID,
 		MatchType: "singles",
@@ -166,8 +166,8 @@ func TestGetScoreFormViewUseCase_ExistingMatchWithSets(t *testing.T) {
 	if err := f.matchRepo.Save(context.Background(), m); err != nil {
 		t.Fatalf("Save match: %v", err)
 	}
-	sets := []eventDomain.MatchSet{{Number: 1, ScoreA: 11, ScoreB: 7}}
-	stageRule := eventDomain.StageRule{Stage: "group", BestOf: 5, PointsToWin: 11, PointsMargin: 2}
+	sets := []eventdomain.MatchSet{{Number: 1, ScoreA: 11, ScoreB: 7}}
+	stageRule := eventdomain.StageRule{Stage: "group", BestOf: 5, PointsToWin: 11, PointsMargin: 2}
 	if err := f.matchRepo.UpdateScore(context.Background(), m.ID, sets, stageRule, false); err != nil {
 		t.Fatalf("UpdateScore: %v", err)
 	}
@@ -201,7 +201,7 @@ func TestGetScoreFormViewUseCase_Doubles(t *testing.T) {
 	p4 := f.savePlayer(t, "E4", "L4", "M")
 	e := f.saveEvent(t, "Doubles Open", "doubles", "elimination", []*playerDomain.Player{p1, p2, p3, p4})
 
-	m := &eventDomain.Match{
+	m := &eventdomain.Match{
 		ID:        uuid.NewString(),
 		EventID:   e.ID,
 		MatchType: "doubles",
@@ -234,11 +234,11 @@ func TestGetScoreFormViewUseCase_TeamsFormat(t *testing.T) {
 	p4 := f.savePlayer(t, "T4", "P4", "M")
 	e := f.saveEvent(t, "Teams Open", "teams", "elimination", []*playerDomain.Player{p1, p2, p3, p4})
 
-	teamA, err := eventDomain.NewTeam(uuid.NewString(), e.ID, "Team A")
+	teamA, err := eventdomain.NewTeam(uuid.NewString(), e.ID, "Team A")
 	if err != nil {
 		t.Fatalf("NewTeam A: %v", err)
 	}
-	teamB, err := eventDomain.NewTeam(uuid.NewString(), e.ID, "Team B")
+	teamB, err := eventdomain.NewTeam(uuid.NewString(), e.ID, "Team B")
 	if err != nil {
 		t.Fatalf("NewTeam B: %v", err)
 	}
@@ -290,11 +290,11 @@ func TestGetTeamMatchFormViewUseCase(t *testing.T) {
 	p4 := f.savePlayer(t, "S4", "Q4", "M")
 	e := f.saveEvent(t, "Teams Cup", "teams", "elimination", []*playerDomain.Player{p1, p2, p3, p4})
 
-	teamA, err := eventDomain.NewTeam(uuid.NewString(), e.ID, "Squad A")
+	teamA, err := eventdomain.NewTeam(uuid.NewString(), e.ID, "Squad A")
 	if err != nil {
 		t.Fatalf("NewTeam A: %v", err)
 	}
-	teamB, err := eventDomain.NewTeam(uuid.NewString(), e.ID, "Squad B")
+	teamB, err := eventdomain.NewTeam(uuid.NewString(), e.ID, "Squad B")
 	if err != nil {
 		t.Fatalf("NewTeam B: %v", err)
 	}
@@ -316,7 +316,7 @@ func TestGetTeamMatchFormViewUseCase(t *testing.T) {
 		}
 	}
 
-	parent := &eventDomain.Match{
+	parent := &eventdomain.Match{
 		ID:        uuid.NewString(),
 		EventID:   e.ID,
 		MatchType: "teams",
@@ -328,7 +328,7 @@ func TestGetTeamMatchFormViewUseCase(t *testing.T) {
 	if err := f.matchRepo.Save(ctx, parent); err != nil {
 		t.Fatalf("Save parent: %v", err)
 	}
-	cmd := eventDomain.CreateSubMatchesCommand{
+	cmd := eventdomain.CreateSubMatchesCommand{
 		ParentMatchID: parent.ID,
 		EventID:       e.ID,
 		Stage:         "final",
@@ -364,7 +364,7 @@ func TestGetTeamMatchFormViewUseCase_CorbillonFormat(t *testing.T) {
 	p2 := f.savePlayer(t, "C2", "R2", "F")
 	p3 := f.savePlayer(t, "C3", "R3", "F")
 	p4 := f.savePlayer(t, "C4", "R4", "F")
-	e, err := eventDomain.NewEvent(uuid.NewString(), "Corbillon Cup", "teams", "elimination", "open", "",
+	e, err := eventdomain.NewEvent(uuid.NewString(), "Corbillon Cup", "teams", "elimination", "open", "",
 		time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC),
 		nil, 4, []*playerDomain.Player{p1, p2, p3, p4}, false)
 	if err != nil {
@@ -376,8 +376,8 @@ func TestGetTeamMatchFormViewUseCase_CorbillonFormat(t *testing.T) {
 		t.Fatalf("Save event: %v", err)
 	}
 
-	teamA, _ := eventDomain.NewTeam(uuid.NewString(), e.ID, "Squad C")
-	teamB, _ := eventDomain.NewTeam(uuid.NewString(), e.ID, "Squad D")
+	teamA, _ := eventdomain.NewTeam(uuid.NewString(), e.ID, "Squad C")
+	teamB, _ := eventdomain.NewTeam(uuid.NewString(), e.ID, "Squad D")
 	if err := f.eventRepo.SaveTeam(ctx, teamA); err != nil {
 		t.Fatalf("SaveTeam A: %v", err)
 	}
@@ -391,7 +391,7 @@ func TestGetTeamMatchFormViewUseCase_CorbillonFormat(t *testing.T) {
 		_ = f.eventRepo.AddPlayerToTeam(ctx, teamB.ID, p.ID)
 	}
 
-	parent := &eventDomain.Match{
+	parent := &eventdomain.Match{
 		ID:        uuid.NewString(),
 		EventID:   e.ID,
 		MatchType: "teams",
@@ -403,7 +403,7 @@ func TestGetTeamMatchFormViewUseCase_CorbillonFormat(t *testing.T) {
 	if err := f.matchRepo.Save(ctx, parent); err != nil {
 		t.Fatalf("Save parent: %v", err)
 	}
-	cmd := eventDomain.CreateSubMatchesCommand{
+	cmd := eventdomain.CreateSubMatchesCommand{
 		ParentMatchID: parent.ID,
 		EventID:       e.ID,
 		Stage:         "final",

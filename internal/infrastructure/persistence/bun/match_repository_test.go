@@ -322,7 +322,7 @@ func TestMatchRepository_CountUnfinishedAndFinishedMatches(t *testing.T) {
 // TestMatchRepository_CountMatches_DoubleForfeitCountsAsDecided is a
 // regression test: a double-forfeit match is terminal (status
 // "double_forfeit", not "finished"), but was still being counted as
-// unfinished, permanently blocking FinishTournamentUseCase from finishing
+// unfinished, permanently blocking FinishEventUseCase from finishing
 // any event with one anywhere in its bracket.
 func TestMatchRepository_CountMatches_DoubleForfeitCountsAsDecided(t *testing.T) {
 	f := newMatchTestFixture(t)

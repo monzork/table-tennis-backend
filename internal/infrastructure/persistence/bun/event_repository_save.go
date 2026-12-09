@@ -95,7 +95,7 @@ func eventModel(t *event.Event) (*EventModel, error) {
 //
 // Each participant's EloBefore is seeded from whichever Elo pool the event's age
 // category dictates (see player.Player.EloFor), not always the Open rating, since
-// FinishTournamentUseCase falls back to this snapshot as the frozen start-of-event
+// FinishEventUseCase falls back to this snapshot as the frozen start-of-event
 // rating when computing match deltas. PINs are unique within an event.
 func (r *EventRepository) SaveAllTx(ctx context.Context, tx bun.IDB, events []*event.Event) error {
 	var (

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"table-tennis-backend/internal/interfaces/http/web"
@@ -11,20 +12,20 @@ import (
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/leaderboard"
-	tournamentApp "table-tennis-backend/internal/application/tournament"
+	apptournament "table-tennis-backend/internal/application/tournament"
 	"table-tennis-backend/internal/domain/errs"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 )
 
 type EventHandler struct {
-	createUC               *event.CreateTournamentUseCase
-	getByID                *event.GetTournamentByIDUseCase
-	updateUC               *event.UpdateTournamentUseCase
-	deleteUC               *event.DeleteTournamentUseCase
+	createUC               *event.CreateEventUseCase
+	getByID                *event.GetEventByIDUseCase
+	updateUC               *event.UpdateEventUseCase
+	deleteUC               *event.DeleteEventUseCase
 	leaderboardUC          *leaderboard.GetLeaderboardUseCase
 	divisionUC             *division.DivisionUseCase
-	finishUC               *event.FinishTournamentUseCase
+	finishUC               *event.FinishEventUseCase
 	exportUC               *event.ExportTournamentReportUseCase
 	exportPdfUC            *event.ExportTournamentPdfUseCase
 	movePlayerUC           *event.MovePlayerUseCase
@@ -32,7 +33,7 @@ type EventHandler struct {
 	deleteTeamUC           *event.DeleteTeamUseCase
 	assignPlayerToTeamUC   *event.AssignPlayerToTeamUseCase
 	removePlayerFromTeamUC *event.RemovePlayerFromTeamUseCase
-	getTournamentsUC       *event.GetTournamentsUseCase
+	getTournamentsUC       *event.GetEventsUseCase
 	getOccupiedTablesUC    *event.GetOccupiedTablesUseCase
 	regenerateSeedsUC      *event.RegenerateGroupSeedsUseCase
 	updateParticipantEloUC *event.UpdateParticipantEloBeforeUseCase
@@ -40,14 +41,14 @@ type EventHandler struct {
 	saveKnockoutSeedsUC    *event.SaveKnockoutSeedsUseCase
 	toggleSeedingLockUC    *event.ToggleSeedingLockUseCase
 	addGroupUC             *event.AddGroupUseCase
-	recalculateEloUC       *event.RecalculateTournamentEloUseCase
+	recalculateEloUC       *event.RecalculateEventEloUseCase
 	startKnockoutUC        *event.StartKnockoutStageUseCase
 	getDetailViewUC        *event.GetEventDetailViewUseCase
 	getPublicDetailViewUC  *event.GetPublicEventDetailViewUseCase
 	tvDashboardUC          *event.GetPublicTVDashboardViewUseCase
 	boardViewUC            *event.GetBoardViewUseCase
 	editFormViewUC         *event.GetEditFormViewUseCase
-	inactivityDecayUC      *tournamentApp.ApplyInactivityDecayUseCase
+	inactivityDecayUC      *apptournament.ApplyInactivityDecayUseCase
 	forfeitParticipantUC   *event.ForfeitParticipantUseCase
 }
 
@@ -60,19 +61,19 @@ func (h *EventHandler) WithForfeitParticipant(uc *event.ForfeitParticipantUseCas
 // WithInactivityDecay wires the optional inactivity-decay pass, run after an
 // event finishes on the chance it's the last child event of its parent
 // tournament. Left unset, Finish just skips it.
-func (h *EventHandler) WithInactivityDecay(uc *tournamentApp.ApplyInactivityDecayUseCase) *EventHandler {
+func (h *EventHandler) WithInactivityDecay(uc *apptournament.ApplyInactivityDecayUseCase) *EventHandler {
 	h.inactivityDecayUC = uc
 	return h
 }
 
 func NewEventHandler(
-	createUC *event.CreateTournamentUseCase,
-	getByID *event.GetTournamentByIDUseCase,
-	updateUC *event.UpdateTournamentUseCase,
-	deleteUC *event.DeleteTournamentUseCase,
+	createUC *event.CreateEventUseCase,
+	getByID *event.GetEventByIDUseCase,
+	updateUC *event.UpdateEventUseCase,
+	deleteUC *event.DeleteEventUseCase,
 	leaderboardUC *leaderboard.GetLeaderboardUseCase,
 	divisionUC *division.DivisionUseCase,
-	finishUC *event.FinishTournamentUseCase,
+	finishUC *event.FinishEventUseCase,
 	exportUC *event.ExportTournamentReportUseCase,
 	exportPdfUC *event.ExportTournamentPdfUseCase,
 	movePlayerUC *event.MovePlayerUseCase,
@@ -80,7 +81,7 @@ func NewEventHandler(
 	deleteTeamUC *event.DeleteTeamUseCase,
 	assignPlayerToTeamUC *event.AssignPlayerToTeamUseCase,
 	removePlayerFromTeamUC *event.RemovePlayerFromTeamUseCase,
-	getTournamentsUC *event.GetTournamentsUseCase,
+	getTournamentsUC *event.GetEventsUseCase,
 	getOccupiedTablesUC *event.GetOccupiedTablesUseCase,
 	regenerateSeedsUC *event.RegenerateGroupSeedsUseCase,
 	updateParticipantEloUC *event.UpdateParticipantEloBeforeUseCase,
@@ -88,7 +89,7 @@ func NewEventHandler(
 	saveKnockoutSeedsUC *event.SaveKnockoutSeedsUseCase,
 	toggleSeedingLockUC *event.ToggleSeedingLockUseCase,
 	addGroupUC *event.AddGroupUseCase,
-	recalculateEloUC *event.RecalculateTournamentEloUseCase,
+	recalculateEloUC *event.RecalculateEventEloUseCase,
 	startKnockoutUC *event.StartKnockoutStageUseCase,
 	getDetailViewUC *event.GetEventDetailViewUseCase,
 	getPublicDetailViewUC *event.GetPublicEventDetailViewUseCase,
@@ -135,7 +136,7 @@ func (h *EventHandler) StartKnockout(c *web.Ctx) error {
 
 	err := h.startKnockoutUC.Execute(c.Context(), tournamentID, divID)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -146,13 +147,13 @@ func (h *EventHandler) StartKnockout(c *web.Ctx) error {
 func (h *EventHandler) Create(c *web.Ctx) error {
 	cmd, err := parseCreateEventCommand(c)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
 	t, err := h.createUC.Execute(c.Context(), cmd)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -168,7 +169,7 @@ func (h *EventHandler) Detail(c *web.Ctx) error {
 	lang := getLang(c)
 	view, err := h.getDetailViewUC.Execute(c.Context(), id, statusFilter, playerSearch, i18n.PrecomputedMaps[lang])
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -194,11 +195,11 @@ func (h *EventHandler) AddOfficial(c *web.Ctx) error {
 		PlayerID string `form:"playerId"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if err := h.getByID.AddOfficial(c.Context(), tournamentID, body.PlayerID); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -212,7 +213,7 @@ func (h *EventHandler) RemoveOfficial(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	playerID := c.Params("playerId")
 	if err := h.getByID.RemoveOfficial(c.Context(), tournamentID, playerID); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -226,7 +227,7 @@ func (h *EventHandler) RemoveParticipant(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	playerID := c.Params("playerId")
 	if err := h.removeParticipantUC.Execute(c.Context(), tournamentID, playerID); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	// ?redistribute=true re-deals every group without the removed player;
@@ -247,7 +248,7 @@ func (h *EventHandler) ShowEditForm(c *web.Ctx) error {
 	id := c.Params("id")
 	view, err := h.editFormViewUC.Execute(c.Context(), id)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	lang := getLang(c)
@@ -261,12 +262,12 @@ func (h *EventHandler) ShowEditForm(c *web.Ctx) error {
 func (h *EventHandler) Update(c *web.Ctx) error {
 	cmd, err := parseUpdateEventCommand(c)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	t, err := h.updateUC.Execute(c.Context(), cmd)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -281,7 +282,7 @@ func (h *EventHandler) Update(c *web.Ctx) error {
 func (h *EventHandler) Delete(c *web.Ctx) error {
 	id := c.Params("id")
 	if err := h.deleteUC.Execute(c.Context(), id); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -297,7 +298,7 @@ func (h *EventHandler) Delete(c *web.Ctx) error {
 func (h *EventHandler) Finish(c *web.Ctx) error {
 	idStr := c.Params("id")
 	if err := h.finishUC.Execute(c.Context(), idStr); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		var unplayed *event.UnplayedMatchError
 		if errors.As(err, &unplayed) {
 			err = errs.Invalid("%s: %s vs %s", msg(c, "msg.unplayed_match"), unplayed.PlayerA, unplayed.PlayerB)
@@ -309,7 +310,7 @@ func (h *EventHandler) Finish(c *web.Ctx) error {
 			// Best-effort: a failure here shouldn't undo the event having
 			// finished, so it's logged rather than surfaced to the caller.
 			if err := h.inactivityDecayUC.ExecuteForEvent(c.Context(), ev.TournamentID); err != nil {
-				fmt.Println("inactivity decay:", err)
+				slog.Warn("inactivity decay failed", "err", err)
 			}
 		}
 	}
@@ -317,13 +318,13 @@ func (h *EventHandler) Finish(c *web.Ctx) error {
 		c.Set("HX-Refresh", "true")
 		return c.SendStatus(web.StatusOK)
 	}
-	return c.JSON(web.Map{"status": tournamentDomain.StatusFinished})
+	return c.JSON(web.Map{"status": eventdomain.StatusFinished})
 }
 
 func (h *EventHandler) RegenerateGroupSeeds(c *web.Ctx) error {
 	idStr := c.Params("id")
 	if err := h.regenerateSeedsUC.Execute(c.Context(), idStr); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -341,14 +342,14 @@ func (h *EventHandler) UpdateParticipantEloBefore(c *web.Ctx) error {
 		DoublesElo int16  `form:"doublesElo"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if body.PlayerID == "" {
 		return web.NewError(web.StatusBadRequest, "playerId is required")
 	}
 	if err := h.updateParticipantEloUC.Execute(c.Context(), idStr, body.PlayerID, body.SinglesElo, body.DoublesElo); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -362,7 +363,7 @@ func (h *EventHandler) Export(c *web.Ctx) error {
 	idStr := c.Params("id")
 	csvBytes, err := h.exportUC.Execute(c.Context(), idStr)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -375,7 +376,7 @@ func (h *EventHandler) ExportPDF(c *web.Ctx) error {
 	idStr := c.Params("id")
 	pdfBytes, err := h.exportPdfUC.Execute(c.Context(), idStr, getLang(c))
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -392,7 +393,7 @@ func (h *EventHandler) MovePlayer(c *web.Ctx) error {
 		TargetIndex   *int   `json:"targetIndex" form:"targetIndex"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -402,7 +403,7 @@ func (h *EventHandler) MovePlayer(c *web.Ctx) error {
 	}
 
 	if err := h.movePlayerUC.Execute(c.Context(), id, body.PlayerID, body.TargetGroupID, targetIndex); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -438,12 +439,12 @@ func (h *EventHandler) SaveKnockoutSeeds(c *web.Ctx) error {
 		PlayerIDs string `json:"playerIds" form:"playerIds"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
 	if err := h.saveKnockoutSeedsUC.Execute(c.Context(), id, body.DivID, body.PlayerIDs); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -460,12 +461,12 @@ func (h *EventHandler) AddGroup(c *web.Ctx) error {
 		DivisionName string `json:"divisionName" form:"divisionName"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
 	if err := h.addGroupUC.Execute(c.Context(), id, body.DivisionName); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -482,11 +483,11 @@ func (h *EventHandler) CreateTeam(c *web.Ctx) error {
 		Name string `form:"name"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if _, err := h.createTeamUC.Execute(c.Context(), tournamentID, body.Name); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -500,7 +501,7 @@ func (h *EventHandler) DeleteTeam(c *web.Ctx) error {
 	tournamentID := c.Params("id")
 	teamID := c.Params("teamId")
 	if err := h.deleteTeamUC.Execute(c.Context(), teamID); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -517,11 +518,11 @@ func (h *EventHandler) AssignPlayerToTeam(c *web.Ctx) error {
 		PlayerID string `form:"playerId"`
 	}
 	if err := c.BodyParser(&body); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if err := h.assignPlayerToTeamUC.Execute(c.Context(), teamID, body.PlayerID); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -536,7 +537,7 @@ func (h *EventHandler) RemovePlayerFromTeam(c *web.Ctx) error {
 	teamID := c.Params("teamId")
 	playerID := c.Params("playerId")
 	if err := h.removePlayerFromTeamUC.Execute(c.Context(), teamID, playerID); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {
@@ -550,7 +551,7 @@ func (h *EventHandler) PublicList(c *web.Ctx) error {
 	lang := getLang(c)
 	events, err := h.getTournamentsUC.Execute(c.Context())
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	return c.Render("public/events", merge(tMap(lang), web.Map{
@@ -588,7 +589,7 @@ func (h *EventHandler) PublicDetail(c *web.Ctx) error {
 		c.Context(), id, statusFilter, playerSearch, canonicalURL, BuildBoardCards, tmap,
 	)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -617,7 +618,7 @@ func (h *EventHandler) PublicTVDashboard(c *web.Ctx) error {
 
 	view, err := h.tvDashboardUC.Execute(c.Context(), id, playerSearch, BuildBoardCards, tmap)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 
@@ -638,7 +639,7 @@ func (h *EventHandler) PublicTVDashboard(c *web.Ctx) error {
 // This alias keeps templates working without change.
 type TableVM = event.TableVM
 
-func (h *EventHandler) getOccupiedTables(ctx context.Context, t *tournamentDomain.Event) []int {
+func (h *EventHandler) getOccupiedTables(ctx context.Context, t *eventdomain.Event) []int {
 	occupiedList, _ := h.getOccupiedTablesUC.Execute(ctx, t)
 	return occupiedList
 }
@@ -650,7 +651,7 @@ func (h *EventHandler) Board(c *web.Ctx) error {
 	filter := boardFilter(c)
 	view, err := h.boardViewUC.Execute(c.Context(), c.Params("id"), filter)
 	if err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	return c.Render("admin/event-board", merge(h.boardData(c, view), boardFilterData(filter, view.AllDivs, nil, view.AllStages)), "layouts/admin")
@@ -703,7 +704,7 @@ func (h *EventHandler) ToggleSeedingLock(c *web.Ctx) error {
 func (h *EventHandler) RecalculateElo(c *web.Ctx) error {
 	id := c.Params("id")
 	if err := h.recalculateEloUC.Execute(c.Context(), id); err != nil {
-		fmt.Println(err)
+		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
 	}
 	if c.Get("HX-Request") != "" {

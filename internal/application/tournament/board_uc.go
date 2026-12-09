@@ -5,22 +5,22 @@ import (
 	"fmt"
 	"sort"
 	"sync"
-	matchDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"time"
 
 	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 type GetBoardDataUseCase struct {
-	eventRepo    eventDomain.Repository
+	eventRepo    tournamentdomain.Repository
 	divisionRepo divisionDomain.Repository
 	cache        *event.BoardCache[*builtBoard]
 }
 
-func NewGetBoardDataUseCase(eventRepo eventDomain.Repository, divisionRepo divisionDomain.Repository) *GetBoardDataUseCase {
+func NewGetBoardDataUseCase(eventRepo tournamentdomain.Repository, divisionRepo divisionDomain.Repository) *GetBoardDataUseCase {
 	return &GetBoardDataUseCase{
 		eventRepo:    eventRepo,
 		divisionRepo: divisionRepo,
@@ -28,10 +28,10 @@ func NewGetBoardDataUseCase(eventRepo eventDomain.Repository, divisionRepo divis
 	}
 }
 
-func (uc *GetBoardDataUseCase) Execute(ctx context.Context, idStr string) (*eventDomain.Tournament, []*divisionDomain.Division, []event.BoardCard, []event.BoardCard, []event.BoardCard, error) {
+func (uc *GetBoardDataUseCase) Execute(ctx context.Context, idStr string) (*tournamentdomain.Tournament, []*divisionDomain.Division, []event.BoardCard, []event.BoardCard, []event.BoardCard, error) {
 	// The tournament and the divisions are independent reads.
 	var (
-		e    *eventDomain.Tournament
+		e    *tournamentdomain.Tournament
 		err  error
 		divs []*divisionDomain.Division
 		wg   sync.WaitGroup
@@ -125,7 +125,7 @@ func (uc *GetBoardDataUseCase) Execute(ctx context.Context, idStr string) (*even
 		finished = append(finished, f...)
 
 		for _, m := range t.Matches {
-			if m.Status == matchDomain.StatusFinished {
+			if m.Status == eventdomain.StatusFinished {
 				tAct := time.Time{}
 				if m.UpdatedAt != nil {
 					tAct = *m.UpdatedAt

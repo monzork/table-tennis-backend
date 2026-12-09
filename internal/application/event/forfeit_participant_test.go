@@ -4,25 +4,25 @@ import (
 	"context"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
 type forfeitMatchRepo struct {
 	*mockMatchRepo
-	matches map[string]*tournamentDomain.Match
+	matches map[string]*eventdomain.Match
 }
 
 func (r *forfeitMatchRepo) FindOrCreateMatch(_ context.Context, _, p1, p2, _, _ string) (string, error) {
 	id := p1 + "-" + p2
 	if _, ok := r.matches[id]; !ok {
-		r.matches[id] = &tournamentDomain.Match{ID: id, Status: "scheduled",
+		r.matches[id] = &eventdomain.Match{ID: id, Status: "scheduled",
 			TeamA: []*playerDomain.Player{{ID: p1}}, TeamB: []*playerDomain.Player{{ID: p2}}}
 	}
 	return id, nil
 }
 
-func (r *forfeitMatchRepo) GetByID(_ context.Context, id string) (*tournamentDomain.Match, error) {
+func (r *forfeitMatchRepo) GetByID(_ context.Context, id string) (*eventdomain.Match, error) {
 	return r.matches[id], nil
 }
 
@@ -35,21 +35,21 @@ func (f *fakeWalkover) ExecuteWalkover(_ context.Context, matchID, _, _, side st
 
 func TestForfeitParticipant_GroupAndKnockout(t *testing.T) {
 	p1, p2, p3 := &playerDomain.Player{ID: "p1"}, &playerDomain.Player{ID: "p2"}, &playerDomain.Player{ID: "p3"}
-	ev := &tournamentDomain.Event{
+	ev := &eventdomain.Event{
 		ID: "e1", Type: "singles",
-		Groups: []tournamentDomain.Group{{ID: "g", Players: []*playerDomain.Player{p1, p2, p3}}},
-		Matches: []tournamentDomain.Match{
+		Groups: []eventdomain.Group{{ID: "g", Players: []*playerDomain.Player{p1, p2, p3}}},
+		Matches: []eventdomain.Match{
 			{ID: "ko", Stage: "r16", Status: "scheduled", TeamA: []*playerDomain.Player{p2}, TeamB: []*playerDomain.Player{p3}},
 			{ID: "ko2", Stage: "r16", Status: "scheduled", TeamA: []*playerDomain.Player{p3}, TeamB: []*playerDomain.Player{p1}},
 		},
 	}
-	mr := &forfeitMatchRepo{mockMatchRepo: &mockMatchRepo{}, matches: map[string]*tournamentDomain.Match{
+	mr := &forfeitMatchRepo{mockMatchRepo: &mockMatchRepo{}, matches: map[string]*eventdomain.Match{
 		"ko2": {ID: "ko2", Status: "scheduled", TeamA: []*playerDomain.Player{p3}, TeamB: []*playerDomain.Player{p1}},
 		// already decided group match is skipped
 		"p1-p3": {ID: "p1-p3", Status: "finished", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3}},
 	}}
 	w := &fakeWalkover{}
-	uc := NewForfeitParticipantUseCase(&mockRepo{events: map[string]*tournamentDomain.Event{"e1": ev}}, mr, w)
+	uc := NewForfeitParticipantUseCase(&mockRepo{events: map[string]*eventdomain.Event{"e1": ev}}, mr, w)
 
 	if err := uc.Execute(context.Background(), "e1", "p1"); err != nil {
 		t.Fatal(err)
@@ -73,9 +73,9 @@ func TestForfeitParticipant_GroupAndKnockout(t *testing.T) {
 
 func TestUnassign(t *testing.T) {
 	p1, p2 := &playerDomain.Player{ID: "p1"}, &playerDomain.Player{ID: "p2"}
-	ev := &tournamentDomain.Event{ID: "e1", Groups: []tournamentDomain.Group{
+	ev := &eventdomain.Event{ID: "e1", Groups: []eventdomain.Group{
 		{ID: "g1", Players: []*playerDomain.Player{p1}}, {ID: "g2", Players: []*playerDomain.Player{p2}}}}
-	uc := NewMovePlayerUseCase(&mockRepo{events: map[string]*tournamentDomain.Event{"e1": ev}})
+	uc := NewMovePlayerUseCase(&mockRepo{events: map[string]*eventdomain.Event{"e1": ev}})
 	if err := uc.Unassign(context.Background(), "e1", "p1"); err != nil {
 		t.Fatal(err)
 	}

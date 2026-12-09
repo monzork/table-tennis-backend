@@ -9,8 +9,9 @@ import (
 
 	"table-tennis-backend/internal/domain/bracket"
 	"table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
+	"table-tennis-backend/internal/domain/uow"
 )
 
 // UnplayedMatchError stops an event being finished with a knockout match still
@@ -21,20 +22,29 @@ func (e *UnplayedMatchError) Error() string {
 	return fmt.Sprintf("cannot finish event: %s vs %s has not been played", e.PlayerA, e.PlayerB)
 }
 
-type FinishTournamentUseCase struct {
-	tournamentRepo tournamentDomain.Repository
-	matchRepo      tournamentDomain.MatchRepository
+type FinishEventUseCase struct {
+	tournamentRepo eventdomain.Repository
+	matchRepo      eventdomain.MatchRepository
 	playerRepo     player.Repository
 	divisionRepo   division.Repository
+	tx             uow.TransactionManager // optional, see WithTransactions
 }
 
-func NewFinishTournamentUseCase(
-	tournamentRepo tournamentDomain.Repository,
-	matchRepo tournamentDomain.MatchRepository,
+// WithTransactions makes rating, saving Elo and marking the event finished one
+// transaction, so a failure part-way can't leave Elo applied to an event that is
+// still open.
+func (uc *FinishEventUseCase) WithTransactions(tx uow.TransactionManager) *FinishEventUseCase {
+	uc.tx = tx
+	return uc
+}
+
+func NewFinishEventUseCase(
+	tournamentRepo eventdomain.Repository,
+	matchRepo eventdomain.MatchRepository,
 	playerRepo player.Repository,
 	divisionRepo division.Repository,
-) *FinishTournamentUseCase {
-	return &FinishTournamentUseCase{
+) *FinishEventUseCase {
+	return &FinishEventUseCase{
 		tournamentRepo: tournamentRepo,
 		matchRepo:      matchRepo,
 		playerRepo:     playerRepo,
@@ -42,12 +52,12 @@ func NewFinishTournamentUseCase(
 	}
 }
 
-func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID string) error {
+func (uc *FinishEventUseCase) Execute(ctx context.Context, tournamentID string) error {
 	t, err := uc.tournamentRepo.GetByID(ctx, tournamentID)
 	if err != nil {
 		return err
 	}
-	if t.Status == tournamentDomain.StatusFinished {
+	if t.Status == eventdomain.StatusFinished {
 		return errs.Invalid("event is already finished")
 	}
 
@@ -86,8 +96,18 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 		}
 	}
 
+	if uc.tx == nil {
+		return uc.rateAndFinish(ctx, t, tournamentID)
+	}
+	return uc.tx.RunInTransaction(ctx, func(ctx context.Context) error {
+		return uc.rateAndFinish(ctx, t, tournamentID)
+	})
+}
+
+// rateAndFinish rates the event, saves the resulting Elo and marks it finished.
+func (uc *FinishEventUseCase) rateAndFinish(ctx context.Context, t *eventdomain.Event, tournamentID string) error {
 	// Rate the event unless it is exempt
-	changes := make(map[string]tournamentDomain.EloChange)
+	changes := make(map[string]eventdomain.EloChange)
 	if !t.SkipElo {
 		snapshots, err := uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentID)
 		if err != nil {
@@ -112,37 +132,37 @@ func (uc *FinishTournamentUseCase) Execute(ctx context.Context, tournamentID str
 		return err
 	}
 
-	calculator := tournamentDomain.NewMetricsCalculator()
+	calculator := eventdomain.NewMetricsCalculator()
 	t.Metrics = calculator.Calculate(t, snapshots)
 
 	// Calculate and set the event winner name
 	t.WinnerName = uc.determineWinner(t)
 
 	// Mark event as finished
-	t.Status = tournamentDomain.StatusFinished
+	t.Status = eventdomain.StatusFinished
 	return uc.tournamentRepo.Update(ctx, t)
 }
 
-func (uc *FinishTournamentUseCase) determineWinner(t *tournamentDomain.Event) string {
+func (uc *FinishEventUseCase) determineWinner(t *eventdomain.Event) string {
 	if t.Format == "elimination" || t.Format == "groups_elimination" || t.Format == "double_elimination" {
 		// Find the finished final match
 		finalStage := "final"
 		if t.Format == "double_elimination" {
 			finalStage = "grand_final"
 		}
-		var finalMatch *tournamentDomain.Match
+		var finalMatch *eventdomain.Match
 		for i := range t.Matches {
 			m := &t.Matches[i]
-			if m.Stage == finalStage && m.Status == tournamentDomain.StatusFinished && m.TeamMatchID == nil {
+			if m.Stage == finalStage && m.Status == eventdomain.StatusFinished && m.TeamMatchID == nil {
 				finalMatch = m
 				break
 			}
 		}
 		if finalMatch != nil && finalMatch.WinnerTeam != "" {
 			if finalMatch.WinnerTeam == "A" {
-				return tournamentDomain.GetTeamDisplayName(finalMatch.TeamA, t.Type)
+				return eventdomain.GetTeamDisplayName(finalMatch.TeamA, t.Type)
 			} else if finalMatch.WinnerTeam == "B" {
-				return tournamentDomain.GetTeamDisplayName(finalMatch.TeamB, t.Type)
+				return eventdomain.GetTeamDisplayName(finalMatch.TeamB, t.Type)
 			}
 		}
 	} else if t.Format == "round_robin" {
@@ -165,11 +185,11 @@ func (uc *FinishTournamentUseCase) determineWinner(t *tournamentDomain.Event) st
 			return ""
 		}
 
-		standings := tournamentDomain.BuildStandings(participants, t.Matches)
+		standings := eventdomain.BuildStandings(participants, t.Matches)
 		if len(standings) == 0 {
 			return ""
 		}
-		return tournamentDomain.GetTeamDisplayName([]*player.Player{standings[0].Player}, t.Type)
+		return eventdomain.GetTeamDisplayName([]*player.Player{standings[0].Player}, t.Type)
 	}
 
 	return ""

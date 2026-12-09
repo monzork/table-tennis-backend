@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -16,9 +16,9 @@ func selfRegisterBirthdateFor(year int) time.Time {
 
 func TestSelfRegisterUseCase_GetOpenTournaments(t *testing.T) {
 	repo := newMockRepo()
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true, Status: "scheduled"}
-	repo.events["t2"] = &tournamentDomain.Event{ID: "t2", RegistrationOpen: false}
-	repo.events["t3"] = &tournamentDomain.Event{ID: "t3", RegistrationOpen: true, Status: "finished"}
+	repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true, Status: "scheduled"}
+	repo.events["t2"] = &eventdomain.Event{ID: "t2", RegistrationOpen: false}
+	repo.events["t3"] = &eventdomain.Event{ID: "t3", RegistrationOpen: true, Status: "finished"}
 	uc := NewSelfRegisterUseCase(repo, newMockPlayerRepo())
 
 	open, err := uc.GetOpenTournaments(context.Background())
@@ -66,7 +66,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("registration closed", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: false}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: false}
 		_, _, err := uc.Execute(context.Background(), "t1", "A", "", "B", "", "", "", "", "", "", "")
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -75,7 +75,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("finished event rejects registration", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true, Status: "finished"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true, Status: "finished"}
 		_, _, err := uc.Execute(context.Background(), "t1", "A", "", "B", "", "", "", "", "", "", "")
 		if err == nil {
 			t.Fatal("expected error, got nil")
@@ -84,7 +84,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("player search error propagates", func(t *testing.T) {
 		uc, repo, playerRepo := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true}
 		playerRepo.getAllErr = errors.New("boom")
 		_, _, err := uc.Execute(context.Background(), "t1", "A", "", "B", "", "", "", "", "", "", "")
 		if err == nil {
@@ -94,7 +94,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("matches existing player and registers", func(t *testing.T) {
 		uc, repo, playerRepo := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true}
 		existing := &playerDomain.Player{ID: "p1", FirstName: "alice", LastName: "smith", Country: "NI"}
 		playerRepo.players["p1"] = existing
 
@@ -112,7 +112,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("creates new player when not found", func(t *testing.T) {
 		uc, repo, playerRepo := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true}
 
 		got, name, err := uc.Execute(context.Background(), "t1", "New", "", "Player", "", "NI", "Managua", "88881234", "2000-01-01", "F", "001-123456-0000A")
 		if err != nil {
@@ -131,7 +131,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("new player invalid birthdate falls back to now", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true}
 
 		_, _, err := uc.Execute(context.Background(), "t1", "New", "", "Player2", "", "", "", "", "not-a-date", "", "")
 		if err != nil {
@@ -141,7 +141,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("new player save error propagates", func(t *testing.T) {
 		uc, repo, playerRepo := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true}
 		playerRepo.saveErr = errors.New("db error")
 
 		_, _, err := uc.Execute(context.Background(), "t1", "New", "", "Player", "", "", "", "", "", "", "")
@@ -154,7 +154,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 		uc, repo, playerRepo := newUC()
 		existing := &playerDomain.Player{ID: "p1", FirstName: "alice", LastName: "smith"}
 		playerRepo.players["p1"] = existing
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true, Participants: []*playerDomain.Player{existing}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true, Participants: []*playerDomain.Player{existing}}
 
 		_, _, err := uc.Execute(context.Background(), "t1", "Alice", "", "Smith", "", "", "", "", "", "", "")
 		if err == nil {
@@ -164,7 +164,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("update error propagates", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true}
 		repo.updateErr = errors.New("db error")
 
 		_, _, err := uc.Execute(context.Background(), "t1", "New", "", "Player", "", "", "", "", "", "", "")
@@ -177,7 +177,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 		uc, repo, playerRepo := newUC()
 		existing := &playerDomain.Player{ID: "p1", FirstName: "alice", LastName: "smith", Birthdate: selfRegisterBirthdateFor(1990)}
 		playerRepo.players["p1"] = existing
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true, AgeCategory: "u13", StartDate: selfRegisterBirthdateFor(2026)}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true, AgeCategory: "u13", StartDate: selfRegisterBirthdateFor(2026)}
 
 		_, _, err := uc.Execute(context.Background(), "t1", "Alice", "", "Smith", "", "", "", "", "", "", "")
 		if err == nil {
@@ -187,7 +187,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 
 	t.Run("age-ineligible new player is rejected before being saved", func(t *testing.T) {
 		uc, repo, playerRepo := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true, AgeCategory: "u13", StartDate: selfRegisterBirthdateFor(2026)}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true, AgeCategory: "u13", StartDate: selfRegisterBirthdateFor(2026)}
 
 		// New-player birthdate parsed from birthdateStr -- 1990 is well
 		// outside a U13 bracket in season 2026.
@@ -204,7 +204,7 @@ func TestSelfRegisterUseCase_Execute(t *testing.T) {
 		uc, repo, playerRepo := newUC()
 		existing := &playerDomain.Player{ID: "p1", FirstName: "young", LastName: "player", Birthdate: selfRegisterBirthdateFor(2015)}
 		playerRepo.players["p1"] = existing
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", RegistrationOpen: true, AgeCategory: "u13", StartDate: selfRegisterBirthdateFor(2026)}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", RegistrationOpen: true, AgeCategory: "u13", StartDate: selfRegisterBirthdateFor(2026)}
 
 		got, _, err := uc.Execute(context.Background(), "t1", "young", "", "player", "", "", "", "", "", "", "")
 		if err != nil {

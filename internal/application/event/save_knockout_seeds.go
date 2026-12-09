@@ -7,17 +7,17 @@ import (
 	"strings"
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/player"
 )
 
 type SaveKnockoutSeedsUseCase struct {
-	repo    tournamentDomain.Repository
+	repo    eventdomain.Repository
 	divRepo divisionDomain.Repository
 }
 
-func NewSaveKnockoutSeedsUseCase(repo tournamentDomain.Repository, divRepo divisionDomain.Repository) *SaveKnockoutSeedsUseCase {
+func NewSaveKnockoutSeedsUseCase(repo eventdomain.Repository, divRepo divisionDomain.Repository) *SaveKnockoutSeedsUseCase {
 	return &SaveKnockoutSeedsUseCase{repo: repo, divRepo: divRepo}
 }
 
@@ -56,7 +56,7 @@ func (uc *SaveKnockoutSeedsUseCase) Execute(ctx context.Context, tournamentID, d
 	}
 
 	groupName := divName + " - Knockout Seeds"
-	var knockoutGroup *tournamentDomain.Group
+	var knockoutGroup *eventdomain.Group
 	for i := range t.Groups {
 		if t.Groups[i].Name == groupName {
 			knockoutGroup = &t.Groups[i]
@@ -113,7 +113,7 @@ func (uc *SaveKnockoutSeedsUseCase) Execute(ctx context.Context, tournamentID, d
 	if knockoutGroup != nil {
 		knockoutGroup.Players = players
 	} else {
-		newGroup := tournamentDomain.Group{
+		newGroup := eventdomain.Group{
 			ID:      idgen.Generate(),
 			Name:    groupName,
 			Players: players,

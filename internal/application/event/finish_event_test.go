@@ -6,22 +6,22 @@ import (
 	"testing"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
 func TestFinishTournamentUseCase_Execute(t *testing.T) {
-	newUC := func() (*FinishTournamentUseCase, *mockRepo, *mockMatchRepo, *mockPlayerRepo) {
+	newUC := func() (*FinishEventUseCase, *mockRepo, *mockMatchRepo, *mockPlayerRepo) {
 		repo := newMockRepo()
 		matchRepo := &mockMatchRepo{}
 		playerRepo := newMockPlayerRepo()
-		uc := NewFinishTournamentUseCase(repo, matchRepo, playerRepo, &mockDivisionRepo{})
+		uc := NewFinishEventUseCase(repo, matchRepo, playerRepo, &mockDivisionRepo{})
 		return uc, repo, matchRepo, playerRepo
 	}
 
 	t.Run("already finished returns error", func(t *testing.T) {
 		uc, repo, _, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "finished"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "finished"}
 
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
 			t.Fatal("expected error, got nil")
@@ -39,7 +39,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("unfinished count error propagates", func(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "in_progress"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "in_progress"}
 		matchRepo.unfinishedErr = errors.New("boom")
 
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
@@ -49,7 +49,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("unfinished matches block finish", func(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "in_progress"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "in_progress"}
 		matchRepo.unfinishedCount = 2
 
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
@@ -59,7 +59,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 
 	t.Run("finished count error propagates", func(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "in_progress"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "in_progress"}
 		matchRepo.finishedErr = errors.New("boom")
 
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
@@ -72,7 +72,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "B", LastName: "B"}
 		p3 := &playerDomain.Player{ID: "p3", FirstName: "C", LastName: "C"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "in_progress", Participants: []*playerDomain.Player{p1, p2, p3}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "in_progress", Participants: []*playerDomain.Player{p1, p2, p3}}
 		matchRepo.finishedCount = 1 // needs at least 2 (participantCount-1)
 
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
@@ -90,7 +90,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		playerRepo.players["p2"] = &storedP2
 
 		now := time.Now()
-		finalMatch := tournamentDomain.Match{
+		finalMatch := eventdomain.Match{
 			ID:         "m1",
 			MatchType:  "singles",
 			TeamA:      []*playerDomain.Player{p1},
@@ -100,12 +100,12 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 			WinnerTeam: "A",
 			UpdatedAt:  &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Status:       "in_progress",
 			Format:       "elimination",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches:      []tournamentDomain.Match{finalMatch},
+			Matches:      []eventdomain.Match{finalMatch},
 		}
 		matchRepo.finishedCount = 1 // participantCount - 1 = 1
 
@@ -125,7 +125,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		// Champion (p1) gets the normal match delta (+16 for a 1000-vs-1000
 		// win at K=32) plus the flat 1st-place bonus (+64); runner-up (p2)
 		// gets the normal match delta (-16) plus the flat 2nd-place bonus
-		// (+32). See tournamentDomain.PlacementEloBonus.
+		// (+32). See eventdomain.PlacementEloBonus.
 		if storedP1.SinglesElo != 1080 {
 			t.Errorf("expected champion elo 1000+16+64=1080, got %d", storedP1.SinglesElo)
 		}
@@ -155,7 +155,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		playerRepo.players["p2"] = newFixture("p2", "Bob", "B")
 
 		now := time.Now()
-		finalMatch := tournamentDomain.Match{
+		finalMatch := eventdomain.Match{
 			ID:         "m1",
 			MatchType:  "singles",
 			TeamA:      []*playerDomain.Player{p1Participant},
@@ -165,13 +165,13 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 			WinnerTeam: "A",
 			UpdatedAt:  &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Status:       "in_progress",
 			Format:       "elimination",
 			AgeCategory:  "u13",
 			Participants: []*playerDomain.Player{p1Participant, p2Participant},
-			Matches:      []tournamentDomain.Match{finalMatch},
+			Matches:      []eventdomain.Match{finalMatch},
 		}
 		matchRepo.finishedCount = 1
 
@@ -205,7 +205,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 
 		now := time.Now()
 		// p1 (Team A) wins by walkover; p2 (Team B) forfeited.
-		finalMatch := tournamentDomain.Match{
+		finalMatch := eventdomain.Match{
 			ID:         "m1",
 			MatchType:  "singles",
 			TeamA:      []*playerDomain.Player{p1},
@@ -216,12 +216,12 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 			IsForfeit:  true,
 			UpdatedAt:  &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Status:       "in_progress",
 			Format:       "elimination",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches:      []tournamentDomain.Match{finalMatch},
+			Matches:      []eventdomain.Match{finalMatch},
 		}
 		matchRepo.finishedCount = 1
 
@@ -241,7 +241,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 	t.Run("skip elo events do not touch elo but still finish", func(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Status:       "in_progress",
 			Format:       "round_robin",
@@ -261,7 +261,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 	t.Run("snapshots error propagates when elo not skipped", func(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Status:       "in_progress",
 			Format:       "elimination",
@@ -280,14 +280,14 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1000}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1000}
 		now := time.Now()
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			Status: "finished", Stage: "group", WinnerTeam: "A", UpdatedAt: &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Status: "in_progress", Format: "round_robin", SkipElo: true,
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches:      []tournamentDomain.Match{m},
+			Matches:      []eventdomain.Match{m},
 		}
 		matchRepo.finishedCount = 1
 
@@ -311,14 +311,14 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		playerRepo.players["p4"] = p4
 
 		now := time.Now()
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "m1", MatchType: "doubles", TeamA: []*playerDomain.Player{p1, p2}, TeamB: []*playerDomain.Player{p3, p4},
 			Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Status: "in_progress", Format: "elimination", Type: "doubles",
 			Participants: []*playerDomain.Player{p1, p2, p3, p4},
-			Matches:      []tournamentDomain.Match{m},
+			Matches:      []eventdomain.Match{m},
 		}
 		matchRepo.finishedCount = 3
 
@@ -347,7 +347,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		playerRepo.players["p3"] = &storedP3
 
 		startElo := int16(1000)
-		repo.snapshots = []tournamentDomain.ParticipantSnapshot{
+		repo.snapshots = []eventdomain.ParticipantSnapshot{
 			{PlayerID: "p1", EloBeforeSingles: &startElo},
 			{PlayerID: "p2", EloBeforeSingles: &startElo},
 			{PlayerID: "p3", EloBeforeSingles: &startElo},
@@ -355,7 +355,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 
 		t1 := time.Now()
 		t2 := t1.Add(time.Minute)
-		m1 := tournamentDomain.Match{
+		m1 := eventdomain.Match{
 			ID: "m1", MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			Status: "finished", WinnerTeam: "A", UpdatedAt: &t1,
@@ -364,16 +364,16 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		// if the rating were compounding, this second win (against an
 		// opponent whose rating hasn't moved) would be worth less because
 		// p1's working rating would already have risen from m1.
-		m2 := tournamentDomain.Match{
+		m2 := eventdomain.Match{
 			ID: "m2", MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3},
 			Status: "finished", WinnerTeam: "A", UpdatedAt: &t2,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Status: "in_progress", Format: "elimination",
 			Participants: []*playerDomain.Player{p1, p2, p3},
 			// p2 and p3 meet in the knockout; neither turned up.
-			Matches: []tournamentDomain.Match{m1, m2, {
+			Matches: []eventdomain.Match{m1, m2, {
 				ID: "m3", MatchType: "singles", Stage: "semifinal", Status: "double_forfeit",
 				TeamA: []*playerDomain.Player{p2}, TeamB: []*playerDomain.Player{p3},
 			}},
@@ -402,7 +402,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 	t.Run("final update error propagates", func(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Status: "in_progress", Format: "elimination", SkipElo: true,
 			Participants: []*playerDomain.Player{p1},
 		}
@@ -424,10 +424,10 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		playerRepo.players["p1"] = p1
 		playerRepo.players["p2"] = p2
 		now := time.Now()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Status: "in_progress", Format: "elimination",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches: []tournamentDomain.Match{{
+			Matches: []eventdomain.Match{{
 				ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 				Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 			}},
@@ -450,10 +450,10 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 		playerRepo.players["p1"] = p1
 		playerRepo.players["p2"] = p2
 		now := time.Now()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Status: "in_progress", Format: "elimination",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches: []tournamentDomain.Match{{
+			Matches: []eventdomain.Match{{
 				ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 				Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 			}},
@@ -472,7 +472,7 @@ func TestFinishTournamentUseCase_Execute(t *testing.T) {
 	t.Run("persisting elo snapshots propagates and does not finish the event", func(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Status: "in_progress", Format: "elimination", SkipElo: true,
 			Participants: []*playerDomain.Player{p1},
 		}
@@ -493,15 +493,50 @@ func TestFinishAndRecalculate_FailWhenDivisionsCannotBeRead(t *testing.T) {
 	repo := newMockRepo()
 	divisions := &mockDivisionRepo{getAllErr: errors.New("boom")}
 
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "in_progress"}
-	finish := NewFinishTournamentUseCase(repo, &mockMatchRepo{}, newMockPlayerRepo(), divisions)
+	repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "in_progress"}
+	finish := NewFinishEventUseCase(repo, &mockMatchRepo{}, newMockPlayerRepo(), divisions)
 	if err := finish.Execute(context.Background(), "t1"); !errors.Is(err, divisions.getAllErr) {
 		t.Errorf("finish: got %v", err)
 	}
 
-	repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "finished"}
-	recalculate := NewRecalculateTournamentEloUseCase(repo, &mockMatchRepo{}, newMockPlayerRepo(), divisions)
+	repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "finished"}
+	recalculate := NewRecalculateEventEloUseCase(repo, &mockMatchRepo{}, newMockPlayerRepo(), divisions)
 	if err := recalculate.Execute(context.Background(), "t1"); !errors.Is(err, divisions.getAllErr) {
 		t.Errorf("recalculate: got %v", err)
+	}
+}
+
+type countingTx struct {
+	runs int
+	err  error
+}
+
+func (c *countingTx) RunInTransaction(ctx context.Context, fn func(context.Context) error) error {
+	c.runs++
+	if err := fn(ctx); err != nil {
+		return err
+	}
+	return c.err
+}
+
+// With a transaction manager, rating, saving Elo and marking the event finished
+// run inside it, and a failure there is returned.
+func TestFinishTournamentUseCase_RunsInOneTransaction(t *testing.T) {
+	repo := newMockRepo()
+	repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "in_progress", Format: "elimination"}
+	tx := &countingTx{}
+	uc := NewFinishEventUseCase(repo, &mockMatchRepo{}, newMockPlayerRepo(), &mockDivisionRepo{}).WithTransactions(tx)
+
+	if err := uc.Execute(context.Background(), "t1"); err != nil {
+		t.Fatal(err)
+	}
+	if tx.runs != 1 || repo.events["t1"].Status != "finished" {
+		t.Errorf("runs=%d status=%s", tx.runs, repo.events["t1"].Status)
+	}
+
+	repo.events["t2"] = &eventdomain.Event{ID: "t2", Status: "in_progress", Format: "elimination"}
+	tx.err = errors.New("commit failed")
+	if err := uc.Execute(context.Background(), "t2"); err == nil {
+		t.Error("a failed transaction must be reported")
 	}
 }

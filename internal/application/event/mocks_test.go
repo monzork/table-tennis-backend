@@ -5,10 +5,10 @@ import (
 	"errors"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	singleTournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 	"table-tennis-backend/internal/domain/tournaments"
 	"table-tennis-backend/internal/infrastructure/identity"
 )
@@ -22,7 +22,7 @@ var errNotFound = errors.New("not found")
 // ─── event.Repository mock ─────────────────────────────────────────────────
 
 type mockRepo struct {
-	events map[string]*tournamentDomain.Event
+	events map[string]*eventdomain.Event
 
 	getErr                   error
 	getAllErr                error
@@ -31,9 +31,9 @@ type mockRepo struct {
 	updateGroupsErr          error
 	deleteErr                error
 	snapshotsErr             error
-	snapshots                []tournamentDomain.ParticipantSnapshot
+	snapshots                []eventdomain.ParticipantSnapshot
 	officialsErr             error
-	officials                []tournamentDomain.ParticipantSnapshot
+	officials                []eventdomain.ParticipantSnapshot
 	addOfficialErr           error
 	removeOfficErr           error
 	addParticipErr           error
@@ -55,15 +55,15 @@ type mockRepo struct {
 	updateGroupsCalls int
 	deleteCalls       int
 
-	placementResults map[string]map[string]tournamentDomain.PlacementDetail // eventID -> playerID -> detail
+	placementResults map[string]map[string]eventdomain.PlacementDetail // eventID -> playerID -> detail
 	savePlacementErr error
 }
 
 func newMockRepo() *mockRepo {
-	return &mockRepo{events: make(map[string]*tournamentDomain.Event)}
+	return &mockRepo{events: make(map[string]*eventdomain.Event)}
 }
 
-func (m *mockRepo) Save(ctx context.Context, t *tournamentDomain.Event) error {
+func (m *mockRepo) Save(ctx context.Context, t *eventdomain.Event) error {
 	m.saveCalls++
 	if m.saveErr != nil {
 		return m.saveErr
@@ -72,7 +72,7 @@ func (m *mockRepo) Save(ctx context.Context, t *tournamentDomain.Event) error {
 	return nil
 }
 
-func (m *mockRepo) GetByID(ctx context.Context, id string) (*tournamentDomain.Event, error) {
+func (m *mockRepo) GetByID(ctx context.Context, id string) (*eventdomain.Event, error) {
 	if m.getErr != nil {
 		return nil, m.getErr
 	}
@@ -83,26 +83,26 @@ func (m *mockRepo) GetByID(ctx context.Context, id string) (*tournamentDomain.Ev
 	return t, nil
 }
 
-func (m *mockRepo) GetMeta(ctx context.Context, id string) (*tournamentDomain.Event, error) {
+func (m *mockRepo) GetMeta(ctx context.Context, id string) (*eventdomain.Event, error) {
 	return m.GetByID(ctx, id)
 }
 
-func (m *mockRepo) GetByIDLite(ctx context.Context, id string) (*tournamentDomain.Event, error) {
+func (m *mockRepo) GetByIDLite(ctx context.Context, id string) (*eventdomain.Event, error) {
 	return m.GetByID(ctx, id)
 }
 
-func (m *mockRepo) GetAll(ctx context.Context) ([]*tournamentDomain.Event, error) {
+func (m *mockRepo) GetAll(ctx context.Context) ([]*eventdomain.Event, error) {
 	if m.getAllErr != nil {
 		return nil, m.getAllErr
 	}
-	var res []*tournamentDomain.Event
+	var res []*eventdomain.Event
 	for _, t := range m.events {
 		res = append(res, t)
 	}
 	return res, nil
 }
 
-func (m *mockRepo) Update(ctx context.Context, t *tournamentDomain.Event) error {
+func (m *mockRepo) Update(ctx context.Context, t *eventdomain.Event) error {
 	m.updateCalls++
 	if m.updateErr != nil {
 		return m.updateErr
@@ -115,7 +115,7 @@ func (m *mockRepo) UpdateEventIDBulk(ctx context.Context, tournamentIDs []string
 	return m.updateEventIDBulkErr
 }
 
-func (m *mockRepo) UpdateGroups(ctx context.Context, t *tournamentDomain.Event) error {
+func (m *mockRepo) UpdateGroups(ctx context.Context, t *eventdomain.Event) error {
 	m.updateGroupsCalls++
 	if m.updateGroupsErr != nil {
 		return m.updateGroupsErr
@@ -153,7 +153,7 @@ func (m *mockRepo) RemoveParticipant(ctx context.Context, tournamentID string, p
 	return m.removeParticiErr
 }
 
-func (m *mockRepo) SaveTeam(ctx context.Context, team *tournamentDomain.Team) error {
+func (m *mockRepo) SaveTeam(ctx context.Context, team *eventdomain.Team) error {
 	return m.saveTeamErr
 }
 
@@ -169,7 +169,7 @@ func (m *mockRepo) RemovePlayerFromTeam(ctx context.Context, teamID string, play
 	return m.removeFromTeamErr
 }
 
-func (m *mockRepo) GetParticipantSnapshots(ctx context.Context, tournamentID string) ([]tournamentDomain.ParticipantSnapshot, error) {
+func (m *mockRepo) GetParticipantSnapshots(ctx context.Context, tournamentID string) ([]eventdomain.ParticipantSnapshot, error) {
 	if m.snapshotsErr != nil {
 		return nil, m.snapshotsErr
 	}
@@ -184,18 +184,18 @@ func (m *mockRepo) GetPreviousEloSnapshots(ctx context.Context, rankType string,
 	return nil, nil
 }
 
-func (m *mockRepo) SavePlacementResults(ctx context.Context, eventID string, results map[string]tournamentDomain.PlacementDetail) error {
+func (m *mockRepo) SavePlacementResults(ctx context.Context, eventID string, results map[string]eventdomain.PlacementDetail) error {
 	if m.savePlacementErr != nil {
 		return m.savePlacementErr
 	}
 	if m.placementResults == nil {
-		m.placementResults = make(map[string]map[string]tournamentDomain.PlacementDetail)
+		m.placementResults = make(map[string]map[string]eventdomain.PlacementDetail)
 	}
 	m.placementResults[eventID] = results
 	return nil
 }
 
-func (m *mockRepo) GetPlacementHistoryByPlayerID(ctx context.Context, playerID string) ([]tournamentDomain.PlacementRecord, error) {
+func (m *mockRepo) GetPlacementHistoryByPlayerID(ctx context.Context, playerID string) ([]eventdomain.PlacementRecord, error) {
 	return nil, nil
 }
 
@@ -207,7 +207,7 @@ func (m *mockRepo) RemoveOfficial(ctx context.Context, tournamentID string, play
 	return m.removeOfficErr
 }
 
-func (m *mockRepo) GetOfficials(ctx context.Context, tournamentID string) ([]tournamentDomain.ParticipantSnapshot, error) {
+func (m *mockRepo) GetOfficials(ctx context.Context, tournamentID string) ([]eventdomain.ParticipantSnapshot, error) {
 	if m.officialsErr != nil {
 		return nil, m.officialsErr
 	}
@@ -218,7 +218,7 @@ func (m *mockRepo) GetTournamentNumTables(ctx context.Context, eventID string) (
 	return m.numTables, m.numTablesErr
 }
 
-func (m *mockRepo) GetByParticipantID(ctx context.Context, playerID string) ([]*tournamentDomain.Event, error) {
+func (m *mockRepo) GetByParticipantID(ctx context.Context, playerID string) ([]*eventdomain.Event, error) {
 	return nil, nil
 }
 
@@ -238,11 +238,11 @@ type mockMatchRepo struct {
 	hasActivityErr     error
 	deleteByTournErr   error
 	saveErr            error
-	savedMatches       []*tournamentDomain.Match
+	savedMatches       []*eventdomain.Match
 	eloDeltas          map[string][2]*float64
 }
 
-func (m *mockMatchRepo) Save(ctx context.Context, match *tournamentDomain.Match) error {
+func (m *mockMatchRepo) Save(ctx context.Context, match *eventdomain.Match) error {
 	if m.saveErr != nil {
 		return m.saveErr
 	}
@@ -258,25 +258,25 @@ func (m *mockMatchRepo) GroupStageFinished(ctx context.Context, eventID string) 
 func (m *mockMatchRepo) CountFinishedMatches(ctx context.Context, tournamentID string) (int, error) {
 	return m.finishedCount, m.finishedErr
 }
-func (m *mockMatchRepo) GetAll(ctx context.Context) ([]*tournamentDomain.Match, error) {
+func (m *mockMatchRepo) GetAll(ctx context.Context) ([]*eventdomain.Match, error) {
 	return nil, nil
 }
-func (m *mockMatchRepo) GetByID(ctx context.Context, id string) (*tournamentDomain.Match, error) {
+func (m *mockMatchRepo) GetByID(ctx context.Context, id string) (*eventdomain.Match, error) {
 	return nil, nil
 }
-func (m *mockMatchRepo) GetSubMatches(ctx context.Context, parentMatchID string) ([]*tournamentDomain.Match, error) {
+func (m *mockMatchRepo) GetSubMatches(ctx context.Context, parentMatchID string) ([]*eventdomain.Match, error) {
 	return nil, nil
 }
-func (m *mockMatchRepo) GetMatchByParticipants(ctx context.Context, tournamentID, p1ID, p2ID, stage string) (*tournamentDomain.Match, error) {
+func (m *mockMatchRepo) GetMatchByParticipants(ctx context.Context, tournamentID, p1ID, p2ID, stage string) (*eventdomain.Match, error) {
 	return nil, nil
 }
-func (m *mockMatchRepo) UpdateScore(ctx context.Context, id string, sets []tournamentDomain.MatchSet, stageRule tournamentDomain.StageRule, isForfeit bool) error {
+func (m *mockMatchRepo) UpdateScore(ctx context.Context, id string, sets []eventdomain.MatchSet, stageRule eventdomain.StageRule, isForfeit bool) error {
 	return nil
 }
 func (m *mockMatchRepo) DoubleForfeit(ctx context.Context, id string) error {
 	return nil
 }
-func (m *mockMatchRepo) ProposeScore(ctx context.Context, matchID string, sets []tournamentDomain.MatchSet, proposedByPlayerID string, stageRule tournamentDomain.StageRule) error {
+func (m *mockMatchRepo) ProposeScore(ctx context.Context, matchID string, sets []eventdomain.MatchSet, proposedByPlayerID string, stageRule eventdomain.StageRule) error {
 	return nil
 }
 func (m *mockMatchRepo) ClearScoreProposal(ctx context.Context, matchID string) error {
@@ -297,7 +297,7 @@ func (m *mockMatchRepo) UpdateMetadata(ctx context.Context, matchID string, refe
 func (m *mockMatchRepo) ResetMatch(ctx context.Context, matchID string) error {
 	return nil
 }
-func (m *mockMatchRepo) GetInProgressMatchOnTable(ctx context.Context, tableNumber int, tournamentID, eventID string) (*tournamentDomain.Match, error) {
+func (m *mockMatchRepo) GetInProgressMatchOnTable(ctx context.Context, tableNumber int, tournamentID, eventID string) (*eventdomain.Match, error) {
 	return nil, nil
 }
 func (m *mockMatchRepo) HasStartedOrFinishedMatches(ctx context.Context, tournamentID string) (bool, error) {
@@ -311,10 +311,10 @@ func (m *mockMatchRepo) DeleteMatches(ctx context.Context, ids []string) error {
 func (m *mockMatchRepo) DeleteByEvent(ctx context.Context, tournamentID string) error {
 	return m.deleteByTournErr
 }
-func (m *mockMatchRepo) FinishMatch(ctx context.Context, cmd tournamentDomain.FinishMatchCommand) error {
+func (m *mockMatchRepo) FinishMatch(ctx context.Context, cmd eventdomain.FinishMatchCommand) error {
 	return nil
 }
-func (m *mockMatchRepo) UpdateEloDeltas(ctx context.Context, updates []tournamentDomain.EloDeltaUpdate) error {
+func (m *mockMatchRepo) UpdateEloDeltas(ctx context.Context, updates []eventdomain.EloDeltaUpdate) error {
 	if m.eloDeltas == nil {
 		m.eloDeltas = make(map[string][2]*float64)
 	}
@@ -326,10 +326,10 @@ func (m *mockMatchRepo) UpdateEloDeltas(ctx context.Context, updates []tournamen
 func (m *mockMatchRepo) FindOrCreateMatch(ctx context.Context, tournamentID, p1ID, p2ID, stage, matchType string) (string, error) {
 	return "", nil
 }
-func (m *mockMatchRepo) CreateSubMatches(ctx context.Context, cmd tournamentDomain.CreateSubMatchesCommand) error {
+func (m *mockMatchRepo) CreateSubMatches(ctx context.Context, cmd eventdomain.CreateSubMatchesCommand) error {
 	return nil
 }
-func (m *mockMatchRepo) UpdateSubMatchSquads(ctx context.Context, cmd tournamentDomain.UpdateSubMatchSquadsCommand) error {
+func (m *mockMatchRepo) UpdateSubMatchSquads(ctx context.Context, cmd eventdomain.UpdateSubMatchSquadsCommand) error {
 	return nil
 }
 
@@ -538,35 +538,35 @@ type mockPdfGenerator struct {
 	eventReportErr        error
 }
 
-func (m *mockPdfGenerator) GenerateTournamentReport(t *tournamentDomain.Event, divs []*divisionDomain.Division, lang string) ([]byte, error) {
+func (m *mockPdfGenerator) GenerateTournamentReport(t *eventdomain.Event, divs []*divisionDomain.Division, lang string) ([]byte, error) {
 	return m.tournamentReportBytes, m.tournamentReportErr
 }
 
-func (m *mockPdfGenerator) GenerateEventReport(e *singleTournamentDomain.Tournament, divs []*divisionDomain.Division, includeIDPhotos bool, lang string) ([]byte, error) {
+func (m *mockPdfGenerator) GenerateEventReport(e *tournamentdomain.Tournament, divs []*divisionDomain.Division, includeIDPhotos bool, lang string) ([]byte, error) {
 	return m.eventReportBytes, m.eventReportErr
 }
 
 // ─── domain/tournament (singular) Repository mock ──────────────────────────
 
 type mockSingleTournamentRepo struct {
-	tournaments    map[string]*singleTournamentDomain.Tournament
+	tournaments    map[string]*tournamentdomain.Tournament
 	getByIDErr     error
 	getByIDDeepErr error
 }
 
 func newMockSingleTournamentRepo() *mockSingleTournamentRepo {
-	return &mockSingleTournamentRepo{tournaments: make(map[string]*singleTournamentDomain.Tournament)}
+	return &mockSingleTournamentRepo{tournaments: make(map[string]*tournamentdomain.Tournament)}
 }
 
-func (m *mockSingleTournamentRepo) Save(ctx context.Context, e *singleTournamentDomain.Tournament) error {
+func (m *mockSingleTournamentRepo) Save(ctx context.Context, e *tournamentdomain.Tournament) error {
 	m.tournaments[e.ID] = e
 	return nil
 }
-func (m *mockSingleTournamentRepo) Update(ctx context.Context, e *singleTournamentDomain.Tournament) error {
+func (m *mockSingleTournamentRepo) Update(ctx context.Context, e *tournamentdomain.Tournament) error {
 	m.tournaments[e.ID] = e
 	return nil
 }
-func (m *mockSingleTournamentRepo) GetByID(ctx context.Context, id string) (*singleTournamentDomain.Tournament, error) {
+func (m *mockSingleTournamentRepo) GetByID(ctx context.Context, id string) (*tournamentdomain.Tournament, error) {
 	if m.getByIDErr != nil {
 		return nil, m.getByIDErr
 	}
@@ -576,7 +576,7 @@ func (m *mockSingleTournamentRepo) GetByID(ctx context.Context, id string) (*sin
 	}
 	return t, nil
 }
-func (m *mockSingleTournamentRepo) GetByIDDeep(ctx context.Context, id string) (*singleTournamentDomain.Tournament, error) {
+func (m *mockSingleTournamentRepo) GetByIDDeep(ctx context.Context, id string) (*tournamentdomain.Tournament, error) {
 	if m.getByIDDeepErr != nil {
 		return nil, m.getByIDDeepErr
 	}
@@ -586,8 +586,8 @@ func (m *mockSingleTournamentRepo) GetByIDDeep(ctx context.Context, id string) (
 	}
 	return t, nil
 }
-func (m *mockSingleTournamentRepo) GetAll(ctx context.Context) ([]*singleTournamentDomain.Tournament, error) {
-	var res []*singleTournamentDomain.Tournament
+func (m *mockSingleTournamentRepo) GetAll(ctx context.Context) ([]*tournamentdomain.Tournament, error) {
+	var res []*tournamentdomain.Tournament
 	for _, t := range m.tournaments {
 		res = append(res, t)
 	}
@@ -601,15 +601,15 @@ func (m *mockSingleTournamentRepo) DeleteEvents(ctx context.Context, ids []strin
 	return nil
 }
 
-func (m *mockMatchRepo) GetState(ctx context.Context, id string) (*tournamentDomain.Match, error) {
+func (m *mockMatchRepo) GetState(ctx context.Context, id string) (*eventdomain.Match, error) {
 	return m.GetByID(ctx, id)
 }
-func (m *mockMatchRepo) GetSets(ctx context.Context, matchID string) ([]tournamentDomain.MatchSet, error) {
+func (m *mockMatchRepo) GetSets(ctx context.Context, matchID string) ([]eventdomain.MatchSet, error) {
 	return nil, nil
 }
 
-func (m *mockRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]tournamentDomain.ParticipantSnapshot, error) {
-	out := map[string][]tournamentDomain.ParticipantSnapshot{}
+func (m *mockRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]eventdomain.ParticipantSnapshot, error) {
+	out := map[string][]eventdomain.ParticipantSnapshot{}
 	for _, id := range ids {
 		if snaps, err := m.GetParticipantSnapshots(ctx, id); err == nil {
 			out[id] = snaps
@@ -618,8 +618,8 @@ func (m *mockRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[
 	return out, nil
 }
 
-func (m *mockSingleTournamentRepo) GetHeaders(ctx context.Context, ids []string) ([]*singleTournamentDomain.Tournament, error) {
-	var out []*singleTournamentDomain.Tournament
+func (m *mockSingleTournamentRepo) GetHeaders(ctx context.Context, ids []string) ([]*tournamentdomain.Tournament, error) {
+	var out []*tournamentdomain.Tournament
 	for _, id := range ids {
 		if t, err := m.GetByID(ctx, id); err == nil && t != nil {
 			out = append(out, t)
@@ -628,7 +628,7 @@ func (m *mockSingleTournamentRepo) GetHeaders(ctx context.Context, ids []string)
 	return out, nil
 }
 
-func (m *mockMatchRepo) SaveAll(ctx context.Context, matches []*tournamentDomain.Match) error {
+func (m *mockMatchRepo) SaveAll(ctx context.Context, matches []*eventdomain.Match) error {
 	for _, match := range matches {
 		if err := m.Save(ctx, match); err != nil {
 			return err

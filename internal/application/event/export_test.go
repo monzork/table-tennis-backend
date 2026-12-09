@@ -7,15 +7,15 @@ import (
 	"testing"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	singleTournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 func TestExportTournamentPdfUseCase_Execute(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		divRepo := &mockDivisionRepo{divisions: []*divisionDomain.Division{{ID: "d1"}}}
 		pdfGen := &mockPdfGenerator{tournamentReportBytes: []byte("pdf-data")}
 		uc := NewExportTournamentPdfUseCase(repo, divRepo, pdfGen)
@@ -42,7 +42,7 @@ func TestExportTournamentPdfUseCase_Execute(t *testing.T) {
 
 	t.Run("division error is ignored, still generates report", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		divRepo := &mockDivisionRepo{getAllErr: errors.New("boom")}
 		pdfGen := &mockPdfGenerator{tournamentReportBytes: []byte("ok")}
 		uc := NewExportTournamentPdfUseCase(repo, divRepo, pdfGen)
@@ -60,7 +60,7 @@ func TestExportTournamentPdfUseCase_Execute(t *testing.T) {
 func TestExportEventPdfUseCase_Execute(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		repo := newMockSingleTournamentRepo()
-		repo.tournaments["e1"] = &singleTournamentDomain.Tournament{ID: "e1"}
+		repo.tournaments["e1"] = &tournamentdomain.Tournament{ID: "e1"}
 		divRepo := &mockDivisionRepo{}
 		pdfGen := &mockPdfGenerator{eventReportBytes: []byte("event-pdf")}
 		uc := NewExportEventPdfUseCase(repo, newMockRepo(), divRepo, pdfGen)
@@ -87,7 +87,7 @@ func TestExportEventPdfUseCase_Execute(t *testing.T) {
 
 	t.Run("division repo error propagates", func(t *testing.T) {
 		repo := newMockSingleTournamentRepo()
-		repo.tournaments["e1"] = &singleTournamentDomain.Tournament{ID: "e1"}
+		repo.tournaments["e1"] = &tournamentdomain.Tournament{ID: "e1"}
 		divRepo := &mockDivisionRepo{getAllErr: errors.New("boom")}
 		uc := NewExportEventPdfUseCase(repo, newMockRepo(), divRepo, &mockPdfGenerator{})
 
@@ -107,8 +107,8 @@ func TestExportTournamentReportUseCase_Execute(t *testing.T) {
 		repo := newMockRepo()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", Gender: "F", Country: "NI", Department: "Managua"}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", Gender: "M"} // no snapshot -> skipped
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Participants: []*playerDomain.Player{p1, p2}}
-		repo.snapshots = []tournamentDomain.ParticipantSnapshot{
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Participants: []*playerDomain.Player{p1, p2}}
+		repo.snapshots = []eventdomain.ParticipantSnapshot{
 			{PlayerID: "p1", EloBeforeSingles: &eloBefore, EloAfterSingles: &eloAfter, EloBeforeDoubles: &dEloBefore},
 		}
 		uc := NewExportTournamentReportUseCase(repo)
@@ -139,7 +139,7 @@ func TestExportTournamentReportUseCase_Execute(t *testing.T) {
 
 	t.Run("snapshots error propagates", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		repo.snapshotsErr = errors.New("boom")
 		uc := NewExportTournamentReportUseCase(repo)
 

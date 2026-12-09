@@ -104,6 +104,9 @@ func main() {
 		},
 	})
 
+	// Outside Recover, so a recovered panic is logged as the 500 it becomes.
+	app.Use(middleware.AccessLog())
+
 	// A panic fails its own request (logged with its stack) instead of the server.
 	app.Use(web.Recover())
 
@@ -184,8 +187,12 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 	slog.Info("Shutting down server...")
-	if err := app.ShutdownWithTimeout(5 * time.Second); err != nil {
+	// Render sends SIGKILL 30s after SIGTERM, so finish in-flight requests within that.
+	if err := app.ShutdownWithTimeout(25 * time.Second); err != nil {
 		slog.Error("Server forced to shutdown", "err", err)
+	}
+	if err := bun.DB.Close(); err != nil {
+		slog.Error("Closing the database", "err", err)
 	}
 	slog.Info("Server exited")
 }

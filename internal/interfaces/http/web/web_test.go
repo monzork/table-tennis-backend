@@ -750,7 +750,7 @@ func TestHelmetAndCORS(t *testing.T) {
 	app.Get("/", func(c *web.Ctx) error { return c.SendString("hi") })
 
 	resp, _ := get(t, app, "/")
-	for k, v := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Cross-Origin-Embedder-Policy": "require-corp", "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin"} {
+	for k, v := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Cross-Origin-Embedder-Policy": "require-corp", "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin", "Content-Security-Policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'", "Strict-Transport-Security": "max-age=15552000; includeSubDomains"} {
 		if resp.Header.Get(k) != v {
 			t.Errorf("helmet %s = %q, want %q", k, resp.Header.Get(k), v)
 		}

@@ -67,7 +67,7 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 
 	t.Run("Valid subscription request", func(t *testing.T) {
 		payload := map[string]interface{}{
-			"endpoint": "https://push.example.com/sub/123",
+			"endpoint": "https://fcm.googleapis.com/sub/123",
 			"keys": map[string]string{
 				"p256dh": "key_p256dh_sample",
 				"auth":   "key_auth_sample",
@@ -95,11 +95,24 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 		if len(subs) != 1 {
 			t.Fatalf("expected 1 subscription in repo, got %d", len(subs))
 		}
-		if subs[0].Endpoint != "https://push.example.com/sub/123" {
+		if subs[0].Endpoint != "https://fcm.googleapis.com/sub/123" {
 			t.Errorf("unexpected endpoint %q", subs[0].Endpoint)
 		}
 		if subs[0].UserAgent != "TestBrowser/1.0" {
 			t.Errorf("unexpected User-Agent %q", subs[0].UserAgent)
+		}
+	})
+
+	t.Run("Endpoint outside the push services is rejected", func(t *testing.T) {
+		body := []byte(`{"endpoint":"https://169.254.169.254/latest/meta-data","keys":{"p256dh":"p","auth":"a"}}`)
+		req := httptest.NewRequest(http.MethodPost, "/api/subscribe", bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Errorf("expected status 400, got %d", resp.StatusCode)
 		}
 	})
 
@@ -124,7 +137,7 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 		errApp.Post("/api/subscribe", errHandler.Subscribe)
 
 		payload := map[string]interface{}{
-			"endpoint": "https://push.example.com/sub/err",
+			"endpoint": "https://fcm.googleapis.com/sub/err",
 			"keys": map[string]string{
 				"p256dh": "p",
 				"auth":   "a",

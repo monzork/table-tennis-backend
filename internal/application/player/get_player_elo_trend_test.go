@@ -7,7 +7,7 @@ import (
 
 	"table-tennis-backend/internal/application/player"
 	"table-tennis-backend/internal/domain/chart"
-	tournamentEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/tournament"
 )
 
@@ -56,13 +56,13 @@ func TestGetPlayerEloTrendUseCase_Execute(t *testing.T) {
 		{
 			Tournament: &tournament.Tournament{ID: "t1", Name: "March Cup", StartDate: t1},
 			Events: []player.PlayerEventStatsView{
-				{Event: &tournamentEvent.Event{ID: "e1"}, Participated: true, EloBeforeSingles: i16(1000), EloAfterSingles: i16(1020)},
+				{Event: &eventdomain.Event{ID: "e1"}, Participated: true, EloBeforeSingles: i16(1000), EloAfterSingles: i16(1020)},
 			},
 		},
 		{
 			Tournament: &tournament.Tournament{ID: "t2", Name: "January Cup", StartDate: t2},
 			Events: []player.PlayerEventStatsView{
-				{Event: &tournamentEvent.Event{ID: "e2"}, Participated: true, EloBeforeSingles: i16(950), EloAfterSingles: i16(1000)},
+				{Event: &eventdomain.Event{ID: "e2"}, Participated: true, EloBeforeSingles: i16(950), EloAfterSingles: i16(1000)},
 			},
 		},
 	}
@@ -94,7 +94,7 @@ func TestGetPlayerEloTrendUseCase_Execute(t *testing.T) {
 			{
 				Tournament: &tournament.Tournament{ID: "t1", Name: "Cup", StartDate: t1},
 				Events: []player.PlayerEventStatsView{
-					{Event: &tournamentEvent.Event{ID: "e1"}, Participated: false, EloAfterSingles: i16(1500)},
+					{Event: &eventdomain.Event{ID: "e1"}, Participated: false, EloAfterSingles: i16(1500)},
 				},
 			},
 		}
@@ -113,7 +113,7 @@ func TestGetPlayerEloTrendUseCase_Execute(t *testing.T) {
 			{
 				Tournament: &tournament.Tournament{ID: "t1", Name: "Cup", StartDate: t1},
 				Events: []player.PlayerEventStatsView{
-					{Event: &tournamentEvent.Event{ID: "e1"}, Participated: true}, // no before/after elo at all
+					{Event: &eventdomain.Event{ID: "e1"}, Participated: true}, // no before/after elo at all
 				},
 			},
 		}
@@ -132,7 +132,7 @@ func TestGetPlayerEloTrendUseCase_Execute(t *testing.T) {
 			{
 				Tournament: &tournament.Tournament{ID: "t1", Name: "Cup", StartDate: t1},
 				Events: []player.PlayerEventStatsView{
-					{Event: &tournamentEvent.Event{ID: "e1"}, Participated: true, EloBeforeDoubles: i16(900), EloAfterDoubles: i16(940)},
+					{Event: &eventdomain.Event{ID: "e1"}, Participated: true, EloBeforeDoubles: i16(900), EloAfterDoubles: i16(940)},
 				},
 			},
 		}

@@ -7,17 +7,17 @@ import (
 
 	"table-tennis-backend/internal/application/division"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 func TestGetPublicTVDashboardViewUseCase_Execute(t *testing.T) {
 	newUC := func(repo *mockRepo, divRepo *mockDivisionRepo, playerRepo *mockPlayerRepo) *GetPublicTVDashboardViewUseCase {
-		getByID := NewGetTournamentByIDUseCase(repo)
+		getByID := NewGetEventByIDUseCase(repo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		return NewGetPublicTVDashboardViewUseCase(getByID, divisionUC)
 	}
 
-	build := func(t *tournamentDomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
+	build := func(t *eventdomain.Event, divs []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard) {
 		return []BoardCard{{PlayerAName: "Alice", PlayerBName: "Bob"}},
 			[]BoardCard{{PlayerAName: "Carl", PlayerBName: "Dave"}},
 			[]BoardCard{{PlayerAName: "Eve", PlayerBName: "Frank"}}
@@ -25,7 +25,7 @@ func TestGetPublicTVDashboardViewUseCase_Execute(t *testing.T) {
 
 	t.Run("happy path aggregates board cards without search filter", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		divRepo := &mockDivisionRepo{}
 		playerRepo := newMockPlayerRepo()
 
@@ -54,7 +54,7 @@ func TestGetPublicTVDashboardViewUseCase_Execute(t *testing.T) {
 
 	t.Run("search filters out non-matching cards from all three buckets", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		divRepo := &mockDivisionRepo{}
 		playerRepo := newMockPlayerRepo()
 

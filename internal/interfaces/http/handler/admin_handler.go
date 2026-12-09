@@ -10,21 +10,21 @@ import (
 	"table-tennis-backend/internal/application/player"
 	"table-tennis-backend/internal/domain/dashboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	matchDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/interfaces/http/web"
 
-	eventUC "table-tennis-backend/internal/application/tournament"
+	apptournament "table-tennis-backend/internal/application/tournament"
 )
 
 type AdminHandler struct {
 	playerUC       *player.RegisterPlayerUseCase
-	tournamentUC   *event.CreateTournamentUseCase
+	tournamentUC   *event.CreateEventUseCase
 	matchCreate    *match.CreateMatchUseCase
 	matchList      *match.GetMatchesUseCase
 	leaderboard    *leaderboard.GetLeaderboardUseCase
-	getTournaments *event.GetTournamentsUseCase
+	getTournaments *event.GetEventsUseCase
 	divisionUC     *division.DivisionUseCase
-	eventGetAll    *eventUC.GetAllEventsUseCase
+	eventGetAll    *apptournament.GetAllTournamentsUseCase
 	stats          dashboard.Repository
 
 	// getPendingClaimsUC/approveClaimUC/rejectClaimUC are optional: nil in
@@ -48,13 +48,13 @@ func (h *AdminHandler) WithClaimReviewUseCases(getPending *accountApp.GetPending
 
 func NewAdminHandler(
 	p *player.RegisterPlayerUseCase,
-	t *event.CreateTournamentUseCase,
+	t *event.CreateEventUseCase,
 	mc *match.CreateMatchUseCase,
 	ml *match.GetMatchesUseCase,
 	l *leaderboard.GetLeaderboardUseCase,
-	gt *event.GetTournamentsUseCase,
+	gt *event.GetEventsUseCase,
 	duc *division.DivisionUseCase,
-	ega *eventUC.GetAllEventsUseCase,
+	ega *apptournament.GetAllTournamentsUseCase,
 	stats dashboard.Repository,
 ) *AdminHandler {
 	return &AdminHandler{
@@ -100,7 +100,7 @@ func (h *AdminHandler) Players(c *web.Ctx) error {
 			return
 		}
 		for _, t := range events {
-			if t.Status != matchDomain.StatusFinished {
+			if t.Status != eventdomain.StatusFinished {
 				activeTournaments = append(activeTournaments, t)
 			}
 		}

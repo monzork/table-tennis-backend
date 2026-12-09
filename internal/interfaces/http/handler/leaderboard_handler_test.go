@@ -104,6 +104,7 @@ func createTestLeaderboardApp(t *testing.T) *web.App {
 	engine.AddFunc("cleanPhone", func(phone string) string { return phone })
 	engine.AddFunc("safeHTML", func(s string) template.HTML { return template.HTML(s) })
 	engine.AddFunc("eventDivision", handler.EventDivisionName)
+	engine.AddFunc("asset", handler.AssetURL)
 	engine.AddFunc("eloDelta", func(delta *float64) string {
 		if delta == nil {
 			return ""

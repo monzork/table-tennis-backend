@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
 
@@ -257,7 +257,7 @@ func TestPublicHandler_ShowTournamentRegisterForm(t *testing.T) {
 	ctx := context.Background()
 	tournamentRepo := bunRepo.NewEventRepository(db)
 
-	tourney, err := tournamentDomain.NewEvent(uuid.New().String(), "Open Championship 2", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, nil, false)
+	tourney, err := eventdomain.NewEvent(uuid.New().String(), "Open Championship 2", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, nil, false)
 	if err != nil {
 		t.Fatalf("failed to create event: %v", err)
 	}

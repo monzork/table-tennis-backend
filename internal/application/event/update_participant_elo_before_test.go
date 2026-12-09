@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -13,7 +13,7 @@ func TestUpdateParticipantEloBeforeUseCase_Execute(t *testing.T) {
 	t.Run("happy path updates elo then regenerates seeds", func(t *testing.T) {
 		repo := newMockRepo()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Format: "round_robin", SkipElo: true, Participants: []*playerDomain.Player{p1}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Format: "round_robin", SkipElo: true, Participants: []*playerDomain.Player{p1}}
 		matchRepo := &mockMatchRepo{}
 		regen := NewRegenerateGroupSeedsUseCase(repo, matchRepo)
 		uc := NewUpdateParticipantEloBeforeUseCase(repo, regen)

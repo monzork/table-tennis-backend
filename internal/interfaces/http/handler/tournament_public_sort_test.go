@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/domain/division"
-	domainEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 func TestEventDivisionName(t *testing.T) {
@@ -24,7 +24,7 @@ func TestSortEventsForPublicDisplay(t *testing.T) {
 		{Name: "1st Division", DisplayOrder: 1},
 		{Name: "2nd Division", DisplayOrder: 2},
 	}
-	events := []*domainEvent.Event{
+	events := []*eventdomain.Event{
 		{Name: "T - Men's Singles (2nd Division)", EventCategory: "men"},
 		{Name: "T - Mixed Doubles", EventCategory: "mixed"},
 		{Name: "T - Women's Singles (1st Division)", EventCategory: "women"},

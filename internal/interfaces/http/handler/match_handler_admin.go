@@ -114,9 +114,6 @@ func (h *MatchHandler) Finish(c *web.Ctx) error {
 		return ErrorHandler(err)
 	}
 
-	// Apply Elo via domain service
-	_ = h.finishUC.Execute(matched, body.WinnerTeam)
-
 	var nameA, nameB string
 	nameA = noticeName(matched.TeamA)
 	nameB = noticeName(matched.TeamB)

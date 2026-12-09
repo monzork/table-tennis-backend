@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/application/match"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 func TestTableTaken(t *testing.T) {
 	parent := "t1"
 	matches, events := newMockMatchRepo(), newMockEventRepo()
-	events.events["alone"] = &eventDomain.Event{ID: "alone"}
-	events.events["child"] = &eventDomain.Event{ID: "child", TournamentID: &parent}
+	events.events["alone"] = &eventdomain.Event{ID: "alone"}
+	events.events["child"] = &eventdomain.Event{ID: "child", TournamentID: &parent}
 	matches.occupiedTables[2] = true
 	uc := match.NewUpdateMatchScoreUseCase(matches, events)
 

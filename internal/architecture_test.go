@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -48,6 +49,44 @@ func TestLayers(t *testing.T) {
 			thirdParty := strings.Contains(strings.Split(imported, "/")[0], ".")
 			if thirdParty && !allowed[imported] && (layer == "domain" || layer == "application") {
 				t.Errorf("%s: %s must not depend on %s", path, layer, imported)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestDomainImportAliases keeps the two look-alike domain packages apart: the
+// child competition (domain/event, application/event) is always `eventdomain` /
+// `appevent` (or plain `event`) and the parent umbrella (domain/tournament,
+// application/tournament) is always `tournamentdomain` / `apptournament` (or
+// plain `tournament`), so a name tells you which one you are holding.
+func TestDomainImportAliases(t *testing.T) {
+	const module = "table-tennis-backend/internal/"
+	allowed := map[string][]string{
+		module + "domain/event":           {"eventdomain", "event"},
+		module + "domain/tournament":      {"tournamentdomain", "tournament"},
+		module + "application/event":      {"appevent", "event"},
+		module + "application/tournament": {"apptournament", "tournament"},
+	}
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
+			return err
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, spec := range file.Imports {
+			imported, _ := strconv.Unquote(spec.Path.Value)
+			names, ok := allowed[imported]
+			if !ok || spec.Name == nil {
+				continue
+			}
+			if !slices.Contains(names, spec.Name.Name) {
+				t.Errorf("%s: import %s as %s, want one of %v", path, imported, spec.Name.Name, names)
 			}
 		}
 		return nil

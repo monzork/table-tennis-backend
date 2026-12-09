@@ -10,7 +10,7 @@ import (
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/infrastructure/identity"
 
-	tournamentEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
 
@@ -210,8 +210,8 @@ func TestGetGuardianPendingMatchesUseCase(t *testing.T) {
 	playerRepo.players["p2"] = p2
 
 	opponent := &player.Player{ID: "opp", FirstName: "Opp"}
-	eventRepo.eventsByPlayer["p1"] = []*tournamentEvent.Event{
-		{ID: "e1", Matches: []tournamentEvent.Match{
+	eventRepo.eventsByPlayer["p1"] = []*eventdomain.Event{
+		{ID: "e1", Matches: []eventdomain.Match{
 			{ID: "m1", Status: "scheduled", TeamA: []*player.Player{p1}, TeamB: []*player.Player{opponent}},
 		}},
 	}

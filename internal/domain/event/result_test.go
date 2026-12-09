@@ -108,3 +108,43 @@ func TestRubberType(t *testing.T) {
 		}
 	}
 }
+
+func TestStageRuleOutcomeEdgeCases(t *testing.T) {
+	rule := event.StageRule{BestOf: 5, PointsToWin: 11, PointsMargin: 2}
+	set := func(a, b int) event.MatchSet { return event.MatchSet{ScoreA: a, ScoreB: b} }
+	for name, tc := range map[string]struct {
+		sets []event.MatchSet
+		want event.Outcome
+	}{
+		"deuce needs a two point lead": {[]event.MatchSet{set(11, 10), set(11, 10), set(11, 10)}, event.Outcome{Status: "in_progress"}},
+		"long deuce is won":            {[]event.MatchSet{set(12, 10), set(15, 13), set(11, 9)}, event.Outcome{Status: "finished", Winner: "A"}},
+		"below the points to win":      {[]event.MatchSet{set(9, 7), set(9, 7), set(9, 7)}, event.Outcome{Status: "in_progress"}},
+		"no sets":                      {nil, event.Outcome{Status: "in_progress"}},
+		"a drawn set counts for none":  {[]event.MatchSet{set(12, 12), set(12, 12), set(12, 12)}, event.Outcome{Status: "in_progress"}},
+		"comeback from 0-2":            {[]event.MatchSet{set(3, 11), set(4, 11), set(11, 5), set(11, 6), set(11, 9)}, event.Outcome{Status: "finished", Winner: "A"}},
+	} {
+		if got := rule.Outcome(tc.sets); got != tc.want {
+			t.Errorf("%s: got %v want %v", name, got, tc.want)
+		}
+	}
+}
+
+func TestRubberWins(t *testing.T) {
+	fin := func(w string) event.Rubber {
+		return event.Rubber{Outcome: event.Outcome{Status: "finished", Winner: w}}
+	}
+	running := event.Rubber{Outcome: event.Outcome{Status: "in_progress", Winner: "A"}} // a stale winner must not count
+	for name, tc := range map[string]struct {
+		rubbers []event.Rubber
+		a, b    int
+	}{
+		"none played":           {nil, 0, 0},
+		"unfinished is ignored": {[]event.Rubber{running, fin("B")}, 0, 1},
+		"3-2":                   {[]event.Rubber{fin("A"), fin("B"), fin("A"), fin("B"), fin("A")}, 3, 2},
+		"finished with no winner (double forfeit) counts for no one": {[]event.Rubber{fin(""), fin("A")}, 1, 0},
+	} {
+		if a, b := event.RubberWins(tc.rubbers); a != tc.a || b != tc.b {
+			t.Errorf("%s: got %d-%d want %d-%d", name, a, b, tc.a, tc.b)
+		}
+	}
+}

@@ -357,3 +357,16 @@ CREATE INDEX IF NOT EXISTS idx_players_last_name ON players (last_name);
 CREATE INDEX IF NOT EXISTS idx_players_singles_elo ON players (singles_elo DESC);
 CREATE INDEX IF NOT EXISTS idx_team_players_team_id ON team_players (team_id);
 CREATE INDEX IF NOT EXISTS idx_teams_event_id ON teams (event_id);
+
+-- 083: reject typos in matches.status / winner_team (NOT VALID: existing rows are not checked)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'matches_status_check') THEN
+        ALTER TABLE matches ADD CONSTRAINT matches_status_check
+            CHECK (status IN ('scheduled', 'in_progress', 'finished', 'double_forfeit')) NOT VALID;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'matches_winner_team_check') THEN
+        ALTER TABLE matches ADD CONSTRAINT matches_winner_team_check
+            CHECK (winner_team IS NULL OR winner_team IN ('', 'A', 'B')) NOT VALID;
+    END IF;
+END $$;

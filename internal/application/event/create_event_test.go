@@ -9,11 +9,11 @@ import (
 )
 
 func TestCreateTournamentUseCase_Execute(t *testing.T) {
-	newUC := func() (*CreateTournamentUseCase, *mockRepo, *mockPlayerRepo, *mockDivisionRepo) {
+	newUC := func() (*CreateEventUseCase, *mockRepo, *mockPlayerRepo, *mockDivisionRepo) {
 		repo := newMockRepo()
 		playerRepo := newMockPlayerRepo()
 		divRepo := &mockDivisionRepo{}
-		uc := NewCreateTournamentUseCase(repo, playerRepo)
+		uc := NewCreateEventUseCase(repo, playerRepo)
 		return uc, repo, playerRepo, divRepo
 	}
 

@@ -10,18 +10,18 @@ import (
 	"table-tennis-backend/internal/application/leaderboard"
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
 
 type EventDetailView struct {
-	Event                 *tournamentDomain.Event
+	Event                 *eventdomain.Event
 	Players               any
 	Divisions             []*divisionDomain.Division
 	BracketViewModel      *bracket.Bracket
 	AvailableParticipants []*player.Player
 	ParticipantRows       []ParticipantRow
-	Officials             []tournamentDomain.ParticipantSnapshot
+	Officials             []eventdomain.ParticipantSnapshot
 	PlayerPins            map[string]string
 }
 
@@ -35,12 +35,12 @@ type ParticipantRow struct {
 }
 
 type GetEventDetailViewUseCase struct {
-	getByID       *GetTournamentByIDUseCase
+	getByID       *GetEventByIDUseCase
 	leaderboardUC *leaderboard.GetLeaderboardUseCase
 	divisionUC    *division.DivisionUseCase
 }
 
-func NewGetEventDetailViewUseCase(getByID *GetTournamentByIDUseCase, leaderboardUC *leaderboard.GetLeaderboardUseCase, divisionUC *division.DivisionUseCase) *GetEventDetailViewUseCase {
+func NewGetEventDetailViewUseCase(getByID *GetEventByIDUseCase, leaderboardUC *leaderboard.GetLeaderboardUseCase, divisionUC *division.DivisionUseCase) *GetEventDetailViewUseCase {
 	return &GetEventDetailViewUseCase{
 		getByID:       getByID,
 		leaderboardUC: leaderboardUC,
@@ -50,11 +50,11 @@ func NewGetEventDetailViewUseCase(getByID *GetTournamentByIDUseCase, leaderboard
 
 func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID string, statusFilter, playerSearch string, tmap map[string]string) (*EventDetailView, error) {
 	type result struct {
-		event     *tournamentDomain.Event
+		event     *eventdomain.Event
 		err       error
 		divisions []*divisionDomain.Division
-		snapshots []tournamentDomain.ParticipantSnapshot
-		officials []tournamentDomain.ParticipantSnapshot
+		snapshots []eventdomain.ParticipantSnapshot
+		officials []eventdomain.ParticipantSnapshot
 	}
 	var res result
 	var wg sync.WaitGroup
@@ -86,7 +86,7 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 	playerSearch = strings.ToLower(playerSearch)
 
 	if statusFilter != "all" || playerSearch != "" {
-		var filtered []tournamentDomain.Match
+		var filtered []eventdomain.Match
 		for _, m := range t.Matches {
 			matchStatus := statusFilter == "all" || string(m.Status) == statusFilter
 			matchPlayer := true
@@ -159,7 +159,7 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 // BuildParticipantRows computes the seed/group/division/Elo breakdown for
 // every participant of an event, shared by the admin and public event-detail
 // view models. playerPins may be nil (the public view never surfaces PINs).
-func BuildParticipantRows(t *tournamentDomain.Event, divisions []*divisionDomain.Division, playerPins map[string]string) []ParticipantRow {
+func BuildParticipantRows(t *eventdomain.Event, divisions []*divisionDomain.Division, playerPins map[string]string) []ParticipantRow {
 	playerGroupMap := make(map[string]string)
 	for _, g := range t.Groups {
 		gDisplayName := g.Name

@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -45,10 +45,10 @@ func TestMatchHandler(t *testing.T) {
 	playerRepo.Save(ctx, p1)
 	playerRepo.Save(ctx, p2)
 
-	tourney, _ := tournamentDomain.NewEvent(uuid.New().String(), "Test Tourney", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, true)
+	tourney, _ := eventdomain.NewEvent(uuid.New().String(), "Test Tourney", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, true)
 	tournamentRepo.Save(ctx, tourney)
 
-	m := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
+	m := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
 	matchRepo.Save(ctx, m)
 
 	t.Run("Update Score", func(t *testing.T) {
@@ -228,10 +228,10 @@ func TestMatchHandler(t *testing.T) {
 
 	t.Run("Table Exclusivity and Override", func(t *testing.T) {
 		// Create two scheduled matches
-		m1 := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
+		m1 := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
 		matchRepo.Save(ctx, m1)
 
-		m2 := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
+		m2 := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
 		matchRepo.Save(ctx, m2)
 
 		// Start first match on Table 1 manually
@@ -294,11 +294,11 @@ func TestMatchHandler(t *testing.T) {
 		matchRepo.DB().NewUpdate().Table("matches").Set("status = 'scheduled'").Exec(ctx)
 
 		// Create a tournament with 4 tables
-		tourney4, _ := tournamentDomain.NewEvent(uuid.New().String(), "Test Tourney 4", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 4, []*playerDomain.Player{p1, p2}, false)
+		tourney4, _ := eventdomain.NewEvent(uuid.New().String(), "Test Tourney 4", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 4, []*playerDomain.Player{p1, p2}, false)
 		tournamentRepo.Save(ctx, tourney4)
 
 		// Create a low priority match (group stage, non-1st division)
-		mLow := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney4.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "group"}
+		mLow := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney4.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "group"}
 		matchRepo.Save(ctx, mLow)
 
 		// Start low priority match (auto-assign)
@@ -321,7 +321,7 @@ func TestMatchHandler(t *testing.T) {
 		}
 
 		// Create a high priority match (final stage)
-		mHigh := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney4.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "final"}
+		mHigh := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney4.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "final"}
 		matchRepo.Save(ctx, mHigh)
 
 		// Start high priority match
@@ -377,10 +377,10 @@ func TestMatchHandler(t *testing.T) {
 	})
 
 	t.Run("Update Score - Team Squads Success", func(t *testing.T) {
-		teamTourney, _ := tournamentDomain.NewEvent(uuid.New().String(), "Team Tourney", "teams", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
+		teamTourney, _ := eventdomain.NewEvent(uuid.New().String(), "Team Tourney", "teams", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
 		tournamentRepo.Save(ctx, teamTourney)
 
-		tm := &tournamentDomain.Match{ID: uuid.New().String(), EventID: teamTourney.ID, MatchType: "teams", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
+		tm := &eventdomain.Match{ID: uuid.New().String(), EventID: teamTourney.ID, MatchType: "teams", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
 		matchRepo.Save(ctx, tm)
 
 		data := url.Values{}
@@ -415,7 +415,7 @@ func TestMatchHandler(t *testing.T) {
 			t.Fatalf("failed to save division: %v", err)
 		}
 
-		mWithDivision := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", DivisionID: div.ID}
+		mWithDivision := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", DivisionID: div.ID}
 		matchRepo.Save(ctx, mWithDivision)
 		req := httptest.NewRequest("POST", fmt.Sprintf("/matches/%s/start", mWithDivision.ID), strings.NewReader("tableNumber=201"))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -423,7 +423,7 @@ func TestMatchHandler(t *testing.T) {
 		app.Test(req)
 
 		// DivisionID pointing at a division that doesn't exist exercises divisionName()'s not-found fallback.
-		mWithMissingDivision := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", DivisionID: uuid.New().String()}
+		mWithMissingDivision := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", DivisionID: uuid.New().String()}
 		matchRepo.Save(ctx, mWithMissingDivision)
 		reqMissing := httptest.NewRequest("POST", fmt.Sprintf("/matches/%s/start", mWithMissingDivision.ID), strings.NewReader("tableNumber=202"))
 		reqMissing.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -436,9 +436,9 @@ func TestMatchHandler(t *testing.T) {
 		p21, _ := playerDomain.NewPlayer(uuid.New().String(), "20B", "Player", time.Now(), "M", "", "", "")
 		playerRepo.Save(ctx, p20)
 		playerRepo.Save(ctx, p21)
-		eventGroup, _ := tournamentDomain.NewEvent(uuid.New().String(), "Group Event Admin", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p20, p21}, true)
+		eventGroup, _ := eventdomain.NewEvent(uuid.New().String(), "Group Event Admin", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, []*playerDomain.Player{p20, p21}, true)
 		tournamentRepo.Save(ctx, eventGroup)
-		mGroup := &tournamentDomain.Match{ID: uuid.New().String(), EventID: eventGroup.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p20}, TeamB: []*playerDomain.Player{p21}, Status: "scheduled", Stage: "group"}
+		mGroup := &eventdomain.Match{ID: uuid.New().String(), EventID: eventGroup.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p20}, TeamB: []*playerDomain.Player{p21}, Status: "scheduled", Stage: "group"}
 		matchRepo.Save(ctx, mGroup)
 
 		req := httptest.NewRequest("PUT", "/matches/"+mGroup.ID+"/score",
@@ -459,9 +459,9 @@ func TestMatchHandler(t *testing.T) {
 		p23, _ := playerDomain.NewPlayer(uuid.New().String(), "22B", "Player", time.Now(), "F", "", "", "")
 		playerRepo.Save(ctx, p22)
 		playerRepo.Save(ctx, p23)
-		eventGroupPub, _ := tournamentDomain.NewEvent(uuid.New().String(), "Group Event Public", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p22, p23}, true)
+		eventGroupPub, _ := eventdomain.NewEvent(uuid.New().String(), "Group Event Public", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, []*playerDomain.Player{p22, p23}, true)
 		tournamentRepo.Save(ctx, eventGroupPub)
-		mGroupPub := &tournamentDomain.Match{ID: uuid.New().String(), EventID: eventGroupPub.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p22}, TeamB: []*playerDomain.Player{p23}, Status: "scheduled", Stage: "group"}
+		mGroupPub := &eventdomain.Match{ID: uuid.New().String(), EventID: eventGroupPub.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p22}, TeamB: []*playerDomain.Player{p23}, Status: "scheduled", Stage: "group"}
 		matchRepo.Save(ctx, mGroupPub)
 
 		req := httptest.NewRequest("POST", "/public/matches/score/update",
@@ -490,10 +490,10 @@ func TestMatchHandler(t *testing.T) {
 		app.Test(req)
 	})
 	t.Run("Comprehensive Error Paths", func(t *testing.T) {
-		tm := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "teams", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "group"}
+		tm := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "teams", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "group"}
 		matchRepo.Save(ctx, tm)
 
-		mSub := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "group"}
+		mSub := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled", Stage: "group"}
 		matchRepo.Save(ctx, mSub)
 
 		// matchRepo.AddParticipants(ctx, tm.ID, []string{p1.ID}, "A")
@@ -594,10 +594,10 @@ func TestMatchHandler(t *testing.T) {
 		playerRepo.Save(ctx, p3)
 		playerRepo.Save(ctx, p4)
 
-		doublesTourney, _ := tournamentDomain.NewEvent(uuid.New().String(), "Test Doubles Tourney", "doubles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p1, p2, p3, p4}, true)
+		doublesTourney, _ := eventdomain.NewEvent(uuid.New().String(), "Test Doubles Tourney", "doubles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, []*playerDomain.Player{p1, p2, p3, p4}, true)
 		tournamentRepo.Save(ctx, doublesTourney)
 
-		mDoubles := &tournamentDomain.Match{ID: uuid.New().String(), EventID: doublesTourney.ID, MatchType: "doubles", TeamA: []*playerDomain.Player{p1, p3}, TeamB: []*playerDomain.Player{p2, p4}, Status: "scheduled", Stage: "final"}
+		mDoubles := &eventdomain.Match{ID: uuid.New().String(), EventID: doublesTourney.ID, MatchType: "doubles", TeamA: []*playerDomain.Player{p1, p3}, TeamB: []*playerDomain.Player{p2, p4}, Status: "scheduled", Stage: "final"}
 		matchRepo.Save(ctx, mDoubles)
 
 		// Finish doubles match (hits line 221, 231)
@@ -619,7 +619,7 @@ func TestMatchHandler(t *testing.T) {
 		w2, _ := playerDomain.NewPlayer(uuid.New().String(), "Dan", "Lopez", time.Now(), "M", "", "", "")
 		playerRepo.Save(ctx, w1)
 		playerRepo.Save(ctx, w2)
-		w := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{w1}, TeamB: []*playerDomain.Player{w2}, Status: "in_progress", Stage: "group"}
+		w := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{w1}, TeamB: []*playerDomain.Player{w2}, Status: "in_progress", Stage: "group"}
 		matchRepo.Save(ctx, w)
 
 		do := func(method, path string, body url.Values) (int, string) {
@@ -654,7 +654,7 @@ func TestMatchHandler(t *testing.T) {
 			t.Fatalf("walkover: %d %s", code, body)
 		}
 		got, err := matchRepo.GetByID(ctx, w.ID)
-		if err != nil || got.Status != tournamentDomain.StatusFinished || got.WinnerTeam != "B" {
+		if err != nil || got.Status != eventdomain.StatusFinished || got.WinnerTeam != "B" {
 			t.Errorf("A forfeited, so B should win: %+v %v", got, err)
 		}
 	})

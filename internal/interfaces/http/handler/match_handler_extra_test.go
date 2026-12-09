@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -49,16 +49,16 @@ func TestMatchHandlerExtra(t *testing.T) {
 	playerRepo.Save(ctx, p3)
 	playerRepo.Save(ctx, p4)
 
-	tourney, _ := tournamentDomain.NewEvent(uuid.New().String(), "Test Tourney", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
+	tourney, _ := eventdomain.NewEvent(uuid.New().String(), "Test Tourney", "singles", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
 	tourney.TournamentID = new(string)
 	*tourney.TournamentID = uuid.New().String()
 	tournamentRepo.Save(ctx, tourney)
 
 	// Another tourney for teams
-	tourneyTeams, _ := tournamentDomain.NewEvent(uuid.New().String(), "Teams Tourney", "teams", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p1, p2, p3, p4}, false)
+	tourneyTeams, _ := eventdomain.NewEvent(uuid.New().String(), "Teams Tourney", "teams", "elimination", "open", "", time.Now(), time.Now().Add(24*time.Hour), []eventdomain.Rule{}, 2, []*playerDomain.Player{p1, p2, p3, p4}, false)
 	tournamentRepo.Save(ctx, tourneyTeams)
 
-	m := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
+	m := &eventdomain.Match{ID: uuid.New().String(), EventID: tourney.ID, MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, Status: "scheduled"}
 	matchRepo.Save(ctx, m)
 
 	t.Run("Create Match", func(t *testing.T) {
@@ -190,7 +190,7 @@ func TestMatchHandlerExtra(t *testing.T) {
 	})
 
 	t.Run("Team Form Render", func(t *testing.T) {
-		teamMatch := &tournamentDomain.Match{ID: uuid.New().String(), EventID: tourneyTeams.ID, MatchType: "teams", TeamA: []*playerDomain.Player{p1, p3}, TeamB: []*playerDomain.Player{p2, p4}, Status: "scheduled"}
+		teamMatch := &eventdomain.Match{ID: uuid.New().String(), EventID: tourneyTeams.ID, MatchType: "teams", TeamA: []*playerDomain.Player{p1, p3}, TeamB: []*playerDomain.Player{p2, p4}, Status: "scheduled"}
 		matchRepo.Save(ctx, teamMatch)
 
 		// Admin form

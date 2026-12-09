@@ -377,6 +377,14 @@ func (c *Ctx) Locals(key any, value ...any) any {
 
 // ── Response ─────────────────────────────────────────────────────────────
 
+// StatusCode is the status the response will go out with: 200 until one is set.
+func (c *Ctx) StatusCode() int {
+	if c.status == 0 {
+		return http.StatusOK
+	}
+	return c.status
+}
+
 // Status sets the response status.
 func (c *Ctx) Status(code int) *Ctx { c.status = code; return c }
 

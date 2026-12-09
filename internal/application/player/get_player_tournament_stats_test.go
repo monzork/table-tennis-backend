@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"table-tennis-backend/internal/application/player"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/domain/tournament"
 )
@@ -15,18 +15,18 @@ import (
 // ─── minimal fake event.Repository ─────────────────────────────────────────
 
 type fakeEventRepo struct {
-	eventDomain.Repository // embed nil interface: unused methods panic if called
-	events                 []*eventDomain.Event
+	eventdomain.Repository // embed nil interface: unused methods panic if called
+	events                 []*eventdomain.Event
 	eventsErr              error
-	snapshots              map[string][]eventDomain.ParticipantSnapshot
+	snapshots              map[string][]eventdomain.ParticipantSnapshot
 	snapshotsErr           error
 }
 
-func (f *fakeEventRepo) GetByParticipantID(ctx context.Context, playerID string) ([]*eventDomain.Event, error) {
+func (f *fakeEventRepo) GetByParticipantID(ctx context.Context, playerID string) ([]*eventdomain.Event, error) {
 	return f.events, f.eventsErr
 }
 
-func (f *fakeEventRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]eventDomain.ParticipantSnapshot, error) {
+func (f *fakeEventRepo) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]eventdomain.ParticipantSnapshot, error) {
 	if f.snapshotsErr != nil {
 		return nil, f.snapshotsErr
 	}
@@ -59,27 +59,27 @@ func TestGetPlayerTournamentStatsUseCase_Execute(t *testing.T) {
 		tid := "t1"
 		before := int16(1000)
 		after := int16(1020)
-		champion := eventDomain.PlacementChampion
+		champion := eventdomain.PlacementChampion
 		bonus := 64.0
-		ev := &eventDomain.Event{
+		ev := &eventdomain.Event{
 			ID:           "e1",
 			Name:         "Men's Singles",
 			Status:       "finished",
 			TournamentID: &tid,
-			Matches: []eventDomain.Match{
+			Matches: []eventdomain.Match{
 				{
 					Status:     "finished",
 					WinnerTeam: "A",
 					TeamA:      []*playerDomain.Player{{ID: "p1"}},
 					TeamB:      []*playerDomain.Player{{ID: "p2"}},
-					Sets:       []eventDomain.MatchSet{{Number: 1, ScoreA: 11, ScoreB: 5}, {Number: 2, ScoreA: 11, ScoreB: 7}},
+					Sets:       []eventdomain.MatchSet{{Number: 1, ScoreA: 11, ScoreB: 5}, {Number: 2, ScoreA: 11, ScoreB: 7}},
 				},
 			},
 		}
 
 		eventRepo := &fakeEventRepo{
-			events: []*eventDomain.Event{ev},
-			snapshots: map[string][]eventDomain.ParticipantSnapshot{
+			events: []*eventdomain.Event{ev},
+			snapshots: map[string][]eventdomain.ParticipantSnapshot{
 				"e1": {{PlayerID: "p1", EloBeforeSingles: &before, EloAfterSingles: &after, Placement: &champion, PlacementBonusElo: &bonus}},
 			},
 		}
@@ -122,7 +122,7 @@ func TestGetPlayerTournamentStatsUseCase_Execute(t *testing.T) {
 		if tv.Events[0].EloAfterSingles == nil || *tv.Events[0].EloAfterSingles != 1020 {
 			t.Errorf("expected elo after 1020, got %v", tv.Events[0].EloAfterSingles)
 		}
-		if tv.Events[0].Placement == nil || *tv.Events[0].Placement != eventDomain.PlacementChampion {
+		if tv.Events[0].Placement == nil || *tv.Events[0].Placement != eventdomain.PlacementChampion {
 			t.Errorf("expected placement champion, got %v", tv.Events[0].Placement)
 		}
 		if tv.Events[0].PlacementBonus == nil || *tv.Events[0].PlacementBonus != 64 {
@@ -158,7 +158,7 @@ func TestGetPlayerTournamentStatsUseCase_Execute(t *testing.T) {
 	t.Run("events without a parent tournament are skipped", func(t *testing.T) {
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players["p1"] = &playerDomain.Player{ID: "p1"}
-		eventRepo := &fakeEventRepo{events: []*eventDomain.Event{{ID: "e1", TournamentID: nil}}}
+		eventRepo := &fakeEventRepo{events: []*eventdomain.Event{{ID: "e1", TournamentID: nil}}}
 		tournamentRepo := &fakeTournamentRepo{byID: map[string]*tournament.Tournament{}}
 		uc := player.NewGetPlayerTournamentStatsUseCase(playerRepo, eventRepo, tournamentRepo)
 
@@ -175,7 +175,7 @@ func TestGetPlayerTournamentStatsUseCase_Execute(t *testing.T) {
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players["p1"] = &playerDomain.Player{ID: "p1"}
 		tid := "t1"
-		eventRepo := &fakeEventRepo{events: []*eventDomain.Event{
+		eventRepo := &fakeEventRepo{events: []*eventdomain.Event{
 			{ID: "e1", Status: "in_progress", TournamentID: &tid, Matches: nil},
 		}}
 		tournamentRepo := &fakeTournamentRepo{byID: map[string]*tournament.Tournament{
@@ -200,7 +200,7 @@ func TestGetPlayerTournamentStatsUseCase_Execute(t *testing.T) {
 		playerRepo.players["p1"] = &playerDomain.Player{ID: "p1"}
 		tid := "t1"
 		eventRepo := &fakeEventRepo{
-			events:       []*eventDomain.Event{{ID: "e1", Status: "finished", TournamentID: &tid}},
+			events:       []*eventdomain.Event{{ID: "e1", Status: "finished", TournamentID: &tid}},
 			snapshotsErr: errors.New("no snapshot"),
 		}
 		tournamentRepo := &fakeTournamentRepo{byID: map[string]*tournament.Tournament{

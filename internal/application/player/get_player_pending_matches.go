@@ -3,9 +3,9 @@ package player
 import (
 	"context"
 
-	eventApp "table-tennis-backend/internal/application/event"
+	appevent "table-tennis-backend/internal/application/event"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 // GetPlayerPendingMatchesUseCase returns a flat list of a player's not-yet-
@@ -17,20 +17,20 @@ import (
 // Includes both real Match rows AND "potential" matchups the admin board
 // already shows before a match has actually been created in the database
 // (round-robin/knockout pairings computed from group/bracket structure via
-// eventApp.BuildBoardCards — the same logic backing the admin board/TV
+// appevent.BuildBoardCards — the same logic backing the admin board/TV
 // dashboard). Without this, a player registered into a group whose first
 // round hasn't been "started" yet would see nothing here even though the
 // admin board already displays it as an upcoming matchup.
 type GetPlayerPendingMatchesUseCase struct {
-	eventRepo    tournamentEvent.Repository
+	eventRepo    eventdomain.Repository
 	divisionRepo divisionDomain.Repository
 }
 
-func NewGetPlayerPendingMatchesUseCase(eventRepo tournamentEvent.Repository, divisionRepo divisionDomain.Repository) *GetPlayerPendingMatchesUseCase {
+func NewGetPlayerPendingMatchesUseCase(eventRepo eventdomain.Repository, divisionRepo divisionDomain.Repository) *GetPlayerPendingMatchesUseCase {
 	return &GetPlayerPendingMatchesUseCase{eventRepo: eventRepo, divisionRepo: divisionRepo}
 }
 
-func (uc *GetPlayerPendingMatchesUseCase) Execute(ctx context.Context, playerID string) ([]tournamentEvent.PlayerPendingMatchDetail, error) {
+func (uc *GetPlayerPendingMatchesUseCase) Execute(ctx context.Context, playerID string) ([]eventdomain.PlayerPendingMatchDetail, error) {
 	events, err := uc.eventRepo.GetByParticipantID(ctx, playerID)
 	if err != nil {
 		return nil, err
@@ -41,10 +41,10 @@ func (uc *GetPlayerPendingMatchesUseCase) Execute(ctx context.Context, playerID 
 		return nil, err
 	}
 
-	var pending []tournamentEvent.PlayerPendingMatchDetail
+	var pending []eventdomain.PlayerPendingMatchDetail
 	for _, ev := range events {
 		// Real matches (already persisted rows) — carries proposal state.
-		real := tournamentEvent.BuildPlayerPendingMatchDetails(playerID, ev.Name, ev.Matches)
+		real := eventdomain.BuildPlayerPendingMatchDetails(playerID, ev.Name, ev.Matches)
 		for i := range real {
 			real[i].BestOf = ev.GetEffectiveStageRule(real[i].Stage).BestOf
 		}
@@ -53,7 +53,7 @@ func (uc *GetPlayerPendingMatchesUseCase) Execute(ctx context.Context, playerID 
 		// Potential matchups the board already projects but that don't exist
 		// as a Match row yet (BoardCard.MatchID == ""). No proposal is
 		// possible on these until a real match is created.
-		scheduled, inProgress, _ := eventApp.BuildBoardCards(ev, divs)
+		scheduled, inProgress, _ := appevent.BuildBoardCards(ev, divs)
 		for _, card := range append(scheduled, inProgress...) {
 			if card.MatchID != "" {
 				continue // already covered by BuildPlayerPendingMatchDetails above
@@ -67,7 +67,7 @@ func (uc *GetPlayerPendingMatchesUseCase) Execute(ctx context.Context, playerID 
 			default:
 				continue
 			}
-			pending = append(pending, tournamentEvent.PlayerPendingMatchDetail{
+			pending = append(pending, eventdomain.PlayerPendingMatchDetail{
 				EventID:    ev.ID,
 				EventName:  ev.Name,
 				Stage:      card.Stage,

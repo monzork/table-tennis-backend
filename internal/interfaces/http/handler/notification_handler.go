@@ -41,6 +41,10 @@ func (h *NotificationHandler) Subscribe(c *web.Ctx) error {
 		return c.Status(web.StatusBadRequest).JSON(web.Map{"error": "invalid request"})
 	}
 
+	if !notification.ValidEndpoint(req.Endpoint) {
+		return c.Status(web.StatusBadRequest).JSON(web.Map{"error": "invalid push endpoint"})
+	}
+
 	sub := notification.PushSubscription{
 		ID:        idgen.Generate(),
 		Endpoint:  req.Endpoint,

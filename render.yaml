@@ -25,5 +25,3 @@ services:
         generateValue: true
       - key: ADMIN_PASSWORD
         generateValue: true
-      - key: SESSION_SECRET
-        generateValue: true # 32+ byte random secret for session signing

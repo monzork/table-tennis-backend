@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 
@@ -34,7 +34,7 @@ func TestEventBoardRendersDivisionChips(t *testing.T) {
 		}
 		players = append(players, p)
 	}
-	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "Chips", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	e, _ := eventdomain.NewEvent(uuid.New().String(), "Chips", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
 	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
 		t.Fatalf("event: %v", err)
 	}
@@ -80,7 +80,7 @@ func TestEventBoardTablesViewAndMenus(t *testing.T) {
 		}
 		players = append(players, p)
 	}
-	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "Tiles", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	e, _ := eventdomain.NewEvent(uuid.New().String(), "Tiles", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
 	e.NumTables = 2
 	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
 		t.Fatalf("event: %v", err)
@@ -147,7 +147,7 @@ func TestBoardMoveTableAndNextUp(t *testing.T) {
 		}
 		players = append(players, p)
 	}
-	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "Moves", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	e, _ := eventdomain.NewEvent(uuid.New().String(), "Moves", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
 	e.NumTables = 40 // plenty, as earlier tests leave matches running on the first tables
 	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
 		t.Fatalf("event: %v", err)
@@ -242,7 +242,7 @@ func TestBoardScheduledShowMore(t *testing.T) {
 		}
 		players = append(players, p)
 	}
-	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "More", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	e, _ := eventdomain.NewEvent(uuid.New().String(), "More", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
 	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
 		t.Fatalf("event: %v", err)
 	}
@@ -280,7 +280,7 @@ func TestBoardColumnsConditionalAndView(t *testing.T) {
 		}
 		players = append(players, p)
 	}
-	e, _ := tournamentDomain.NewEvent(uuid.New().String(), "Cond", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
+	e, _ := eventdomain.NewEvent(uuid.New().String(), "Cond", "singles", "round_robin", "open", "", time.Now(), time.Now(), nil, 2, players, false)
 	e.NumTables = 2
 	if err := bunRepo.NewEventRepository(db).Save(ctx, e); err != nil {
 		t.Fatalf("event: %v", err)

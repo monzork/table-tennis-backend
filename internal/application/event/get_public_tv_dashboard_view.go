@@ -9,11 +9,11 @@ import (
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 type PublicTVDashboardView struct {
-	Event            *tournamentDomain.Event
+	Event            *eventdomain.Event
 	Divisions        []*divisionDomain.Division
 	BracketViewModel *bracket.Bracket
 	Scheduled        []BoardCard
@@ -23,11 +23,11 @@ type PublicTVDashboardView struct {
 }
 
 type GetPublicTVDashboardViewUseCase struct {
-	getByID    *GetTournamentByIDUseCase
+	getByID    *GetEventByIDUseCase
 	divisionUC *division.DivisionUseCase
 }
 
-func NewGetPublicTVDashboardViewUseCase(getByID *GetTournamentByIDUseCase, divisionUC *division.DivisionUseCase) *GetPublicTVDashboardViewUseCase {
+func NewGetPublicTVDashboardViewUseCase(getByID *GetEventByIDUseCase, divisionUC *division.DivisionUseCase) *GetPublicTVDashboardViewUseCase {
 	return &GetPublicTVDashboardViewUseCase{
 		getByID:    getByID,
 		divisionUC: divisionUC,
@@ -36,11 +36,11 @@ func NewGetPublicTVDashboardViewUseCase(getByID *GetTournamentByIDUseCase, divis
 
 func (uc *GetPublicTVDashboardViewUseCase) Execute(
 	ctx context.Context, id, playerSearch string,
-	buildBoardCards func(*tournamentDomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard),
+	buildBoardCards func(*eventdomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard),
 	tmap map[string]string,
 ) (*PublicTVDashboardView, error) {
 	type result struct {
-		event     *tournamentDomain.Event
+		event     *eventdomain.Event
 		err       error
 		divisions []*divisionDomain.Division
 	}

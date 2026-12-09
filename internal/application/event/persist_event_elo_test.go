@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -14,11 +14,11 @@ func TestPersistEventElo_SiblingEventsAccumulate(t *testing.T) {
 	for _, order := range [][]int16{{30, -10}, {-10, 30}} {
 		repo, playerRepo := newMockRepo(), newMockPlayerRepo()
 		playerRepo.players["p1"] = &playerDomain.Player{ID: "p1", SinglesElo: 1000}
-		ev := &tournamentDomain.Event{ID: "t1", Participants: []*playerDomain.Player{{ID: "p1"}}}
+		ev := &eventdomain.Event{ID: "t1", Participants: []*playerDomain.Player{{ID: "p1"}}}
 		before := int16(1000)
-		snap := []tournamentDomain.ParticipantSnapshot{{PlayerID: "p1", EloBeforeSingles: &before}}
-		run := func(snap []tournamentDomain.ParticipantSnapshot, change int16) {
-			if err := persistEventElo(context.Background(), repo, playerRepo, ev, snap, map[string]tournamentDomain.EloChange{"p1": {Singles: change}}); err != nil {
+		snap := []eventdomain.ParticipantSnapshot{{PlayerID: "p1", EloBeforeSingles: &before}}
+		run := func(snap []eventdomain.ParticipantSnapshot, change int16) {
+			if err := persistEventElo(context.Background(), repo, playerRepo, ev, snap, map[string]eventdomain.EloChange{"p1": {Singles: change}}); err != nil {
 				t.Fatal(err)
 			}
 		}

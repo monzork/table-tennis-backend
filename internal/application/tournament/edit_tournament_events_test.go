@@ -15,10 +15,10 @@ import (
 	_ "modernc.org/sqlite"
 
 	"table-tennis-backend/internal/application/tournament"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 	"table-tennis-backend/internal/infrastructure/identity"
 	repo "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -82,19 +82,19 @@ func TestEditTournamentEventsUseCase(t *testing.T) {
 	uc := tournament.NewEditTournamentEventsUseCase(parents, events, matches)
 
 	day := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
-	parent, err := tournamentDomain.NewTournament(uuid.NewString(), "Cup", []string{"none"}, true, day, day)
+	parent, err := tournamentdomain.NewTournament(uuid.NewString(), "Cup", []string{"none"}, true, day, day)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := parents.Save(ctx, parent); err != nil {
 		t.Fatal(err)
 	}
-	load := func() map[string]*eventDomain.Event {
+	load := func() map[string]*eventdomain.Event {
 		p, err := parents.GetByID(ctx, parent.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		out := map[string]*eventDomain.Event{}
+		out := map[string]*eventdomain.Event{}
 		for _, e := range p.Events {
 			out[e.Type+" "+e.EventCategory+" "+e.AgeCategory] = e
 		}
@@ -151,7 +151,7 @@ func TestEditTournamentEventsUseCase(t *testing.T) {
 	for want, bad := range map[error]func(*tournament.EditEventsCommand){
 		tournament.ErrEventNotEmpty:                func(c *tournament.EditEventsCommand) { c.Youth = nil },
 		tournament.ErrInvalidDivision:              func(c *tournament.EditEventsCommand) { c.SkipElo = false },
-		tournamentDomain.ErrInvalidTournamentDates: func(c *tournament.EditEventsCommand) { c.StartDate, c.EndDate = "2026-12-09", "2026-12-01" },
+		tournamentdomain.ErrInvalidTournamentDates: func(c *tournament.EditEventsCommand) { c.StartDate, c.EndDate = "2026-12-09", "2026-12-01" },
 	} {
 		c := keep
 		bad(&c)

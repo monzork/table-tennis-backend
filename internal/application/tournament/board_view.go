@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"table-tennis-backend/internal/application/event"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 // BoardFilter narrows the cards on a board. The zero value shows them all.
@@ -14,7 +14,7 @@ type BoardFilter = event.BoardFilter
 
 // Board is the tournament board ready to show.
 type Board struct {
-	Tournament *tournamentDomain.Tournament
+	Tournament *tournamentdomain.Tournament
 	// Scheduled lists the first of the queue; ScheduledAll every scheduled match
 	// that passes the filter, for the dropdown that seats one on a free table.
 	Scheduled, ScheduledAll, InProgress, Finished []event.BoardCard
@@ -29,7 +29,7 @@ type Board struct {
 // builtBoard is a tournament's board before any filter. It is shared between
 // screens, so nothing may change it.
 type builtBoard struct {
-	tournament                      *tournamentDomain.Tournament
+	tournament                      *tournamentdomain.Tournament
 	scheduled, inProgress, finished []event.BoardCard
 }
 

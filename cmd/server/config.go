@@ -1,7 +1,6 @@
 package main
 
 import (
-	"log/slog"
 	"os"
 )
 
@@ -15,7 +14,6 @@ type Config struct {
 	Port string
 
 	// Session
-	SessionSecret string
 
 	// Admin seed credentials (used when no admin exists yet)
 	AdminUsername string
@@ -42,9 +40,8 @@ func LoadConfig() Config {
 		DatabaseURL:     os.Getenv("DATABASE_URL"),
 		DBPath:          getEnvOrDefault("DB_PATH", "table_tennis.db"),
 		Port:            getEnvOrDefault("PORT", "8080"),
-		SessionSecret:   os.Getenv("SESSION_SECRET"),
 		AdminUsername:   getEnvOrDefault("ADMIN_USERNAME", "admin"),
-		AdminPassword:   getEnvOrDefault("ADMIN_PASSWORD", "password"),
+		AdminPassword:   os.Getenv("ADMIN_PASSWORD"),
 		VAPIDPublicKey:  os.Getenv("VAPID_PUBLIC_KEY"),
 		VAPIDPrivateKey: os.Getenv("VAPID_PRIVATE_KEY"),
 
@@ -57,9 +54,10 @@ func LoadConfig() Config {
 		SupabaseBucket: getEnvOrDefault("SUPABASE_STORAGE_BUCKET", "player-ids"),
 	}
 
-	if cfg.SessionSecret == "" {
-		slog.Warn("SESSION_SECRET not set — using an insecure default. Set SESSION_SECRET in production!")
-		cfg.SessionSecret = "change-me-in-production-32-bytes!"
+	// The "password" fallback is for local development only: with DATABASE_URL set
+	// (production) the admin is never seeded with a well-known password.
+	if cfg.AdminPassword == "" && cfg.DatabaseURL == "" {
+		cfg.AdminPassword = "password"
 	}
 
 	return cfg

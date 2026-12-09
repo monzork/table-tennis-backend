@@ -6,22 +6,22 @@ import (
 	"testing"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
 func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
-	newUC := func() (*RecalculateTournamentEloUseCase, *mockRepo, *mockPlayerRepo) {
+	newUC := func() (*RecalculateEventEloUseCase, *mockRepo, *mockPlayerRepo) {
 		repo := newMockRepo()
 		playerRepo := newMockPlayerRepo()
-		uc := NewRecalculateTournamentEloUseCase(repo, &mockMatchRepo{}, playerRepo, &mockDivisionRepo{})
+		uc := NewRecalculateEventEloUseCase(repo, &mockMatchRepo{}, playerRepo, &mockDivisionRepo{})
 		return uc, repo, playerRepo
 	}
-	newUCWithMatchRepo := func() (*RecalculateTournamentEloUseCase, *mockRepo, *mockMatchRepo, *mockPlayerRepo) {
+	newUCWithMatchRepo := func() (*RecalculateEventEloUseCase, *mockRepo, *mockMatchRepo, *mockPlayerRepo) {
 		repo := newMockRepo()
 		matchRepo := &mockMatchRepo{}
 		playerRepo := newMockPlayerRepo()
-		uc := NewRecalculateTournamentEloUseCase(repo, matchRepo, playerRepo, &mockDivisionRepo{})
+		uc := NewRecalculateEventEloUseCase(repo, matchRepo, playerRepo, &mockDivisionRepo{})
 		return uc, repo, matchRepo, playerRepo
 	}
 
@@ -35,7 +35,7 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 
 	t.Run("skip elo event rejected", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", SkipElo: true}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", SkipElo: true}
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -43,7 +43,7 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 
 	t.Run("snapshots error propagates", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		repo.snapshotsErr = errors.New("boom")
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
 			t.Fatal("expected error, got nil")
@@ -61,15 +61,15 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 
 		now := time.Now()
 		eloBefore1 := int16(1000)
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Format: "elimination", Participants: []*playerDomain.Player{p1, p2},
-			Matches: []tournamentDomain.Match{m},
+			Matches: []eventdomain.Match{m},
 		}
-		repo.snapshots = []tournamentDomain.ParticipantSnapshot{
+		repo.snapshots = []eventdomain.ParticipantSnapshot{
 			{PlayerID: "p1", EloBeforeSingles: &eloBefore1},
 		}
 
@@ -109,13 +109,13 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 		playerRepo.players["p2"] = newFixture("p2", "Bob", "B")
 
 		now := time.Now()
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1Participant}, TeamB: []*playerDomain.Player{p2Participant},
 			Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Format: "elimination", AgeCategory: "u13", Participants: []*playerDomain.Player{p1Participant, p2Participant},
-			Matches: []tournamentDomain.Match{m},
+			Matches: []eventdomain.Match{m},
 		}
 
 		if err := uc.Execute(context.Background(), "t1"); err != nil {
@@ -136,7 +136,7 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 
 	t.Run("final update error propagates", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		repo.updateErr = errors.New("boom")
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
 			t.Fatal("expected error, got nil")
@@ -153,10 +153,10 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 		playerRepo.players["p1"] = p1
 		playerRepo.players["p2"] = p2
 		now := time.Now()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches: []tournamentDomain.Match{{
+			Matches: []eventdomain.Match{{
 				ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 				Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 			}},
@@ -175,10 +175,10 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 		playerRepo.players["p1"] = p1
 		playerRepo.players["p2"] = p2
 		now := time.Now()
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches: []tournamentDomain.Match{{
+			Matches: []eventdomain.Match{{
 				ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 				Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 			}},
@@ -192,7 +192,7 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 
 	t.Run("persisting elo snapshots propagates", func(t *testing.T) {
 		uc, repo, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		repo.updateParticipantsEloErr = errors.New("boom")
 		if err := uc.Execute(context.Background(), "t1"); err == nil {
 			t.Fatal("expected error, got nil")
@@ -211,14 +211,14 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 		playerRepo.players["p4"] = p4
 
 		now := time.Now()
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "m1", MatchType: "doubles", TeamA: []*playerDomain.Player{p1, p2}, TeamB: []*playerDomain.Player{p3, p4},
 			Status: "finished", Stage: "final", WinnerTeam: "A", UpdatedAt: &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Type: "doubles",
 			Participants: []*playerDomain.Player{p1, p2, p3, p4},
-			Matches:      []tournamentDomain.Match{m},
+			Matches:      []eventdomain.Match{m},
 		}
 
 		if err := uc.Execute(context.Background(), "t1"); err != nil {
@@ -230,13 +230,13 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 		uc, repo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A", SinglesElo: 1000}
 		now := time.Now()
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "m1", MatchType: "teams", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{},
 			Status: "finished", WinnerTeam: "A", UpdatedAt: &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Participants: []*playerDomain.Player{p1},
-			Matches: []tournamentDomain.Match{m},
+			Matches: []eventdomain.Match{m},
 		}
 
 		if err := uc.Execute(context.Background(), "t1"); err != nil {
@@ -258,17 +258,17 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 
 		now := time.Now()
 		// p1 (Team A) is the winner-by-walkover; p2 (Team B) forfeited.
-		singleForfeit := tournamentDomain.Match{
+		singleForfeit := eventdomain.Match{
 			ID: "m1", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			Status: "finished", WinnerTeam: "A", IsForfeit: true, UpdatedAt: &now,
 		}
-		doubleForfeit := tournamentDomain.Match{
+		doubleForfeit := eventdomain.Match{
 			ID: "m2", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3},
 			Status: "double_forfeit", WinnerTeam: "", UpdatedAt: &now,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Participants: []*playerDomain.Player{p1, p2, p3},
-			Matches: []tournamentDomain.Match{singleForfeit, doubleForfeit},
+			Matches: []eventdomain.Match{singleForfeit, doubleForfeit},
 		}
 
 		if err := uc.Execute(context.Background(), "t1"); err != nil {
@@ -298,7 +298,7 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 		playerRepo.players["p3"] = &storedP3
 
 		startElo := int16(1000)
-		repo.snapshots = []tournamentDomain.ParticipantSnapshot{
+		repo.snapshots = []eventdomain.ParticipantSnapshot{
 			{PlayerID: "p1", EloBeforeSingles: &startElo},
 			{PlayerID: "p2", EloBeforeSingles: &startElo},
 			{PlayerID: "p3", EloBeforeSingles: &startElo},
@@ -306,20 +306,20 @@ func TestRecalculateTournamentEloUseCase_Execute(t *testing.T) {
 
 		t1 := time.Now()
 		t2 := t1.Add(time.Minute)
-		m1 := tournamentDomain.Match{
+		m1 := eventdomain.Match{
 			ID: "m1", MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			Status: "finished", WinnerTeam: "A", UpdatedAt: &t1,
 		}
-		m2 := tournamentDomain.Match{
+		m2 := eventdomain.Match{
 			ID: "m2", MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3},
 			Status: "finished", WinnerTeam: "A", UpdatedAt: &t2,
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID:           "t1",
 			Participants: []*playerDomain.Player{p1, p2, p3},
-			Matches:      []tournamentDomain.Match{m1, m2},
+			Matches:      []eventdomain.Match{m1, m2},
 		}
 
 		if err := uc.Execute(context.Background(), "t1"); err != nil {

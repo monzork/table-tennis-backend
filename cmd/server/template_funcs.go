@@ -136,6 +136,7 @@ func SetupTemplateEngine() *web.Templates {
 		return template.HTML(s)
 	})
 	engine.AddFunc("eventDivision", handler.EventDivisionName)
+	engine.AddFunc("asset", handler.AssetURL)
 	// eloDelta formats a per-match Elo change as a signed whole-number
 	// string (e.g. "+18", "-12"), or "" if Elo hasn't been applied to this
 	// match yet.

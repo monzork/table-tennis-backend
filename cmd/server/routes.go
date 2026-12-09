@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/handler"
 	"table-tennis-backend/internal/interfaces/http/middleware"
 	"table-tennis-backend/internal/interfaces/http/web"
@@ -12,7 +14,20 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 	// HEALTH CHECK
 	// ==========================================
 
+	// Liveness only (Render restarts the app when this fails): it must not depend
+	// on the database, or a database blip would restart a healthy server.
 	app.Get("/health", func(ctx *web.Ctx) error {
+		return ctx.JSON(web.Map{"status": "ok"})
+	})
+
+	// Readiness: the database answers. For uptime monitors, not for Render's
+	// health check, because every call wakes a serverless Postgres.
+	app.Get("/health/ready", web.Limiter(web.LimiterConfig{Max: 30, Expiration: time.Minute}), func(ctx *web.Ctx) error {
+		pingCtx, cancel := context.WithTimeout(ctx.Context(), 2*time.Second)
+		defer cancel()
+		if err := bun.DB.PingContext(pingCtx); err != nil {
+			return ctx.Status(web.StatusServiceUnavailable).JSON(web.Map{"status": "database unavailable"})
+		}
 		return ctx.JSON(web.Map{"status": "ok"})
 	})
 
@@ -99,7 +114,7 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 	app.Get("/api/vapid-public-key", func(ctx *web.Ctx) error {
 		return ctx.SendString(c.NotificationHandler.GetVAPIDPublicKey())
 	})
-	app.Post("/api/notifications/subscribe", c.NotificationHandler.Subscribe)
+	app.Post("/api/notifications/subscribe", middleware.RateLimit(10), c.NotificationHandler.Subscribe)
 
 	// ==========================================
 	// WEBSOCKET ROUTES

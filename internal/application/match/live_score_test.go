@@ -6,24 +6,24 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/application/match"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 func TestUpdateMatchScoreUseCase_ExecuteLive(t *testing.T) {
 	ctx := context.Background()
 	matchRepo, eventRepo := newMockMatchRepo(), newMockEventRepo()
-	eventRepo.events["open"] = &eventDomain.Event{ID: "open", Status: "in_progress"}
-	eventRepo.events["closed"] = &eventDomain.Event{ID: "closed", Status: "finished"}
-	add := func(m eventDomain.Match) { matchRepo.matches[m.ID] = &m }
-	add(eventDomain.Match{ID: "live", EventID: "open", MatchType: "singles", Status: "in_progress", Stage: "group"})
-	add(eventDomain.Match{ID: "done", EventID: "open", MatchType: "singles", Status: "finished"})
-	add(eventDomain.Match{ID: "old", EventID: "closed", MatchType: "singles", Status: "in_progress"})
-	add(eventDomain.Match{ID: "orphan", EventID: "missing", MatchType: "singles", Status: "in_progress"})
-	add(eventDomain.Match{ID: "tie", EventID: "open", MatchType: "teams", Status: "in_progress"})
+	eventRepo.events["open"] = &eventdomain.Event{ID: "open", Status: "in_progress"}
+	eventRepo.events["closed"] = &eventdomain.Event{ID: "closed", Status: "finished"}
+	add := func(m eventdomain.Match) { matchRepo.matches[m.ID] = &m }
+	add(eventdomain.Match{ID: "live", EventID: "open", MatchType: "singles", Status: "in_progress", Stage: "group"})
+	add(eventdomain.Match{ID: "done", EventID: "open", MatchType: "singles", Status: "finished"})
+	add(eventdomain.Match{ID: "old", EventID: "closed", MatchType: "singles", Status: "in_progress"})
+	add(eventdomain.Match{ID: "orphan", EventID: "missing", MatchType: "singles", Status: "in_progress"})
+	add(eventdomain.Match{ID: "tie", EventID: "open", MatchType: "teams", Status: "in_progress"})
 	uc := match.NewUpdateMatchScoreUseCase(matchRepo, eventRepo)
 
-	score := func(a, b int) []eventDomain.MatchSet {
-		return []eventDomain.MatchSet{{Number: 1, ScoreA: a, ScoreB: b}}
+	score := func(a, b int) []eventdomain.MatchSet {
+		return []eventdomain.MatchSet{{Number: 1, ScoreA: a, ScoreB: b}}
 	}
 
 	if _, changed, err := uc.ExecuteLive(ctx, "live", nil, score(1, 0)); err != nil || !changed {
@@ -35,11 +35,11 @@ func TestUpdateMatchScoreUseCase_ExecuteLive(t *testing.T) {
 
 	failures := []struct {
 		name, id   string
-		base, sets []eventDomain.MatchSet
+		base, sets []eventdomain.MatchSet
 		want       error
 	}{
 		{"stale base", "live", nil, score(0, 1), match.ErrScoreConflict},
-		{"impossible score", "live", score(1, 0), score(30, 0), eventDomain.ErrInvalidLiveScore},
+		{"impossible score", "live", score(1, 0), score(30, 0), eventdomain.ErrInvalidLiveScore},
 		{"finished match", "done", nil, score(1, 0), match.ErrMatchClosed},
 		{"finished event", "old", nil, score(1, 0), match.ErrMatchClosed},
 		{"team tie", "tie", nil, score(1, 0), match.ErrTeamMatchup},

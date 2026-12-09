@@ -9,15 +9,15 @@ import (
 
 	"table-tennis-backend/internal/application/division"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 func TestGetBoardViewUseCase_Execute(t *testing.T) {
 	t.Run("happy path aggregates event, divisions, and cards", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Groups: []tournamentDomain.Group{{ID: "g1"}}}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Groups: []eventdomain.Group{{ID: "g1"}}}
 		divRepo := &mockDivisionRepo{divisions: []*divisionDomain.Division{{ID: "d1", Name: "Open"}}}
-		getByID := NewGetTournamentByIDUseCase(repo)
+		getByID := NewGetEventByIDUseCase(repo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		uc := NewGetBoardViewUseCase(getByID, divisionUC)
 
@@ -39,7 +39,7 @@ func TestGetBoardViewUseCase_Execute(t *testing.T) {
 		repo := newMockRepo()
 		repo.getErr = errors.New("db error")
 		divRepo := &mockDivisionRepo{}
-		getByID := NewGetTournamentByIDUseCase(repo)
+		getByID := NewGetEventByIDUseCase(repo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		uc := NewGetBoardViewUseCase(getByID, divisionUC)
 
@@ -53,11 +53,11 @@ func TestGetBoardViewUseCase_Execute(t *testing.T) {
 		repo := newMockRepo()
 		a := &playerDomain.Player{ID: "p1", FirstName: "Ana"}
 		b := &playerDomain.Player{ID: "p2", FirstName: "Bea"}
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Type: "singles", Participants: []*playerDomain.Player{a, b},
-			Matches: []tournamentDomain.Match{{ID: "m1", Status: tournamentDomain.StatusInProgress, MatchType: "singles", Stage: "final",
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Type: "singles", Participants: []*playerDomain.Player{a, b},
+			Matches: []eventdomain.Match{{ID: "m1", Status: eventdomain.StatusInProgress, MatchType: "singles", Stage: "final",
 				TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}}}}
 		divRepo := &mockDivisionRepo{}
-		getByID := NewGetTournamentByIDUseCase(repo)
+		getByID := NewGetEventByIDUseCase(repo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		uc := NewGetBoardViewUseCase(getByID, divisionUC)
 

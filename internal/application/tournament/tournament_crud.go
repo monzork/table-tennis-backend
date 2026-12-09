@@ -10,10 +10,10 @@ import (
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/errs"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -50,7 +50,7 @@ func normalizedAgeCategories(cfg CategoryConfig) []string {
 		}
 	}
 	var out []string
-	for _, ac := range eventDomain.OrderedAgeCategories {
+	for _, ac := range eventdomain.OrderedAgeCategories {
 		if requested[ac] {
 			out = append(out, ac)
 		}
@@ -162,7 +162,7 @@ type CustomEventConfig struct {
 	GroupPassCount int
 	PlayerIDs      []string
 	// Range, when limited, turns PlayerIDs into a pool the event takes from.
-	Range eventDomain.EloRange
+	Range eventdomain.EloRange
 	// SharedPool, when given, is that pool: a limited range takes from the
 	// tournament's players instead of those picked for this event.
 	SharedPool []string
@@ -175,20 +175,20 @@ func (c CustomEventConfig) withPool() CustomEventConfig {
 	return c
 }
 
-type CreateEventUseCase struct {
-	tournamentRepo tournamentDomain.Repository
-	eventRepo      eventDomain.Repository
+type CreateTournamentUseCase struct {
+	tournamentRepo tournamentdomain.Repository
+	eventRepo      eventdomain.Repository
 	playerRepo     playerDomain.Repository
 	divisionRepo   divisionDomain.Repository
 }
 
-func NewCreateEventUseCase(
-	tournamentRepo tournamentDomain.Repository,
-	eventRepo eventDomain.Repository,
+func NewCreateTournamentUseCase(
+	tournamentRepo tournamentdomain.Repository,
+	eventRepo eventdomain.Repository,
 	playerRepo playerDomain.Repository,
 	divisionRepo divisionDomain.Repository,
-) *CreateEventUseCase {
-	return &CreateEventUseCase{
+) *CreateTournamentUseCase {
+	return &CreateTournamentUseCase{
 		tournamentRepo: tournamentRepo,
 		eventRepo:      eventRepo,
 		playerRepo:     playerRepo,
@@ -196,7 +196,7 @@ func NewCreateEventUseCase(
 	}
 }
 
-func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentCommand) (*tournamentDomain.Tournament, error) {
+func (uc *CreateTournamentUseCase) Execute(ctx context.Context, cmd CreateTournamentCommand) (*tournamentdomain.Tournament, error) {
 	cmd.Categories = cmd.categories()
 	start, err := time.Parse("2006-01-02", cmd.StartDate)
 	if err != nil {
@@ -207,7 +207,7 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 		return nil, errs.Invalid("invalid end date: %w", err)
 	}
 
-	e, err := tournamentDomain.NewTournament(idgen.Generate(), cmd.Name, cmd.DivisionIDs, cmd.SkipElo, start, end)
+	e, err := tournamentdomain.NewTournament(idgen.Generate(), cmd.Name, cmd.DivisionIDs, cmd.SkipElo, start, end)
 	if err != nil {
 		return nil, err
 	}
@@ -282,7 +282,7 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 
 	// Helper to create a event under this tournament
 	createSubTourney := func(tName string, tType string, tFormat string, category string, ageCategory string, groupPassCount int, players []*playerDomain.Player, skipDivisionSplit bool, useGenderDivisions bool) error {
-		t, err := eventDomain.NewEvent(idgen.Generate(), tName, tType, tFormat, category, ageCategory, start, end, []eventDomain.Rule{}, groupPassCount, players, false)
+		t, err := eventdomain.NewEvent(idgen.Generate(), tName, tType, tFormat, category, ageCategory, start, end, []eventdomain.Rule{}, groupPassCount, players, false)
 		if err != nil {
 			return fmt.Errorf("%s: %w", tName, err)
 		}
@@ -330,7 +330,7 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 			}
 
 			// divs stays empty when Elo is skipped, so no band filter applies then.
-			eligibility := eventDomain.Eligibility{Gender: categoryGender, AgeCategory: ageCategory, Year: start.Year(), Doubles: tType == "doubles"}
+			eligibility := eventdomain.Eligibility{Gender: categoryGender, AgeCategory: ageCategory, Year: start.Year(), Doubles: tType == "doubles"}
 			allCatPlayers := eligibility.Players(picked(cfg.PlayerIDs), divs)
 
 			if cmd.SkipElo || len(divs) == 0 || len(allCatPlayers) == 0 {
@@ -390,7 +390,7 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 		}
 	}
 
-	var selections []eventDomain.EloSelection
+	var selections []eventdomain.EloSelection
 	for _, cfg := range cmd.CustomEvents {
 		if cfg.Name == "" || !cfg.Range.Limited() {
 			continue
@@ -398,9 +398,9 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 		if err := cfg.Range.Validate(); err != nil {
 			return nil, fmt.Errorf("%s: %w", cfg.Name, err)
 		}
-		selections = append(selections, eventDomain.EloSelection{Range: cfg.Range, Pool: picked(cfg.PlayerIDs)})
+		selections = append(selections, eventdomain.EloSelection{Range: cfg.Range, Pool: picked(cfg.PlayerIDs)})
 	}
-	if unplaced := eventDomain.UnplacedPlayers(selections); len(unplaced) > 0 {
+	if unplaced := eventdomain.UnplacedPlayers(selections); len(unplaced) > 0 {
 		names := make([]string, len(unplaced))
 		for i, p := range unplaced {
 			names[i] = fmt.Sprintf("%s %s (%d)", p.FirstName, p.LastName, p.SinglesElo)
@@ -449,57 +449,57 @@ func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateTournamentC
 	return uc.tournamentRepo.GetByID(ctx, e.ID)
 }
 
-type GetEventByIDUseCase struct {
-	tournamentRepo tournamentDomain.Repository
+type GetTournamentByIDUseCase struct {
+	tournamentRepo tournamentdomain.Repository
 }
 
-func NewGetEventByIDUseCase(tournamentRepo tournamentDomain.Repository) *GetEventByIDUseCase {
-	return &GetEventByIDUseCase{tournamentRepo: tournamentRepo}
+func NewGetTournamentByIDUseCase(tournamentRepo tournamentdomain.Repository) *GetTournamentByIDUseCase {
+	return &GetTournamentByIDUseCase{tournamentRepo: tournamentRepo}
 }
 
-func (uc *GetEventByIDUseCase) Execute(ctx context.Context, idStr string) (*tournamentDomain.Tournament, error) {
+func (uc *GetTournamentByIDUseCase) Execute(ctx context.Context, idStr string) (*tournamentdomain.Tournament, error) {
 	return uc.tournamentRepo.GetByIDDeep(ctx, idStr)
 }
 
-type GetAllEventsUseCase struct {
-	tournamentRepo tournamentDomain.Repository
+type GetAllTournamentsUseCase struct {
+	tournamentRepo tournamentdomain.Repository
 }
 
-func NewGetAllEventsUseCase(tournamentRepo tournamentDomain.Repository) *GetAllEventsUseCase {
-	return &GetAllEventsUseCase{tournamentRepo: tournamentRepo}
+func NewGetAllTournamentsUseCase(tournamentRepo tournamentdomain.Repository) *GetAllTournamentsUseCase {
+	return &GetAllTournamentsUseCase{tournamentRepo: tournamentRepo}
 }
 
-func (uc *GetAllEventsUseCase) Execute(ctx context.Context) ([]*tournamentDomain.Tournament, error) {
+func (uc *GetAllTournamentsUseCase) Execute(ctx context.Context) ([]*tournamentdomain.Tournament, error) {
 	return uc.tournamentRepo.GetAll(ctx)
 }
 
-type DeleteEventUseCase struct {
-	tournamentRepo tournamentDomain.Repository
+type DeleteTournamentUseCase struct {
+	tournamentRepo tournamentdomain.Repository
 }
 
-func NewDeleteEventUseCase(tournamentRepo tournamentDomain.Repository) *DeleteEventUseCase {
-	return &DeleteEventUseCase{tournamentRepo: tournamentRepo}
+func NewDeleteTournamentUseCase(tournamentRepo tournamentdomain.Repository) *DeleteTournamentUseCase {
+	return &DeleteTournamentUseCase{tournamentRepo: tournamentRepo}
 }
 
-func (uc *DeleteEventUseCase) Execute(ctx context.Context, idStr string) error {
+func (uc *DeleteTournamentUseCase) Execute(ctx context.Context, idStr string) error {
 	return uc.tournamentRepo.Delete(ctx, idStr)
 }
 
-func (uc *DeleteEventUseCase) ExecuteBulk(ctx context.Context, idStrs []string) error {
+func (uc *DeleteTournamentUseCase) ExecuteBulk(ctx context.Context, idStrs []string) error {
 	return uc.tournamentRepo.DeleteEvents(ctx, idStrs)
 }
 
 // ── Update ──────────────────────────────────────────────────────────────────
 
-type UpdateEventUseCase struct {
-	tournamentRepo tournamentDomain.Repository
+type UpdateTournamentUseCase struct {
+	tournamentRepo tournamentdomain.Repository
 }
 
-func NewUpdateEventUseCase(tournamentRepo tournamentDomain.Repository) *UpdateEventUseCase {
-	return &UpdateEventUseCase{tournamentRepo: tournamentRepo}
+func NewUpdateTournamentUseCase(tournamentRepo tournamentdomain.Repository) *UpdateTournamentUseCase {
+	return &UpdateTournamentUseCase{tournamentRepo: tournamentRepo}
 }
 
-func (uc *UpdateEventUseCase) Execute(ctx context.Context, idStr, name, startDateStr, endDateStr string, numTables int, tablePriorities map[string][]int, federationEndorsed, includeIDPhotosInReport bool) (*tournamentDomain.Tournament, error) {
+func (uc *UpdateTournamentUseCase) Execute(ctx context.Context, idStr, name, startDateStr, endDateStr string, numTables int, tablePriorities map[string][]int, federationEndorsed, includeIDPhotosInReport bool) (*tournamentdomain.Tournament, error) {
 	e, err := uc.tournamentRepo.GetByID(ctx, idStr)
 	if err != nil {
 		return nil, err

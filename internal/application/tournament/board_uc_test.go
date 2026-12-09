@@ -7,9 +7,9 @@ import (
 
 	"table-tennis-backend/internal/application/tournament"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	eventDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 func TestGetBoardDataUseCase_Execute(t *testing.T) {
@@ -22,7 +22,7 @@ func TestGetBoardDataUseCase_Execute(t *testing.T) {
 	now := time.Now()
 
 	// Setup basic event
-	e := &eventDomain.Tournament{
+	e := &tournamentdomain.Tournament{
 		ID:        "e1",
 		Name:      "Event 1",
 		NumTables: 2,
@@ -37,7 +37,7 @@ func TestGetBoardDataUseCase_Execute(t *testing.T) {
 	p1 := &playerDomain.Player{ID: "p1", SinglesElo: 1000, Gender: "M"}
 	p2 := &playerDomain.Player{ID: "p2", SinglesElo: 1100, Gender: "M"}
 
-	m1 := tournamentDomain.Match{
+	m1 := eventdomain.Match{
 		ID:     "m1",
 		Status: "finished",
 		TeamA:  []*playerDomain.Player{p1},
@@ -45,8 +45,8 @@ func TestGetBoardDataUseCase_Execute(t *testing.T) {
 	}
 	m1.UpdatedAt = &now
 
-	t1, _ := tournamentDomain.NewEvent("t1", "Tourney 1", "singles", "single_elimination", "men", "", now, now.Add(24*time.Hour), nil, 1, []*playerDomain.Player{p1, p2}, false)
-	t1.Matches = []tournamentDomain.Match{m1}
+	t1, _ := eventdomain.NewEvent("t1", "Tourney 1", "singles", "single_elimination", "men", "", now, now.Add(24*time.Hour), nil, 1, []*playerDomain.Player{p1, p2}, false)
+	t1.Matches = []eventdomain.Match{m1}
 
 	e.Events = append(e.Events, t1)
 	eventRepo.events["e1"] = e
@@ -80,7 +80,7 @@ func TestGetBoardDataUseCase_Tables(t *testing.T) {
 	uc := tournament.NewGetBoardDataUseCase(eventRepo, divRepo)
 	ctx := context.Background()
 
-	e := &eventDomain.Tournament{
+	e := &tournamentdomain.Tournament{
 		ID:        "e2",
 		NumTables: 1, // fewer tables than divs
 	}
@@ -92,7 +92,7 @@ func TestGetBoardDataUseCase_Tables(t *testing.T) {
 
 	p1 := &playerDomain.Player{ID: "p1", SinglesElo: 1000, Gender: "M"}
 
-	t1, _ := tournamentDomain.NewEvent("t1", "Tourney 1", "singles", "single_elimination", "men", "", time.Now(), time.Now(), nil, 1, []*playerDomain.Player{p1}, false)
+	t1, _ := eventdomain.NewEvent("t1", "Tourney 1", "singles", "single_elimination", "men", "", time.Now(), time.Now(), nil, 1, []*playerDomain.Player{p1}, false)
 	e.Events = append(e.Events, t1)
 	eventRepo.events["e2"] = e
 
@@ -118,7 +118,7 @@ func TestGetBoardDataUseCase_Simulation(t *testing.T) {
 
 	// 3 tables but 2 active divisions -> even allocation with 1 leftover
 	// table distributed by fractional remainder.
-	e := &eventDomain.Tournament{
+	e := &tournamentdomain.Tournament{
 		ID:        "e3",
 		Name:      "Simulation Event",
 		NumTables: 3,
@@ -138,11 +138,11 @@ func TestGetBoardDataUseCase_Simulation(t *testing.T) {
 
 	players := []*playerDomain.Player{p1, p2, p3, p4, p5}
 
-	t1, _ := tournamentDomain.NewEvent("t1", "RR Tourney", "singles", "round_robin", "men", "", now, now.Add(24*time.Hour), nil, 1, players, false)
+	t1, _ := eventdomain.NewEvent("t1", "RR Tourney", "singles", "round_robin", "men", "", now, now.Add(24*time.Hour), nil, 1, players, false)
 
 	// A finished match feeds the lastActivity map.
 	finishedUpdatedAt := now
-	finished := tournamentDomain.Match{
+	finished := eventdomain.Match{
 		ID:        "m_finished",
 		Status:    "finished",
 		TeamA:     []*playerDomain.Player{p1},
@@ -152,7 +152,7 @@ func TestGetBoardDataUseCase_Simulation(t *testing.T) {
 
 	// An in-progress match with a table assigned feeds inProgress/availableTime/runningMatches.
 	tableNum := 1
-	inProgressMatch := tournamentDomain.Match{
+	inProgressMatch := eventdomain.Match{
 		ID:          "m_inprogress",
 		Status:      "in_progress",
 		TeamA:       []*playerDomain.Player{p3},
@@ -160,7 +160,7 @@ func TestGetBoardDataUseCase_Simulation(t *testing.T) {
 		TableNumber: &tableNum,
 	}
 
-	t1.Matches = []tournamentDomain.Match{finished, inProgressMatch}
+	t1.Matches = []eventdomain.Match{finished, inProgressMatch}
 
 	e.Events = append(e.Events, t1)
 	eventRepo.events["e3"] = e

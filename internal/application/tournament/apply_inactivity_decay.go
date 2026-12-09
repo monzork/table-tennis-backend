@@ -7,7 +7,7 @@ import (
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/inactivity"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 // ApplyInactivityDecayUseCase penalizes players who stop enrolling in
@@ -23,7 +23,7 @@ import (
 // the flag, both floors, and the lost-Elo tally, so the next inactive
 // streak starts fresh.
 type ApplyInactivityDecayUseCase struct {
-	tournamentRepo tournamentDomain.Repository
+	tournamentRepo tournamentdomain.Repository
 	playerRepo     playerDomain.Repository
 	settingsRepo   inactivity.Repository
 
@@ -34,7 +34,7 @@ type ApplyInactivityDecayUseCase struct {
 }
 
 func NewApplyInactivityDecayUseCase(
-	tournamentRepo tournamentDomain.Repository,
+	tournamentRepo tournamentdomain.Repository,
 	playerRepo playerDomain.Repository,
 	settingsRepo inactivity.Repository,
 ) *ApplyInactivityDecayUseCase {

@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/pin"
 	playerDomain "table-tennis-backend/internal/domain/player"
@@ -13,15 +13,15 @@ import (
 
 // ─── Get By ID ───────────────────────────────────────────────────────────────
 
-type GetTournamentByIDUseCase struct {
-	repo tournamentDomain.Repository
+type GetEventByIDUseCase struct {
+	repo eventdomain.Repository
 }
 
-func NewGetTournamentByIDUseCase(repo tournamentDomain.Repository) *GetTournamentByIDUseCase {
-	return &GetTournamentByIDUseCase{repo: repo}
+func NewGetEventByIDUseCase(repo eventdomain.Repository) *GetEventByIDUseCase {
+	return &GetEventByIDUseCase{repo: repo}
 }
 
-func (uc *GetTournamentByIDUseCase) Execute(ctx context.Context, idStr string) (*tournamentDomain.Event, error) {
+func (uc *GetEventByIDUseCase) Execute(ctx context.Context, idStr string) (*eventdomain.Event, error) {
 	t, err := uc.repo.GetByID(ctx, idStr)
 	if err != nil {
 		return nil, err
@@ -45,7 +45,7 @@ func (uc *GetTournamentByIDUseCase) Execute(ctx context.Context, idStr string) (
 		}
 	}
 	if needsGroupRegen {
-		if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err == nil {
+		if err := (&eventdomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err == nil {
 			if err := uc.repo.Update(ctx, t); err != nil {
 				slog.Warn("failed to save regenerated groups", "eventID", t.ID, "error", err)
 			}
@@ -55,15 +55,15 @@ func (uc *GetTournamentByIDUseCase) Execute(ctx context.Context, idStr string) (
 	return t, nil
 }
 
-func (uc *GetTournamentByIDUseCase) GetSnapshots(ctx context.Context, idStr string) ([]tournamentDomain.ParticipantSnapshot, error) {
+func (uc *GetEventByIDUseCase) GetSnapshots(ctx context.Context, idStr string) ([]eventdomain.ParticipantSnapshot, error) {
 	return uc.repo.GetParticipantSnapshots(ctx, idStr)
 }
 
-func (uc *GetTournamentByIDUseCase) GetOfficials(ctx context.Context, id string) ([]tournamentDomain.ParticipantSnapshot, error) {
+func (uc *GetEventByIDUseCase) GetOfficials(ctx context.Context, id string) ([]eventdomain.ParticipantSnapshot, error) {
 	return uc.repo.GetOfficials(ctx, id)
 }
 
-func (uc *GetTournamentByIDUseCase) AddOfficial(ctx context.Context, eventID string, playerID string) error {
+func (uc *GetEventByIDUseCase) AddOfficial(ctx context.Context, eventID string, playerID string) error {
 	officials, err := uc.repo.GetOfficials(ctx, eventID)
 	if err != nil {
 		return err
@@ -78,19 +78,19 @@ func (uc *GetTournamentByIDUseCase) AddOfficial(ctx context.Context, eventID str
 	return uc.repo.AddOfficial(ctx, eventID, playerID, pinStr)
 }
 
-func (uc *GetTournamentByIDUseCase) RemoveOfficial(ctx context.Context, eventID string, playerID string) error {
+func (uc *GetEventByIDUseCase) RemoveOfficial(ctx context.Context, eventID string, playerID string) error {
 	return uc.repo.RemoveOfficial(ctx, eventID, playerID)
 }
 
 // ─── Update ──────────────────────────────────────────────────────────────────
 
-type UpdateTournamentUseCase struct {
-	repo       tournamentDomain.Repository
+type UpdateEventUseCase struct {
+	repo       eventdomain.Repository
 	playerRepo playerDomain.Repository
 }
 
-func NewUpdateTournamentUseCase(repo tournamentDomain.Repository, playerRepo playerDomain.Repository) *UpdateTournamentUseCase {
-	return &UpdateTournamentUseCase{repo: repo, playerRepo: playerRepo}
+func NewUpdateEventUseCase(repo eventdomain.Repository, playerRepo playerDomain.Repository) *UpdateEventUseCase {
+	return &UpdateEventUseCase{repo: repo, playerRepo: playerRepo}
 }
 
 // StageRuleOverride carries user-submitted rule changes for a single stage.
@@ -128,7 +128,7 @@ type UpdateEventCommand struct {
 	KnockoutBracketsCount int
 }
 
-func (uc *UpdateTournamentUseCase) Execute(ctx context.Context, cmd UpdateEventCommand) (*tournamentDomain.Event, error) {
+func (uc *UpdateEventUseCase) Execute(ctx context.Context, cmd UpdateEventCommand) (*eventdomain.Event, error) {
 	start, err := time.Parse("2006-01-02", cmd.StartDate)
 	if err != nil {
 		return nil, err
@@ -165,7 +165,7 @@ func (uc *UpdateTournamentUseCase) Execute(ctx context.Context, cmd UpdateEventC
 		participants = append(participants, p)
 	}
 
-	t, err := tournamentDomain.NewEvent(cmd.ID, cmd.Name, cmd.Type, cmd.Format, cmd.Category, cmd.AgeCategory, start, end, []tournamentDomain.Rule{}, cmd.GroupPassCount, participants, cmd.HasThirdPlaceMatch)
+	t, err := eventdomain.NewEvent(cmd.ID, cmd.Name, cmd.Type, cmd.Format, cmd.Category, cmd.AgeCategory, start, end, []eventdomain.Rule{}, cmd.GroupPassCount, participants, cmd.HasThirdPlaceMatch)
 	if err != nil {
 		return nil, err
 	}
@@ -234,10 +234,10 @@ func (uc *UpdateTournamentUseCase) Execute(ctx context.Context, cmd UpdateEventC
 
 		if preserveGroups {
 			t.Groups = existing.Groups
-		} else if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
+		} else if err := (&eventdomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
 			return nil, err
 		}
-	} else if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
+	} else if err := (&eventdomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
 		return nil, err
 	}
 
@@ -261,25 +261,25 @@ func (uc *UpdateTournamentUseCase) Execute(ctx context.Context, cmd UpdateEventC
 
 // ─── Delete ──────────────────────────────────────────────────────────────────
 
-type DeleteTournamentUseCase struct {
-	repo tournamentDomain.Repository
+type DeleteEventUseCase struct {
+	repo eventdomain.Repository
 }
 
-func NewDeleteTournamentUseCase(repo tournamentDomain.Repository) *DeleteTournamentUseCase {
-	return &DeleteTournamentUseCase{repo: repo}
+func NewDeleteEventUseCase(repo eventdomain.Repository) *DeleteEventUseCase {
+	return &DeleteEventUseCase{repo: repo}
 }
 
-func (uc *DeleteTournamentUseCase) Execute(ctx context.Context, id string) error {
+func (uc *DeleteEventUseCase) Execute(ctx context.Context, id string) error {
 	return uc.repo.Delete(ctx, id)
 }
 
 // ── Remove Participant ──────────────────────────────────────────────────────
 
 type RemoveParticipantUseCase struct {
-	repo tournamentDomain.Repository
+	repo eventdomain.Repository
 }
 
-func NewRemoveParticipantUseCase(repo tournamentDomain.Repository) *RemoveParticipantUseCase {
+func NewRemoveParticipantUseCase(repo eventdomain.Repository) *RemoveParticipantUseCase {
 	return &RemoveParticipantUseCase{repo: repo}
 }
 

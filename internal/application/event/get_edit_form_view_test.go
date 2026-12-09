@@ -8,19 +8,19 @@ import (
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/leaderboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
 func TestGetEditFormViewUseCase_Execute(t *testing.T) {
 	t.Run("happy path aggregates event, players, divisions", func(t *testing.T) {
 		repo := newMockRepo()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		divRepo := &mockDivisionRepo{divisions: []*divisionDomain.Division{{ID: "d1", Name: "Open"}}}
 		playerRepo := newMockPlayerRepo()
 		playerRepo.players["p1"] = &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "B"}
 
-		getByID := NewGetTournamentByIDUseCase(repo)
+		getByID := NewGetEventByIDUseCase(repo)
 		leaderboardUC := leaderboard.NewGetLeaderboardUseCase(playerRepo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		uc := NewGetEditFormViewUseCase(getByID, leaderboardUC, divisionUC)
@@ -43,7 +43,7 @@ func TestGetEditFormViewUseCase_Execute(t *testing.T) {
 		divRepo := &mockDivisionRepo{}
 		playerRepo := newMockPlayerRepo()
 
-		getByID := NewGetTournamentByIDUseCase(repo)
+		getByID := NewGetEventByIDUseCase(repo)
 		leaderboardUC := leaderboard.NewGetLeaderboardUseCase(playerRepo)
 		divisionUC := division.NewDivisionUseCase(divRepo)
 		uc := NewGetEditFormViewUseCase(getByID, leaderboardUC, divisionUC)

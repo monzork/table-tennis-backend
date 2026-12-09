@@ -16,19 +16,19 @@ import (
 	"table-tennis-backend/internal/application/leaderboard"
 	"table-tennis-backend/internal/application/tournament"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	domainEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	eventDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 )
 
 type TournamentHandler struct {
 	editEvents    *tournament.EditTournamentEventsUseCase
-	createUC      *tournament.CreateEventUseCase
-	updateUC      *tournament.UpdateEventUseCase
-	getByID       *tournament.GetEventByIDUseCase
-	getAll        *tournament.GetAllEventsUseCase
-	deleteUC      *tournament.DeleteEventUseCase
+	createUC      *tournament.CreateTournamentUseCase
+	updateUC      *tournament.UpdateTournamentUseCase
+	getByID       *tournament.GetTournamentByIDUseCase
+	getAll        *tournament.GetAllTournamentsUseCase
+	deleteUC      *tournament.DeleteTournamentUseCase
 	divisionUC    *division.DivisionUseCase
 	leaderboardUC *leaderboard.GetLeaderboardUseCase
 	exportPdfUC   *event.ExportEventPdfUseCase
@@ -37,11 +37,11 @@ type TournamentHandler struct {
 }
 
 func NewTournamentHandler(
-	createUC *tournament.CreateEventUseCase,
-	updateUC *tournament.UpdateEventUseCase,
-	getByID *tournament.GetEventByIDUseCase,
-	getAll *tournament.GetAllEventsUseCase,
-	deleteUC *tournament.DeleteEventUseCase,
+	createUC *tournament.CreateTournamentUseCase,
+	updateUC *tournament.UpdateTournamentUseCase,
+	getByID *tournament.GetTournamentByIDUseCase,
+	getAll *tournament.GetAllTournamentsUseCase,
+	deleteUC *tournament.DeleteTournamentUseCase,
 	divisionUC *division.DivisionUseCase,
 	leaderboardUC *leaderboard.GetLeaderboardUseCase,
 	exportPdfUC *event.ExportEventPdfUseCase,
@@ -129,9 +129,9 @@ func (h *TournamentHandler) Detail(c *web.Ctx) error {
 	}
 
 	var candidates []event.EnrollCandidate
-	var enrollEvents []*domainEvent.Event
+	var enrollEvents []*eventdomain.Event
 	var youthCategories, eventAges []string
-	t, okT := res.tournament.(*eventDomain.Tournament)
+	t, okT := res.tournament.(*tournamentdomain.Tournament)
 	players, okP := res.players.([]*playerDomain.Player)
 	if okT && okP {
 		youthCategories, enrollEvents, candidates = event.EnrollOptions(t, players)
@@ -189,7 +189,7 @@ func (h *TournamentHandler) DeleteBulk(c *web.Ctx) error {
 var eventDivisionSuffix = regexp.MustCompile(`\(([^)]+)\)\s*$`)
 
 // EventDivisionName extracts the trailing "(Division Name)" suffix that
-// CreateEventUseCase bakes into the event name, e.g. "... (1st Division)".
+// CreateTournamentUseCase bakes into the event name, e.g. "... (1st Division)".
 func EventDivisionName(name string) string {
 	m := eventDivisionSuffix.FindStringSubmatch(name)
 	if len(m) < 2 {
@@ -211,7 +211,7 @@ func genderRank(category string) int {
 
 // sortEventsForPublicDisplay orders category cards female-first (lowest
 // division first), then male (lowest division first), then mixed/open.
-func sortEventsForPublicDisplay(events []*domainEvent.Event, divisions []*divisionDomain.Division) {
+func sortEventsForPublicDisplay(events []*eventdomain.Event, divisions []*divisionDomain.Division) {
 	order := make(map[string]int, len(divisions))
 	for _, d := range divisions {
 		order[d.Name] = d.DisplayOrder
@@ -231,7 +231,7 @@ func (h *TournamentHandler) PublicDetail(c *web.Ctx) error {
 	id := c.Params("id")
 
 	type result struct {
-		tournament *eventDomain.Tournament
+		tournament *tournamentdomain.Tournament
 		err        error
 		divisions  []*divisionDomain.Division
 	}
@@ -260,7 +260,7 @@ func (h *TournamentHandler) PublicDetail(c *web.Ctx) error {
 	podiums := map[string]web.Map{}
 	if res.tournament != nil {
 		for _, e := range res.tournament.Events {
-			if first, second, thirds := domainEvent.Podium(e); first != "" {
+			if first, second, thirds := eventdomain.Podium(e); first != "" {
 				podiums[e.ID] = web.Map{"First": first, "Second": second, "Thirds": thirds}
 			}
 		}
@@ -309,7 +309,7 @@ type DivPriority struct {
 	Priorities string
 }
 
-func buildDivPriorities(divs []*divisionDomain.Division, t *eventDomain.Tournament) []DivPriority {
+func buildDivPriorities(divs []*divisionDomain.Division, t *tournamentdomain.Tournament) []DivPriority {
 	var divPriorities []DivPriority
 	for _, d := range divs {
 		var pStr string
@@ -336,7 +336,7 @@ func (h *TournamentHandler) WithEditEvents(uc *tournament.EditTournamentEventsUs
 }
 
 // editFormData is what the edit form shows about ranking and events.
-func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain.Division) web.Map {
+func editFormData(lang string, t *tournamentdomain.Tournament, divs []*divisionDomain.Division) web.Map {
 	selected := map[string]bool{}
 	for _, id := range t.DivisionIDs {
 		selected[id] = true
@@ -364,7 +364,7 @@ func editFormData(lang string, t *eventDomain.Tournament, divs []*divisionDomain
 		"Divisions":     choices,
 		"Selected":      selected,
 		"Youth":         tournament.YouthAges(t),
-		"YouthAges":     domainEvent.OrderedAgeCategories[1:],
+		"YouthAges":     eventdomain.OrderedAgeCategories[1:],
 		"Missing":       missing,
 	})
 }

@@ -19,7 +19,7 @@ import (
 // wrongly-labeled sub-event for a single player (e.g. a lone male player
 // ended up with both a correct "Men's Singles (2nd Division (Men))" event
 // AND a bogus "Men's Singles (1st Division (Women))" event). Root cause:
-// DivisionRepository.GetById (the fetch path CreateEventUseCase uses for
+// DivisionRepository.GetById (the fetch path CreateTournamentUseCase uses for
 // each admin-selected division ID) never mapped the Gender column, so
 // every division loaded that way came back gender-agnostic and
 // division.MatchesGender treated it as matching every category. GetAll
@@ -68,7 +68,7 @@ func TestCreateEventUseCase_RealDB_GenderedDivisionsDoNotCrossOver(t *testing.T)
 		t.Fatalf("Save player: %v", err)
 	}
 
-	uc := tournament.NewCreateEventUseCase(tournamentRepo, eventRepo, playerRepo, divisionRepo)
+	uc := tournament.NewCreateTournamentUseCase(tournamentRepo, eventRepo, playerRepo, divisionRepo)
 	res, err := uc.Execute(ctx, tournament.CreateTournamentCommand{
 		Name:        "Gendered Creation Regression",
 		DivisionIDs: divIDs,

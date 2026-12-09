@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	subEventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	singleTournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 type fakeAccessLog struct {
@@ -23,7 +23,7 @@ func (f *fakeAccessLog) Record(_ context.Context, e []playerDomain.IDAccess) err
 func TestExportEventPdfRecordsIDPhotoAccess(t *testing.T) {
 	withPhoto := &playerDomain.Player{ID: "p1", IDFrontPath: "f"}
 	repo := newMockSingleTournamentRepo()
-	repo.tournaments["e1"] = &singleTournamentDomain.Tournament{ID: "e1", IncludeIDPhotosInReport: true, Events: []*subEventDomain.Event{
+	repo.tournaments["e1"] = &tournamentdomain.Tournament{ID: "e1", IncludeIDPhotosInReport: true, Events: []*eventdomain.Event{
 		{ID: "a", Participants: []*playerDomain.Player{withPhoto, {ID: "p2"}}},
 		{ID: "b", Participants: []*playerDomain.Player{withPhoto}},
 	}}

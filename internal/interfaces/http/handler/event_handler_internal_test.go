@@ -6,11 +6,11 @@ import (
 	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 func TestBuildBoardCards(t *testing.T) {
-	tourney := &tournamentDomain.Event{
+	tourney := &eventdomain.Event{
 		Format: "elimination",
 	}
 	scheduled, inProgress, finished := BuildBoardCards(tourney, nil)

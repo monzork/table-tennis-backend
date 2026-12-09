@@ -8,10 +8,10 @@ import (
 	"strings"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	containerDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 	"table-tennis-backend/internal/interfaces/http/web"
 
-	appTournament "table-tennis-backend/internal/application/event"
+	appevent "table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/match"
 	"table-tennis-backend/internal/application/notification"
 	"table-tennis-backend/internal/domain/event"
@@ -30,11 +30,10 @@ type MatchHandler struct {
 	playerRepo          playerDomain.Repository
 	matchRepo           event.MatchRepository
 	tournamentRepo      eventReader
-	containerRepo       containerDomain.Repository
+	containerRepo       tournamentdomain.Repository
 	createUC            *match.CreateMatchUseCase
-	finishUC            *match.FinishMatchUseCase
 	updateScoreUC       *match.UpdateMatchScoreUseCase
-	finishTournamentUC  *appTournament.FinishTournamentUseCase
+	finishTournamentUC  *appevent.FinishEventUseCase
 	broadcastPushUC     *notification.BroadcastPushNotificationUseCase
 	teamMatchUC         *match.TeamMatchOrchestratorUseCase
 	startMatchUC        *match.StartMatchUseCase
@@ -49,13 +48,12 @@ type MatchHandler struct {
 
 func NewMatchHandler(
 	createUC *match.CreateMatchUseCase,
-	finishUC *match.FinishMatchUseCase,
 	updateScoreUC *match.UpdateMatchScoreUseCase,
 	playerRepo playerDomain.Repository,
 	matchRepo event.MatchRepository,
 	tournamentRepo eventReader,
-	containerRepo containerDomain.Repository,
-	finishTournamentUC *appTournament.FinishTournamentUseCase,
+	containerRepo tournamentdomain.Repository,
+	finishTournamentUC *appevent.FinishEventUseCase,
 	broadcastPushUC *notification.BroadcastPushNotificationUseCase,
 	teamMatchUC *match.TeamMatchOrchestratorUseCase,
 	startMatchUC *match.StartMatchUseCase,
@@ -63,7 +61,6 @@ func NewMatchHandler(
 ) *MatchHandler {
 	return &MatchHandler{
 		createUC:            createUC,
-		finishUC:            finishUC,
 		updateScoreUC:       updateScoreUC,
 		playerRepo:          playerRepo,
 		matchRepo:           matchRepo,
@@ -233,7 +230,7 @@ func (h *MatchHandler) renderScoreFormInternal(c *web.Ctx, templateName string) 
 		"TableNumberVal":     view.TableNumberVal,
 		"Status":             view.Status,
 		"Participants":       view.Participants,
-		"Tables":             appTournament.BuildTableVMs(tourney, view.MatchID, h.getOccupiedTables(c.Context(), tourney)),
+		"Tables":             appevent.BuildTableVMs(tourney, view.MatchID, h.getOccupiedTables(c.Context(), tourney)),
 		"ProposedSets":       proposedSets,
 		"ProposedByPlayerID": proposedByPlayerID,
 		"T":                  tMap,

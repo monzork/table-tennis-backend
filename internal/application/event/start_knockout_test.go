@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -28,7 +28,7 @@ func TestStartKnockoutStageUseCase_Execute(t *testing.T) {
 
 	t.Run("finished event rejects start", func(t *testing.T) {
 		uc, repo, _, _ := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1", Status: "finished"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1", Status: "finished"}
 		if err := uc.Execute(context.Background(), "t1", "d1"); err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -36,7 +36,7 @@ func TestStartKnockoutStageUseCase_Execute(t *testing.T) {
 
 	t.Run("division repo error propagates", func(t *testing.T) {
 		uc, repo, _, divRepo := newUC()
-		repo.events["t1"] = &tournamentDomain.Event{ID: "t1"}
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
 		divRepo.getAllErr = errors.New("boom")
 		if err := uc.Execute(context.Background(), "t1", "d1"); err == nil {
 			t.Fatal("expected error, got nil")
@@ -47,10 +47,10 @@ func TestStartKnockoutStageUseCase_Execute(t *testing.T) {
 		uc, repo, _, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "B", LastName: "B"}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Format: "groups_elimination", SkipElo: true,
 			Participants: []*playerDomain.Player{p1, p2},
-			Groups:       []tournamentDomain.Group{{ID: "g1", Name: "Group A", Players: []*playerDomain.Player{p1, p2}}},
+			Groups:       []eventdomain.Group{{ID: "g1", Name: "Group A", Players: []*playerDomain.Player{p1, p2}}},
 		}
 		if err := uc.Execute(context.Background(), "t1", ""); err == nil {
 			t.Fatal("expected error, got nil")
@@ -61,16 +61,16 @@ func TestStartKnockoutStageUseCase_Execute(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1200}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1100}
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "gm1", MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			Status: "finished", WinnerTeam: "A",
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Format: "groups_elimination", Type: "singles", SkipElo: true, GroupPassCount: 2,
 			Participants: []*playerDomain.Player{p1, p2},
-			Groups:       []tournamentDomain.Group{{ID: "g1", Name: "Group A", Players: []*playerDomain.Player{p1, p2}}},
-			Matches:      []tournamentDomain.Match{m},
+			Groups:       []eventdomain.Group{{ID: "g1", Name: "Group A", Players: []*playerDomain.Player{p1, p2}}},
+			Matches:      []eventdomain.Match{m},
 		}
 
 		if err := uc.Execute(context.Background(), "t1", "open"); err != nil {
@@ -85,16 +85,16 @@ func TestStartKnockoutStageUseCase_Execute(t *testing.T) {
 		uc, repo, matchRepo, _ := newUC()
 		p1 := &playerDomain.Player{ID: "p1", FirstName: "Alice", LastName: "A", SinglesElo: 1200}
 		p2 := &playerDomain.Player{ID: "p2", FirstName: "Bob", LastName: "B", SinglesElo: 1100}
-		m := tournamentDomain.Match{
+		m := eventdomain.Match{
 			ID: "gm1", MatchType: "singles", Stage: "group",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			Status: "finished", WinnerTeam: "A",
 		}
-		repo.events["t1"] = &tournamentDomain.Event{
+		repo.events["t1"] = &eventdomain.Event{
 			ID: "t1", Format: "groups_elimination", Type: "singles", SkipElo: true, GroupPassCount: 2,
 			Participants: []*playerDomain.Player{p1, p2},
-			Groups:       []tournamentDomain.Group{{ID: "g1", Name: "Group A", Players: []*playerDomain.Player{p1, p2}}},
-			Matches:      []tournamentDomain.Match{m},
+			Groups:       []eventdomain.Group{{ID: "g1", Name: "Group A", Players: []*playerDomain.Player{p1, p2}}},
+			Matches:      []eventdomain.Match{m},
 		}
 		matchRepo.saveErr = errors.New("boom")
 
@@ -109,39 +109,39 @@ func TestSameTeams(t *testing.T) {
 	p2 := &playerDomain.Player{ID: "p2"}
 	p3 := &playerDomain.Player{ID: "p3"}
 
-	m1 := tournamentDomain.Match{TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
+	m1 := eventdomain.Match{TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
 
 	t.Run("identical teams match", func(t *testing.T) {
-		m2 := tournamentDomain.Match{TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
+		m2 := eventdomain.Match{TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
 		if !sameTeams(m1, m2) {
 			t.Errorf("expected teams to match")
 		}
 	})
 
 	t.Run("different team sizes do not match", func(t *testing.T) {
-		m2 := tournamentDomain.Match{TeamA: []*playerDomain.Player{p1, p3}, TeamB: []*playerDomain.Player{p2}}
+		m2 := eventdomain.Match{TeamA: []*playerDomain.Player{p1, p3}, TeamB: []*playerDomain.Player{p2}}
 		if sameTeams(m1, m2) {
 			t.Errorf("expected size mismatch to not match")
 		}
 	})
 
 	t.Run("different team A player does not match", func(t *testing.T) {
-		m2 := tournamentDomain.Match{TeamA: []*playerDomain.Player{p3}, TeamB: []*playerDomain.Player{p2}}
+		m2 := eventdomain.Match{TeamA: []*playerDomain.Player{p3}, TeamB: []*playerDomain.Player{p2}}
 		if sameTeams(m1, m2) {
 			t.Errorf("expected different TeamA to not match")
 		}
 	})
 
 	t.Run("different team B player does not match", func(t *testing.T) {
-		m2 := tournamentDomain.Match{TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3}}
+		m2 := eventdomain.Match{TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3}}
 		if sameTeams(m1, m2) {
 			t.Errorf("expected different TeamB to not match")
 		}
 	})
 
 	t.Run("empty teams match", func(t *testing.T) {
-		empty1 := tournamentDomain.Match{}
-		empty2 := tournamentDomain.Match{}
+		empty1 := eventdomain.Match{}
+		empty2 := eventdomain.Match{}
 		if !sameTeams(empty1, empty2) {
 			t.Errorf("expected empty teams to match")
 		}

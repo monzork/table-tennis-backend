@@ -9,7 +9,7 @@ import (
 
 	"table-tennis-backend/internal/domain/errs"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
@@ -17,12 +17,12 @@ import (
 // SelfRegisterUseCase allows an existing player (identified by name + country)
 // to self-register into a event that has RegistrationOpen == true.
 type SelfRegisterUseCase struct {
-	tournamentRepo tournamentDomain.Repository
+	tournamentRepo eventdomain.Repository
 	playerRepo     playerDomain.Repository
 }
 
 func NewSelfRegisterUseCase(
-	tournamentRepo tournamentDomain.Repository,
+	tournamentRepo eventdomain.Repository,
 	playerRepo playerDomain.Repository,
 ) *SelfRegisterUseCase {
 	return &SelfRegisterUseCase{
@@ -32,14 +32,14 @@ func NewSelfRegisterUseCase(
 }
 
 // GetOpenTournaments returns all events where RegistrationOpen == true.
-func (uc *SelfRegisterUseCase) GetOpenTournaments(ctx context.Context) ([]*tournamentDomain.Event, error) {
+func (uc *SelfRegisterUseCase) GetOpenTournaments(ctx context.Context) ([]*eventdomain.Event, error) {
 	all, err := uc.tournamentRepo.GetAll(ctx)
 	if err != nil {
 		return nil, err
 	}
-	var open []*tournamentDomain.Event
+	var open []*eventdomain.Event
 	for _, t := range all {
-		if t.RegistrationOpen && t.Status != tournamentDomain.StatusFinished {
+		if t.RegistrationOpen && t.Status != eventdomain.StatusFinished {
 			open = append(open, t)
 		}
 	}
@@ -61,7 +61,7 @@ func (uc *SelfRegisterUseCase) Execute(
 	birthdateStr string,
 	gender string,
 	nationalID string,
-) (*tournamentDomain.Event, string, error) {
+) (*eventdomain.Event, string, error) {
 	firstName = strings.TrimSpace(firstName)
 	lastName = strings.TrimSpace(lastName)
 	if firstName == "" || lastName == "" {
@@ -72,7 +72,7 @@ func (uc *SelfRegisterUseCase) Execute(
 	if err != nil {
 		return nil, "", errs.NotFound("event not found")
 	}
-	if !t.RegistrationOpen || t.Status == tournamentDomain.StatusFinished {
+	if !t.RegistrationOpen || t.Status == eventdomain.StatusFinished {
 		return nil, "", errors.New("event is not open for registration")
 	}
 
@@ -135,7 +135,7 @@ func (uc *SelfRegisterUseCase) Execute(
 		}
 	}
 
-	if !tournamentDomain.IsAgeEligible(matched, t.AgeCategory, t.StartDate.Year()) {
+	if !eventdomain.IsAgeEligible(matched, t.AgeCategory, t.StartDate.Year()) {
 		return nil, "", errs.Invalid("restricted: %s does not meet the %s age requirement for this event", matched.FirstName+" "+matched.LastName, t.AgeCategory)
 	}
 

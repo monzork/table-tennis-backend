@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 type fakeDivisions struct{ divisionDomain.Repository }
@@ -51,7 +51,7 @@ func TestUpdateDivisionHolds_PromotionIsProtected(t *testing.T) {
 	entry := func(elo int16) []*playerDomain.Player {
 		return []*playerDomain.Player{{ID: "p1", SinglesElo: elo}}
 	}
-	tour := &tournamentDomain.Tournament{Events: []*eventDomain.Event{
+	tour := &tournamentdomain.Tournament{Events: []*eventdomain.Event{
 		{Type: "singles", AgeCategory: "open", Participants: entry(1209)},
 		{Type: "singles", AgeCategory: "open", Participants: entry(1250)},
 		{Type: "doubles", AgeCategory: "open", Participants: entry(100)},

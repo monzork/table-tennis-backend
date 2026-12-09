@@ -3,12 +3,12 @@ package event
 import (
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 type BoardCard struct {
 	MatchID            string
-	Status             tournamentDomain.Status
+	Status             eventdomain.Status
 	Stage              string
 	BestOf             int
 	PlayerAName        string
@@ -64,14 +64,14 @@ type BoardCard struct {
 	// SubMatches lists the individual rubbers (Match 1, Match 2, ...) of a
 	// team match card. Empty for non-team matches.
 	SubMatches []SubMatchCard
-	LiveSet    *tournamentDomain.MatchSet // points of the set being played, nil unless in progress
+	LiveSet    *eventdomain.MatchSet // points of the set being played, nil unless in progress
 }
 
 // SubMatchCard is one rubber inside a team match card.
 type SubMatchCard struct {
 	Number      int
 	IsDoubles   bool
-	Status      tournamentDomain.Status
+	Status      eventdomain.Status
 	PlayerAName string
 	PlayerBName string
 	ScoreA      int

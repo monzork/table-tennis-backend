@@ -5,15 +5,15 @@ import (
 	"fmt"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	subEventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/pdf"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	eventDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 type ExportEventPdfUseCase struct {
-	eventRepo    eventDomain.Repository
-	subEventRepo subEventDomain.ParticipantRepository
+	eventRepo    tournamentdomain.Repository
+	subEventRepo eventdomain.ParticipantRepository
 	divisionRepo divisionDomain.Repository
 	pdfGenerator pdf.Generator
 	idAccessLog  playerDomain.IDAccessLog
@@ -25,7 +25,7 @@ func (uc *ExportEventPdfUseCase) WithIDAccessLog(l playerDomain.IDAccessLog) *Ex
 	return uc
 }
 
-func NewExportEventPdfUseCase(eventRepo eventDomain.Repository, subEventRepo subEventDomain.ParticipantRepository, divisionRepo divisionDomain.Repository, pdfGenerator pdf.Generator) *ExportEventPdfUseCase {
+func NewExportEventPdfUseCase(eventRepo tournamentdomain.Repository, subEventRepo eventdomain.ParticipantRepository, divisionRepo divisionDomain.Repository, pdfGenerator pdf.Generator) *ExportEventPdfUseCase {
 	return &ExportEventPdfUseCase{
 		eventRepo:    eventRepo,
 		subEventRepo: subEventRepo,

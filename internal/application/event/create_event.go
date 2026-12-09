@@ -3,19 +3,19 @@ package event
 import (
 	"context"
 	"log/slog"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	"time"
 )
 
-type CreateTournamentUseCase struct {
-	repo       tournamentDomain.Repository
+type CreateEventUseCase struct {
+	repo       eventdomain.Repository
 	playerRepo playerDomain.Repository
 }
 
-func NewCreateTournamentUseCase(repo tournamentDomain.Repository, playerRepo playerDomain.Repository) *CreateTournamentUseCase {
-	return &CreateTournamentUseCase{repo: repo, playerRepo: playerRepo}
+func NewCreateEventUseCase(repo eventdomain.Repository, playerRepo playerDomain.Repository) *CreateEventUseCase {
+	return &CreateEventUseCase{repo: repo, playerRepo: playerRepo}
 }
 
 type NewPlayerData struct {
@@ -33,7 +33,7 @@ type CreateEventCommand struct {
 	// youth brackets ("u11", "u13", "u15", "u17"). This secondary
 	// single-event creation flow has no dedicated UI for it yet -- it's
 	// threaded through purely for consistency with the primary tournament
-	// wizard (internal/application/tournament.CreateEventUseCase).
+	// wizard (internal/application/tournament.CreateTournamentUseCase).
 	AgeCategory          string
 	StartDate            string
 	EndDate              string
@@ -54,7 +54,7 @@ type CreateEventCommand struct {
 	KnockoutBracketsCount int
 }
 
-func (uc *CreateTournamentUseCase) Execute(ctx context.Context, cmd CreateEventCommand) (*tournamentDomain.Event, error) {
+func (uc *CreateEventUseCase) Execute(ctx context.Context, cmd CreateEventCommand) (*eventdomain.Event, error) {
 	start, err := time.Parse("2006-01-02", cmd.StartDate)
 	if err != nil {
 		return nil, err
@@ -108,7 +108,7 @@ func (uc *CreateTournamentUseCase) Execute(ctx context.Context, cmd CreateEventC
 		}
 	}
 
-	t, err := tournamentDomain.NewEvent(idgen.Generate(), cmd.Name, cmd.Type, cmd.Format, cmd.Category, cmd.AgeCategory, start, end, []tournamentDomain.Rule{}, cmd.GroupPassCount, filteredParticipants, cmd.HasThirdPlaceMatch)
+	t, err := eventdomain.NewEvent(idgen.Generate(), cmd.Name, cmd.Type, cmd.Format, cmd.Category, cmd.AgeCategory, start, end, []eventdomain.Rule{}, cmd.GroupPassCount, filteredParticipants, cmd.HasThirdPlaceMatch)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func (uc *CreateTournamentUseCase) Execute(ctx context.Context, cmd CreateEventC
 	t.GroupCount = cmd.GroupCount
 
 	if t.Format == "groups_elimination" || t.Format == "round_robin" || t.Format == "elimination" || t.Format == "single_division_multiple_brackets" {
-		if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
+		if err := (&eventdomain.OpenBracketSnakeSeeder{}).AssignGroups(t); err != nil {
 			return nil, err
 		}
 	}
@@ -161,7 +161,7 @@ func (uc *CreateTournamentUseCase) Execute(ctx context.Context, cmd CreateEventC
 		}
 
 		pairName := pairSuffix + " " + cmd.Name
-		pairT, err := tournamentDomain.NewEvent(idgen.Generate(), pairName, cmd.Type, cmd.Format, pairCategory, cmd.AgeCategory, start, end, []tournamentDomain.Rule{}, cmd.GroupPassCount, pairParticipants, cmd.HasThirdPlaceMatch)
+		pairT, err := eventdomain.NewEvent(idgen.Generate(), pairName, cmd.Type, cmd.Format, pairCategory, cmd.AgeCategory, start, end, []eventdomain.Rule{}, cmd.GroupPassCount, pairParticipants, cmd.HasThirdPlaceMatch)
 		if err == nil {
 			pairT.SkipElo = cmd.SkipElo
 			pairT.TournamentID = cmd.TournamentID
@@ -172,7 +172,7 @@ func (uc *CreateTournamentUseCase) Execute(ctx context.Context, cmd CreateEventC
 			pairT.KnockoutBracketsCount = cmd.KnockoutBracketsCount
 			pairT.GroupCount = cmd.GroupCount
 			if pairT.Format == "groups_elimination" || pairT.Format == "round_robin" || pairT.Format == "elimination" {
-				if err := (&tournamentDomain.OpenBracketSnakeSeeder{}).AssignGroups(pairT); err != nil {
+				if err := (&eventdomain.OpenBracketSnakeSeeder{}).AssignGroups(pairT); err != nil {
 					slog.Warn("failed to seed groups", "eventID", pairT.ID, "error", err)
 				}
 			}

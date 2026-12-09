@@ -8,7 +8,7 @@ import (
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/leaderboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 	"table-tennis-backend/internal/interfaces/http/web"
@@ -73,7 +73,7 @@ func (h *LeaderboardHandler) renderRanking(c *web.Ctx, rankType string, title st
 	}
 	ageCategory := c.Query("age", "open")
 	validAgeCategory := false
-	for _, ac := range eventDomain.RankedAgeCategories {
+	for _, ac := range eventdomain.RankedAgeCategories {
 		if ageCategory == ac {
 			validAgeCategory = true
 			break
@@ -147,7 +147,7 @@ func (h *LeaderboardHandler) renderRanking(c *web.Ctx, rankType string, title st
 		"View":          view,
 		"ShowInactive":  showInactive,
 		"AgeCategory":   ageCategory,
-		"AgeCategories": eventDomain.RankedAgeCategories,
+		"AgeCategories": eventdomain.RankedAgeCategories,
 		"Gender":        genderFilter,
 		"IsDivisional":  result.IsDivisional,
 		"Divisions":     divisions,

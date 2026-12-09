@@ -28,34 +28,37 @@ func extraTestGroups(n, size, passCount int) []Group {
 
 func TestKnockoutSeeds_BestNextPlacedAdvanceAndStaySeparated(t *testing.T) {
 	for passCount := 1; passCount <= 4; passCount++ {
-		for n := 2; n <= 24; n++ {
-			for extra := 1; extra <= n; extra++ {
-				name := fmt.Sprintf("pass=%d groups=%d extra=%d", passCount, n, extra)
-				groups := extraTestGroups(n, passCount+2, passCount)
-				seeds := KnockoutSeeds(groups, passCount, extra, 0)
+		t.Run(fmt.Sprintf("pass=%d", passCount), func(t *testing.T) {
+			t.Parallel() // the sweep is CPU-bound and independent per pass count
+			for n := 2; n <= 24; n++ {
+				for extra := 1; extra <= n; extra++ {
+					name := fmt.Sprintf("pass=%d groups=%d extra=%d", passCount, n, extra)
+					groups := extraTestGroups(n, passCount+2, passCount)
+					seeds := KnockoutSeeds(groups, passCount, extra, 0)
 
-				if len(seeds) != passCount*n+extra {
-					t.Fatalf("%s: got %d qualifiers, want %d", name, len(seeds), passCount*n+extra)
-				}
-				in := map[string]bool{}
-				for _, p := range seeds {
-					in[p.ID] = true
-				}
-				for gi := range n {
-					if want := gi >= n-extra; in[fmt.Sprintf("g%d-%d", gi, passCount+1)] != want {
-						t.Fatalf("%s: group %d next-placed qualified=%v, want %v", name, gi, !want, want)
+					if len(seeds) != passCount*n+extra {
+						t.Fatalf("%s: got %d qualifiers, want %d", name, len(seeds), passCount*n+extra)
 					}
-					for rank := 1; rank <= passCount; rank++ {
-						if !in[fmt.Sprintf("g%d-%d", gi, rank)] {
-							t.Fatalf("%s: group %d place %d missing", name, gi, rank)
+					in := map[string]bool{}
+					for _, p := range seeds {
+						in[p.ID] = true
+					}
+					for gi := range n {
+						if want := gi >= n-extra; in[fmt.Sprintf("g%d-%d", gi, passCount+1)] != want {
+							t.Fatalf("%s: group %d next-placed qualified=%v, want %v", name, gi, !want, want)
+						}
+						for rank := 1; rank <= passCount; rank++ {
+							if !in[fmt.Sprintf("g%d-%d", gi, rank)] {
+								t.Fatalf("%s: group %d place %d missing", name, gi, rank)
+							}
 						}
 					}
-				}
-				if err := ValidateSameGroupSeparation(groups, seeds); err != nil {
-					t.Errorf("%s: %v", name, err)
+					if err := ValidateSameGroupSeparation(groups, seeds); err != nil {
+						t.Errorf("%s: %v", name, err)
+					}
 				}
 			}
-		}
+		})
 	}
 }
 

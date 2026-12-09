@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="{{if .Lang}}{{.Lang}}{{else}}en{{end}}" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,9 +10,9 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
     <meta name="twitter:card" content="summary_large_image">
-    <link href="/static/dist/tailwind.css?v=13" rel="stylesheet">
+    <link href="{{asset "dist/tailwind.css"}}" rel="stylesheet">
     {{template "layouts/htmx-head"}}
-    <script defer src="/static/js/live.js?v=5"></script>
+    <script defer src="{{asset "js/live.js"}}"></script>
     <style>
         @layer base { body {
             background-color: #000;

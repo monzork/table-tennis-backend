@@ -4,21 +4,21 @@ import (
 	"context"
 	"fmt"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
 
 // persistEventElo applies this event's changes to its players and entries, see
-// tournamentDomain.ApplyEventElo.
+// eventdomain.ApplyEventElo.
 func persistEventElo(
 	ctx context.Context,
-	tournamentRepo tournamentDomain.Repository,
+	tournamentRepo eventdomain.Repository,
 	playerRepo player.Repository,
-	t *tournamentDomain.Event,
-	snapshots []tournamentDomain.ParticipantSnapshot,
-	changes map[string]tournamentDomain.EloChange,
+	t *eventdomain.Event,
+	snapshots []eventdomain.ParticipantSnapshot,
+	changes map[string]eventdomain.EloChange,
 ) error {
-	snapByID := make(map[string]tournamentDomain.ParticipantSnapshot, len(snapshots))
+	snapByID := make(map[string]eventdomain.ParticipantSnapshot, len(snapshots))
 	for _, s := range snapshots {
 		snapByID[s.PlayerID] = s
 	}
@@ -41,7 +41,7 @@ func persistEventElo(
 
 	var after []*player.Player
 	for _, p := range players {
-		entry := tournamentDomain.ApplyEventElo(p, t.AgeCategory, snapByID[p.ID], changes[p.ID])
+		entry := eventdomain.ApplyEventElo(p, t.AgeCategory, snapByID[p.ID], changes[p.ID])
 		if participant[p.ID] {
 			after = append(after, entry)
 		}

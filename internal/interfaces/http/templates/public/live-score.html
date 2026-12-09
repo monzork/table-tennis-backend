@@ -2,10 +2,11 @@
 <html lang="{{.Lang}}">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <title>{{t .T "live.title"}}</title>
   <style>
+    html { touch-action: manipulation; } /* fast taps must not double-tap-zoom; pinch zoom stays available */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #08090c; color: #fff; font-family: system-ui, sans-serif; height: 100dvh; display: flex; flex-direction: column; gap: .6rem; padding: .75rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
     [hidden] { display: none !important; }

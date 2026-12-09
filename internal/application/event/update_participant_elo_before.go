@@ -3,19 +3,19 @@ package event
 import (
 	"context"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 // UpdateParticipantEloBeforeUseCase corrects the Elo a participant was seeded
 // with for a event, then re-groups the whole event from the
 // corrected values so the seeding actually reflects the fix.
 type UpdateParticipantEloBeforeUseCase struct {
-	repo            tournamentDomain.Repository
+	repo            eventdomain.Repository
 	regenerateSeeds *RegenerateGroupSeedsUseCase
 }
 
 func NewUpdateParticipantEloBeforeUseCase(
-	repo tournamentDomain.Repository,
+	repo eventdomain.Repository,
 	regenerateSeeds *RegenerateGroupSeedsUseCase,
 ) *UpdateParticipantEloBeforeUseCase {
 	return &UpdateParticipantEloBeforeUseCase{repo: repo, regenerateSeeds: regenerateSeeds}

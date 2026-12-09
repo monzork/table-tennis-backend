@@ -2,20 +2,20 @@ package event
 
 import (
 	"context"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 )
 
 type CreateTeamUseCase struct {
-	repo tournamentDomain.TeamRepository
+	repo eventdomain.TeamRepository
 }
 
-func NewCreateTeamUseCase(repo tournamentDomain.TeamRepository) *CreateTeamUseCase {
+func NewCreateTeamUseCase(repo eventdomain.TeamRepository) *CreateTeamUseCase {
 	return &CreateTeamUseCase{repo: repo}
 }
 
-func (uc *CreateTeamUseCase) Execute(ctx context.Context, tournamentIDStr string, name string) (*tournamentDomain.Team, error) {
-	team, err := tournamentDomain.NewTeam(idgen.Generate(), tournamentIDStr, name)
+func (uc *CreateTeamUseCase) Execute(ctx context.Context, tournamentIDStr string, name string) (*eventdomain.Team, error) {
+	team, err := eventdomain.NewTeam(idgen.Generate(), tournamentIDStr, name)
 	if err != nil {
 		return nil, err
 	}
@@ -28,10 +28,10 @@ func (uc *CreateTeamUseCase) Execute(ctx context.Context, tournamentIDStr string
 }
 
 type DeleteTeamUseCase struct {
-	repo tournamentDomain.TeamRepository
+	repo eventdomain.TeamRepository
 }
 
-func NewDeleteTeamUseCase(repo tournamentDomain.TeamRepository) *DeleteTeamUseCase {
+func NewDeleteTeamUseCase(repo eventdomain.TeamRepository) *DeleteTeamUseCase {
 	return &DeleteTeamUseCase{repo: repo}
 }
 
@@ -40,10 +40,10 @@ func (uc *DeleteTeamUseCase) Execute(ctx context.Context, idStr string) error {
 }
 
 type AssignPlayerToTeamUseCase struct {
-	repo tournamentDomain.TeamRepository
+	repo eventdomain.TeamRepository
 }
 
-func NewAssignPlayerToTeamUseCase(repo tournamentDomain.TeamRepository) *AssignPlayerToTeamUseCase {
+func NewAssignPlayerToTeamUseCase(repo eventdomain.TeamRepository) *AssignPlayerToTeamUseCase {
 	return &AssignPlayerToTeamUseCase{repo: repo}
 }
 
@@ -52,10 +52,10 @@ func (uc *AssignPlayerToTeamUseCase) Execute(ctx context.Context, teamIDStr stri
 }
 
 type RemovePlayerFromTeamUseCase struct {
-	repo tournamentDomain.TeamRepository
+	repo eventdomain.TeamRepository
 }
 
-func NewRemovePlayerFromTeamUseCase(repo tournamentDomain.TeamRepository) *RemovePlayerFromTeamUseCase {
+func NewRemovePlayerFromTeamUseCase(repo eventdomain.TeamRepository) *RemovePlayerFromTeamUseCase {
 	return &RemovePlayerFromTeamUseCase{repo: repo}
 }
 

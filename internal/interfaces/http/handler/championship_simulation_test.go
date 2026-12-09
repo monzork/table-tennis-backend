@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
-	eventApp "table-tennis-backend/internal/application/event"
+	appevent "table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	"table-tennis-backend/internal/domain/event"
@@ -128,9 +128,9 @@ func (s *sim) create(sc scenario) *event.Event {
 	for _, p := range s.players[:sc.players] {
 		ids = append(ids, p.ID)
 	}
-	uc := eventApp.NewCreateTournamentUseCase(s.events, bunRepo.NewPlayerRepository(s.db))
+	uc := appevent.NewCreateEventUseCase(s.events, bunRepo.NewPlayerRepository(s.db))
 	now := time.Now()
-	e, err := uc.Execute(context.Background(), eventApp.CreateEventCommand{
+	e, err := uc.Execute(context.Background(), appevent.CreateEventCommand{
 		Name: sc.name, Type: sc.kind, Format: sc.format, Category: "open",
 		StartDate: now.Format("2006-01-02"), EndDate: now.Add(48 * time.Hour).Format("2006-01-02"),
 		ParticipantIDs: ids, GroupCount: sc.groups, GroupPassCount: sc.pass, LosersGroupPassCount: sc.losers,

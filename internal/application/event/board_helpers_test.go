@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -17,21 +17,21 @@ func TestBuildBoardCards(t *testing.T) {
 
 	t.Run("classifies existing matches by status and derives group/division names", func(t *testing.T) {
 		table := 3
-		mScheduled := tournamentDomain.Match{ID: "m1", Status: "scheduled", Stage: "group", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
-		mInProgress := tournamentDomain.Match{ID: "m2", Status: "in_progress", Stage: "group", TeamA: []*playerDomain.Player{p2}, TeamB: []*playerDomain.Player{p3}, TableNumber: &table}
-		mFinished := tournamentDomain.Match{ID: "m3", Status: "finished", Stage: "group", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3}}
-		mSub := tournamentDomain.Match{ID: "m4", Status: "scheduled", TeamMatchID: strPtr("parent1")}
+		mScheduled := eventdomain.Match{ID: "m1", Status: "scheduled", Stage: "group", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
+		mInProgress := eventdomain.Match{ID: "m2", Status: "in_progress", Stage: "group", TeamA: []*playerDomain.Player{p2}, TeamB: []*playerDomain.Player{p3}, TableNumber: &table}
+		mFinished := eventdomain.Match{ID: "m3", Status: "finished", Stage: "group", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3}}
+		mSub := eventdomain.Match{ID: "m4", Status: "scheduled", TeamMatchID: strPtr("parent1")}
 
-		ev := &tournamentDomain.Event{
+		ev := &eventdomain.Event{
 			ID:            "t1",
 			Type:          "singles",
 			EventCategory: "open",
 			Format:        "elimination",
 			Participants:  []*playerDomain.Player{p1, p2, p3},
-			Groups: []tournamentDomain.Group{
+			Groups: []eventdomain.Group{
 				{ID: "g1", Name: "Open Bracket - Group A", Players: []*playerDomain.Player{p1, p2, p3}},
 			},
-			Matches: []tournamentDomain.Match{mScheduled, mInProgress, mFinished, mSub},
+			Matches: []eventdomain.Match{mScheduled, mInProgress, mFinished, mSub},
 		}
 
 		scheduled, inProgress, finished := BuildBoardCards(ev, nil)
@@ -61,17 +61,17 @@ func TestBuildBoardCards(t *testing.T) {
 
 	t.Run("marks in-match players on virtual scheduled cards and assigns queue position", func(t *testing.T) {
 		table := 1
-		mInProgress := tournamentDomain.Match{
+		mInProgress := eventdomain.Match{
 			ID: "m1", Status: "in_progress", Stage: "group",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}, TableNumber: &table,
 		}
-		ev := &tournamentDomain.Event{
+		ev := &eventdomain.Event{
 			ID:            "t1",
 			Type:          "singles",
 			EventCategory: "open",
 			Format:        "round_robin",
 			Participants:  []*playerDomain.Player{p1, p2, p3},
-			Matches:       []tournamentDomain.Match{mInProgress},
+			Matches:       []eventdomain.Match{mInProgress},
 		}
 
 		scheduled, inProgress, _ := BuildBoardCards(ev, nil)
@@ -95,16 +95,16 @@ func TestBuildBoardCards(t *testing.T) {
 
 	t.Run("real matches carry projected Elo deltas and a pending-proposal flag", func(t *testing.T) {
 		proposerID := "p1"
-		mScheduled := tournamentDomain.Match{ID: "m1", Status: "scheduled", Stage: "group", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
-		mInProgress := tournamentDomain.Match{ID: "m2", Status: "in_progress", Stage: "group", MatchType: "singles", TeamA: []*playerDomain.Player{p2}, TeamB: []*playerDomain.Player{p3}, ProposedByPlayerID: &proposerID}
+		mScheduled := eventdomain.Match{ID: "m1", Status: "scheduled", Stage: "group", MatchType: "singles", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}}
+		mInProgress := eventdomain.Match{ID: "m2", Status: "in_progress", Stage: "group", MatchType: "singles", TeamA: []*playerDomain.Player{p2}, TeamB: []*playerDomain.Player{p3}, ProposedByPlayerID: &proposerID}
 
-		ev := &tournamentDomain.Event{
+		ev := &eventdomain.Event{
 			ID:            "t1",
 			Type:          "singles",
 			EventCategory: "open",
 			Format:        "elimination",
 			Participants:  []*playerDomain.Player{p1, p2, p3},
-			Matches:       []tournamentDomain.Match{mScheduled, mInProgress},
+			Matches:       []eventdomain.Match{mScheduled, mInProgress},
 		}
 
 		scheduled, inProgress, _ := BuildBoardCards(ev, nil)
@@ -134,20 +134,20 @@ func TestBuildBoardCards(t *testing.T) {
 	})
 
 	t.Run("finished match previews Elo when the real delta isn't applied yet, and prefers the real one once it is", func(t *testing.T) {
-		mNoRealDelta := tournamentDomain.Match{
+		mNoRealDelta := eventdomain.Match{
 			ID: "m1", Status: "finished", Stage: "final", MatchType: "singles", WinnerTeam: "A",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 		}
 		realDelta := 9.5
-		mWithRealDelta := tournamentDomain.Match{
+		mWithRealDelta := eventdomain.Match{
 			ID: "m2", Status: "finished", Stage: "final", MatchType: "singles", WinnerTeam: "A",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 			EloDeltaA: &realDelta,
 		}
-		ev := &tournamentDomain.Event{
+		ev := &eventdomain.Event{
 			ID: "t1", Type: "singles", EventCategory: "open", Format: "elimination",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches:      []tournamentDomain.Match{mNoRealDelta, mWithRealDelta},
+			Matches:      []eventdomain.Match{mNoRealDelta, mWithRealDelta},
 		}
 
 		_, _, finished := BuildBoardCards(ev, nil)
@@ -173,14 +173,14 @@ func TestBuildBoardCards(t *testing.T) {
 	})
 
 	t.Run("no Elo preview for a forfeit -- forfeits never affect Elo", func(t *testing.T) {
-		mForfeit := tournamentDomain.Match{
+		mForfeit := eventdomain.Match{
 			ID: "m1", Status: "finished", Stage: "final", MatchType: "singles", WinnerTeam: "A", IsForfeit: true,
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 		}
-		ev := &tournamentDomain.Event{
+		ev := &eventdomain.Event{
 			ID: "t1", Type: "singles", EventCategory: "open", Format: "elimination",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches:      []tournamentDomain.Match{mForfeit},
+			Matches:      []eventdomain.Match{mForfeit},
 		}
 
 		_, _, finished := BuildBoardCards(ev, nil)
@@ -193,14 +193,14 @@ func TestBuildBoardCards(t *testing.T) {
 	})
 
 	t.Run("no preview for a legacy match in an already-finished event with no recorded delta", func(t *testing.T) {
-		mLegacy := tournamentDomain.Match{
+		mLegacy := eventdomain.Match{
 			ID: "m1", Status: "finished", Stage: "final", MatchType: "singles", WinnerTeam: "A",
 			TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2},
 		}
-		ev := &tournamentDomain.Event{
+		ev := &eventdomain.Event{
 			ID: "t1", Type: "singles", EventCategory: "open", Format: "elimination", Status: "finished",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches:      []tournamentDomain.Match{mLegacy},
+			Matches:      []eventdomain.Match{mLegacy},
 		}
 
 		_, _, finished := BuildBoardCards(ev, nil)
@@ -297,7 +297,7 @@ func TestBuildTableVMs(t *testing.T) {
 	})
 
 	t.Run("zero tables returns nil", func(t *testing.T) {
-		ev := &tournamentDomain.Event{NumTables: 0}
+		ev := &eventdomain.Event{NumTables: 0}
 		if got := BuildTableVMs(ev, "", nil); got != nil {
 			t.Errorf("expected nil, got %v", got)
 		}
@@ -306,9 +306,9 @@ func TestBuildTableVMs(t *testing.T) {
 	t.Run("marks in-progress tables used, excludes given match, includes global occupied", func(t *testing.T) {
 		table1 := 1
 		table2 := 2
-		ev := &tournamentDomain.Event{
+		ev := &eventdomain.Event{
 			NumTables: 3,
-			Matches: []tournamentDomain.Match{
+			Matches: []eventdomain.Match{
 				{ID: "m1", Status: "in_progress", TableNumber: &table1},
 				{ID: "m2", Status: "in_progress", TableNumber: &table2},
 			},
@@ -368,7 +368,7 @@ func strPtr(s string) *string { return &s }
 
 func TestSubMatchCards_OrderedAndScoped(t *testing.T) {
 	parent, other := "p1", "p2"
-	ms := []tournamentDomain.Match{
+	ms := []eventdomain.Match{
 		{ID: "b", TeamMatchID: &parent, RoundNumber: 2, Status: "scheduled"},
 		{ID: "a", TeamMatchID: &parent, RoundNumber: 1, Status: "finished"},
 		{ID: "x", TeamMatchID: &other, RoundNumber: 1},
@@ -383,7 +383,7 @@ func TestSubMatchCards_OrderedAndScoped(t *testing.T) {
 func TestBuildBoardCards_TeamsPlaceholderSubMatches(t *testing.T) {
 	a := &playerDomain.Player{ID: "ta", FirstName: "UNAN"}
 	b := &playerDomain.Player{ID: "tb", FirstName: "UAM"}
-	ev := &tournamentDomain.Event{Type: "teams", TeamFormat: "corbillon", Matches: []tournamentDomain.Match{
+	ev := &eventdomain.Event{Type: "teams", TeamFormat: "corbillon", Matches: []eventdomain.Match{
 		{ID: "m1", MatchType: "teams", Status: "scheduled", Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}},
 	}}
 	scheduled, _, _ := BuildBoardCards(ev, nil)
@@ -405,7 +405,7 @@ func TestPlaceholderSubMatches_DoublesSlotByFormat(t *testing.T) {
 func TestBuildBoardCards_SkipEloHidesEloEstimates(t *testing.T) {
 	a := &playerDomain.Player{ID: "a", FirstName: "A", LastName: "A", SinglesElo: 1200}
 	b := &playerDomain.Player{ID: "b", FirstName: "B", LastName: "B", SinglesElo: 1100}
-	ev := &tournamentDomain.Event{Type: "singles", SkipElo: true, Matches: []tournamentDomain.Match{
+	ev := &eventdomain.Event{Type: "singles", SkipElo: true, Matches: []eventdomain.Match{
 		{ID: "m", MatchType: "singles", Status: "finished", WinnerTeam: "A", Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}},
 	}}
 	_, _, finished := BuildBoardCards(ev, nil)
@@ -423,8 +423,8 @@ func TestBuildBoardCards_RestPeriod(t *testing.T) {
 	p5 := &playerDomain.Player{ID: "p5", FirstName: "E", LastName: "E"}
 	ago := time.Now().Add(-5 * time.Minute)
 
-	est := func(finished tournamentDomain.Match) map[string]*time.Time {
-		ev := &tournamentDomain.Event{Type: "singles", Matches: []tournamentDomain.Match{
+	est := func(finished eventdomain.Match) map[string]*time.Time {
+		ev := &eventdomain.Event{Type: "singles", Matches: []eventdomain.Match{
 			finished,
 			{ID: "next", Status: "scheduled", Stage: "group", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p3}},
 			{ID: "fresh", Status: "scheduled", Stage: "group", TeamA: []*playerDomain.Player{p4}, TeamB: []*playerDomain.Player{p5}},
@@ -438,14 +438,14 @@ func TestBuildBoardCards_RestPeriod(t *testing.T) {
 	}
 
 	// Played match ended 5 min ago -> p1 rests until 10 min from now.
-	got := est(tournamentDomain.Match{ID: "done", Status: "finished", Stage: "group", UpdatedAt: &ago,
+	got := est(eventdomain.Match{ID: "done", Status: "finished", Stage: "group", UpdatedAt: &ago,
 		TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}})
 	if d := time.Until(*got["next"]); d < 9*time.Minute || d > 11*time.Minute {
 		t.Errorf("expected ~10m rest left for p1, got %v", d)
 	}
 
 	// A walkover is not played: no rest, so the match can start right away.
-	got = est(tournamentDomain.Match{ID: "done", Status: "finished", IsForfeit: true, Stage: "group", UpdatedAt: &ago,
+	got = est(eventdomain.Match{ID: "done", Status: "finished", IsForfeit: true, Stage: "group", UpdatedAt: &ago,
 		TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}})
 	if d := time.Until(*got["next"]); d > time.Minute {
 		t.Errorf("walkover must not impose rest, got %v", d)
@@ -476,10 +476,10 @@ func TestMarkNextUp(t *testing.T) {
 func TestMarkWaiting(t *testing.T) {
 	at := func(m int) *time.Time { d := time.Date(2026, 1, 1, 10, m, 0, 0, time.UTC); return &d }
 	a, b, c := &playerDomain.Player{ID: "a"}, &playerDomain.Player{ID: "b"}, &playerDomain.Player{ID: "c"}
-	matches := []tournamentDomain.Match{
-		{Status: tournamentDomain.StatusFinished, TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}, UpdatedAt: at(5)},
-		{Status: tournamentDomain.StatusFinished, TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{c}, UpdatedAt: at(20)},
-		{Status: tournamentDomain.StatusInProgress, TeamA: []*playerDomain.Player{b}, TeamB: []*playerDomain.Player{c}, UpdatedAt: at(50)},
+	matches := []eventdomain.Match{
+		{Status: eventdomain.StatusFinished, TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}, UpdatedAt: at(5)},
+		{Status: eventdomain.StatusFinished, TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{c}, UpdatedAt: at(20)},
+		{Status: eventdomain.StatusInProgress, TeamA: []*playerDomain.Player{b}, TeamB: []*playerDomain.Player{c}, UpdatedAt: at(50)},
 	}
 	cards := []BoardCard{{P1Id: "a", P2Id: "b"}, {P1Id: "a", P2Id: "d"}, {P1Id: "b", P2Id: "c", P1InMatch: true}, {P1Id: "d", P2Id: "e"}}
 	markWaiting(matches, cards)
@@ -502,9 +502,9 @@ func TestBoardCardsNameEveryStatusInFull(t *testing.T) {
 	a := &playerDomain.Player{ID: "a", FirstName: "Ana", SecondName: "Maria", LastName: "Lopez", SecondLastName: "Diaz"}
 	b := &playerDomain.Player{ID: "b", FirstName: "Bo", SecondName: "Li", LastName: "Chan", SecondLastName: "Wong"}
 	table := 1
-	e := &tournamentDomain.Event{ID: "e", Type: "singles", Format: "round_robin", Participants: []*playerDomain.Player{a, b}, Matches: []tournamentDomain.Match{
-		{ID: "m1", Status: tournamentDomain.StatusInProgress, Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}, TableNumber: &table},
-		{ID: "m2", Status: tournamentDomain.StatusFinished, Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}},
+	e := &eventdomain.Event{ID: "e", Type: "singles", Format: "round_robin", Participants: []*playerDomain.Player{a, b}, Matches: []eventdomain.Match{
+		{ID: "m1", Status: eventdomain.StatusInProgress, Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}, TableNumber: &table},
+		{ID: "m2", Status: eventdomain.StatusFinished, Stage: "group", TeamA: []*playerDomain.Player{a}, TeamB: []*playerDomain.Player{b}},
 	}}
 	_, inProgress, finished := BuildBoardCards(e, nil)
 	const wantA, wantB = "Ana Maria Lopez Diaz", "Bo Li Chan Wong"

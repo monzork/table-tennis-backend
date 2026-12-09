@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -15,9 +15,9 @@ func intPtr(i int) *int {
 func TestBuildBoardCards_Additional(t *testing.T) {
 	p1 := &playerDomain.Player{ID: "p1", FirstName: "A", LastName: "A"}
 	p2 := &playerDomain.Player{ID: "p2", FirstName: "B", LastName: "B"}
-	tourney := &tournamentDomain.Event{
+	tourney := &eventdomain.Event{
 		Format: "elimination",
-		Matches: []tournamentDomain.Match{
+		Matches: []eventdomain.Match{
 			{ID: "m1", Status: "scheduled", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}},
 			{ID: "m2", Status: "in_progress", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}},
 			{ID: "m3", Status: "finished", TeamA: []*playerDomain.Player{p1}, TeamB: []*playerDomain.Player{p2}},
@@ -38,8 +38,8 @@ func TestBuildBoardCards_Additional(t *testing.T) {
 func TestGetOccupiedTables(t *testing.T) {
 	h := &EventHandler{} // Assuming getOccupiedTables doesn't strictly need dependencies for basic logic
 	_ = time.Now()
-	_ = &tournamentDomain.Event{
-		Matches: []tournamentDomain.Match{
+	_ = &eventdomain.Event{
+		Matches: []eventdomain.Match{
 			{ID: "m1", Status: "in_progress", TableNumber: intPtr(1)},
 			{ID: "m2", Status: "in_progress", TableNumber: intPtr(2)},
 			{ID: "m3", Status: "finished", TableNumber: intPtr(3)},

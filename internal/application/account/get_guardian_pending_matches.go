@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	tournamentEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 
 	playerApp "table-tennis-backend/internal/application/player"
@@ -16,7 +16,7 @@ import (
 // for the account dashboard's cross-player view.
 type PlayerPendingMatches struct {
 	Player  *player.Player
-	Matches []tournamentEvent.PlayerPendingMatchDetail
+	Matches []eventdomain.PlayerPendingMatchDetail
 }
 
 // GetGuardianPendingMatchesUseCase composes GetLinkedPlayersUseCase with a

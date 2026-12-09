@@ -16,10 +16,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	appMatch "table-tennis-backend/internal/application/match"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
 	"table-tennis-backend/internal/domain/player"
-	tournamentParent "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 	"table-tennis-backend/internal/infrastructure/identity"
 	infraBun "table-tennis-backend/internal/infrastructure/persistence/bun"
 )
@@ -144,8 +144,8 @@ func TestOrlandoJoseSecondDivisionReplay(t *testing.T) {
 	// The original event mixes all three divisions' groups/matches together
 	// (SkipDivisionSplit=false); isolate the 2nd division's groups by finding
 	// which groups contain a player who appears in a div-second group match.
-	origGroupMatchesByID := make(map[string][]tournamentDomain.Match)
-	var origGroupMatches []tournamentDomain.Match
+	origGroupMatchesByID := make(map[string][]eventdomain.Match)
+	var origGroupMatches []eventdomain.Match
 	for _, m := range orig.Matches {
 		if m.DivisionID == secondDivisionID && m.Stage == "group" && m.Status == "finished" {
 			origGroupMatches = append(origGroupMatches, m)
@@ -159,7 +159,7 @@ func TestOrlandoJoseSecondDivisionReplay(t *testing.T) {
 	}
 	require.NotEmpty(t, origGroupMatches, "should find finished 2nd division group matches")
 
-	var divGroups []tournamentDomain.Group
+	var divGroups []eventdomain.Group
 	for _, g := range orig.Groups {
 		for _, p := range g.Players {
 			if len(origGroupMatchesByID[p.ID]) > 0 {
@@ -185,13 +185,13 @@ func TestOrlandoJoseSecondDivisionReplay(t *testing.T) {
 	todayDate, err := time.Parse("2006-01-02", today)
 	require.NoError(t, err)
 	parentID := idgen.Generate()
-	parentTournament, err := tournamentParent.NewTournament(
+	parentTournament, err := tournamentdomain.NewTournament(
 		parentID, "TEST CLONE — Orlando José 2nd Division Replay", nil, true, todayDate, todayDate,
 	)
 	require.NoError(t, err)
 	require.NoError(t, tournamentRepo.Save(ctx, parentTournament))
 
-	// 2. Create the clone child event directly (bypassing CreateTournamentUseCase,
+	// 2. Create the clone child event directly (bypassing CreateEventUseCase,
 	// which always sets SkipDivisionSplit=true and would auto-create an empty
 	// paired event for the opposite gender). We want the clone to actually
 	// resolve as "2nd Division" via the normal live Elo-based bracket-view
@@ -214,16 +214,16 @@ func TestOrlandoJoseSecondDivisionReplay(t *testing.T) {
 		p.SinglesElo = 1500
 	}
 
-	clone, err := tournamentDomain.NewEvent(
+	clone, err := eventdomain.NewEvent(
 		idgen.Generate(), "Men's Singles — 2nd Division", orig.Type, orig.Format, "men", "",
-		time.Now(), time.Now(), []tournamentDomain.Rule{}, cloneGroupPassCount, players, orig.HasThirdPlaceMatch,
+		time.Now(), time.Now(), []eventdomain.Rule{}, cloneGroupPassCount, players, orig.HasThirdPlaceMatch,
 	)
 	require.NoError(t, err)
 	// SkipElo=false so the bracket view resolves a real division ("2nd
 	// Division") instead of the generic "Open Bracket" fallback (BuildBracket
 	// treats SkipElo alone as "no division concept applies"). This is safe:
 	// Elo is only ever actually computed and written to players inside
-	// FinishTournamentUseCase/RecalculateTournamentEloUseCase, and this test
+	// FinishEventUseCase/RecalculateEventEloUseCase, and this test
 	// never calls either — only per-match UpdateMatchScoreUseCase, which
 	// never touches Elo. No player rating is at risk as long as the clone is
 	// never finished.
@@ -254,7 +254,7 @@ func TestOrlandoJoseSecondDivisionReplay(t *testing.T) {
 	}
 	clone.Groups = nil
 	for _, g := range divGroups {
-		newGroup := tournamentDomain.Group{ID: idgen.Generate(), EventID: clone.ID, Name: g.Name}
+		newGroup := eventdomain.Group{ID: idgen.Generate(), EventID: clone.ID, Name: g.Name}
 		for _, op := range g.Players {
 			if np, ok := clonePlayerByID[op.ID]; ok {
 				newGroup.Players = append(newGroup.Players, np)
@@ -290,7 +290,7 @@ func TestOrlandoJoseSecondDivisionReplay(t *testing.T) {
 	reloaded, err := eventRepo.GetByID(ctx, clone.ID)
 	require.NoError(t, err)
 
-	cloneGroupByName := make(map[string]tournamentDomain.Group)
+	cloneGroupByName := make(map[string]eventdomain.Group)
 	for _, g := range reloaded.Groups {
 		cloneGroupByName[g.Name] = g
 	}
@@ -299,8 +299,8 @@ func TestOrlandoJoseSecondDivisionReplay(t *testing.T) {
 		cloneGroup, ok := cloneGroupByName[origGroup.Name]
 		require.True(t, ok, "clone should have a %q group", origGroup.Name)
 
-		origStandings := tournamentDomain.BuildStandings(origGroup.Players, orig.Matches)
-		cloneStandings := tournamentDomain.BuildStandings(cloneGroup.Players, reloaded.Matches)
+		origStandings := eventdomain.BuildStandings(origGroup.Players, orig.Matches)
+		cloneStandings := eventdomain.BuildStandings(cloneGroup.Players, reloaded.Matches)
 
 		require.Equal(t, len(origStandings), len(cloneStandings), "group %q: standings length mismatch", origGroup.Name)
 		for i := range origStandings {

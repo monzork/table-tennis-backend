@@ -5,7 +5,7 @@ import (
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 // WithDivisionHolds makes a concluded tournament also update which division
@@ -20,7 +20,7 @@ func (uc *ApplyInactivityDecayUseCase) WithDivisionHolds(divisions divisionDomai
 //
 // ponytail: not idempotent; adding an event to a concluded tournament and
 // finishing it would count the tournament twice.
-func (uc *ApplyInactivityDecayUseCase) updateDivisionHolds(ctx context.Context, t *tournamentDomain.Tournament) error {
+func (uc *ApplyInactivityDecayUseCase) updateDivisionHolds(ctx context.Context, t *tournamentdomain.Tournament) error {
 	if uc.holdWriter == nil {
 		return nil
 	}

@@ -6,45 +6,45 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
 
 type mockMovePlayerRepository struct {
-	t        *tournamentDomain.Event
+	t        *eventdomain.Event
 	getErr   error
 	updErr   error
 	updCalls int
 }
 
-func (m *mockMovePlayerRepository) Save(ctx context.Context, t *tournamentDomain.Event) error {
+func (m *mockMovePlayerRepository) Save(ctx context.Context, t *eventdomain.Event) error {
 	return nil
 }
 
-func (m *mockMovePlayerRepository) GetByID(ctx context.Context, id string) (*tournamentDomain.Event, error) {
+func (m *mockMovePlayerRepository) GetByID(ctx context.Context, id string) (*eventdomain.Event, error) {
 	if m.getErr != nil {
 		return nil, m.getErr
 	}
 	return m.t, nil
 }
 
-func (m *mockMovePlayerRepository) GetMeta(ctx context.Context, id string) (*tournamentDomain.Event, error) {
+func (m *mockMovePlayerRepository) GetMeta(ctx context.Context, id string) (*eventdomain.Event, error) {
 	return m.GetByID(ctx, id)
 }
 
-func (m *mockMovePlayerRepository) GetByIDLite(ctx context.Context, id string) (*tournamentDomain.Event, error) {
+func (m *mockMovePlayerRepository) GetByIDLite(ctx context.Context, id string) (*eventdomain.Event, error) {
 	return m.GetByID(ctx, id)
 }
 
-func (m *mockMovePlayerRepository) GetAll(ctx context.Context) ([]*tournamentDomain.Event, error) {
+func (m *mockMovePlayerRepository) GetAll(ctx context.Context) ([]*eventdomain.Event, error) {
 	return nil, nil
 }
 
-func (m *mockMovePlayerRepository) Update(ctx context.Context, t *tournamentDomain.Event) error {
+func (m *mockMovePlayerRepository) Update(ctx context.Context, t *eventdomain.Event) error {
 	return nil
 }
 
-func (m *mockMovePlayerRepository) UpdateGroups(ctx context.Context, t *tournamentDomain.Event) error {
+func (m *mockMovePlayerRepository) UpdateGroups(ctx context.Context, t *eventdomain.Event) error {
 	m.updCalls++
 	return m.updErr
 }
@@ -73,7 +73,7 @@ func (m *mockMovePlayerRepository) AddParticipant(ctx context.Context, tournamen
 	return nil
 }
 
-func (m *mockMovePlayerRepository) SaveTeam(ctx context.Context, team *tournamentDomain.Team) error {
+func (m *mockMovePlayerRepository) SaveTeam(ctx context.Context, team *eventdomain.Team) error {
 	return nil
 }
 
@@ -89,7 +89,7 @@ func (m *mockMovePlayerRepository) RemovePlayerFromTeam(ctx context.Context, tea
 	return nil
 }
 
-func (m *mockMovePlayerRepository) GetParticipantSnapshots(ctx context.Context, tournamentID string) ([]tournamentDomain.ParticipantSnapshot, error) {
+func (m *mockMovePlayerRepository) GetParticipantSnapshots(ctx context.Context, tournamentID string) ([]eventdomain.ParticipantSnapshot, error) {
 	return nil, nil
 }
 
@@ -97,11 +97,11 @@ func (m *mockMovePlayerRepository) GetPreviousEloSnapshots(ctx context.Context, 
 	return nil, nil
 }
 
-func (m *mockMovePlayerRepository) SavePlacementResults(ctx context.Context, eventID string, results map[string]tournamentDomain.PlacementDetail) error {
+func (m *mockMovePlayerRepository) SavePlacementResults(ctx context.Context, eventID string, results map[string]eventdomain.PlacementDetail) error {
 	return nil
 }
 
-func (m *mockMovePlayerRepository) GetPlacementHistoryByPlayerID(ctx context.Context, playerID string) ([]tournamentDomain.PlacementRecord, error) {
+func (m *mockMovePlayerRepository) GetPlacementHistoryByPlayerID(ctx context.Context, playerID string) ([]eventdomain.PlacementRecord, error) {
 	return nil, nil
 }
 
@@ -117,7 +117,7 @@ func (m *mockMovePlayerRepository) RemoveOfficial(ctx context.Context, tournamen
 	return nil
 }
 
-func (m *mockMovePlayerRepository) GetOfficials(ctx context.Context, tournamentID string) ([]tournamentDomain.ParticipantSnapshot, error) {
+func (m *mockMovePlayerRepository) GetOfficials(ctx context.Context, tournamentID string) ([]eventdomain.ParticipantSnapshot, error) {
 	return nil, nil
 }
 
@@ -125,7 +125,7 @@ func (m *mockMovePlayerRepository) GetTournamentNumTables(ctx context.Context, e
 	return 0, nil
 }
 
-func (m *mockMovePlayerRepository) GetByParticipantID(ctx context.Context, playerID string) ([]*tournamentDomain.Event, error) {
+func (m *mockMovePlayerRepository) GetByParticipantID(ctx context.Context, playerID string) ([]*eventdomain.Event, error) {
 	return nil, nil
 }
 
@@ -138,26 +138,26 @@ func TestMovePlayerUseCase_Execute(t *testing.T) {
 	p := &player.Player{ID: pID, FirstName: "Kevin", LastName: "Muñoz", SinglesElo: 2400}
 
 	g1ID := uuid.New().String()
-	g1 := tournamentDomain.Group{
+	g1 := eventdomain.Group{
 		ID:      g1ID,
 		Name:    "First Division - Group A",
 		Players: []*player.Player{p},
 	}
 
 	g2ID := uuid.New().String()
-	g2 := tournamentDomain.Group{
+	g2 := eventdomain.Group{
 		ID:      g2ID,
 		Name:    "First Division - Group B",
 		Players: []*player.Player{},
 	}
 
-	tourney := &tournamentDomain.Event{
+	tourney := &eventdomain.Event{
 		ID:           uuid.New().String(),
 		Name:         "Orlando Jose in Memoriam",
 		Status:       "scheduled",
 		Format:       "groups_elimination",
 		Participants: []*player.Player{p},
-		Groups:       []tournamentDomain.Group{g1, g2},
+		Groups:       []eventdomain.Group{g1, g2},
 	}
 
 	t.Run("successful move", func(t *testing.T) {
@@ -174,7 +174,7 @@ func TestMovePlayerUseCase_Execute(t *testing.T) {
 		}
 
 		// Verify target group has player
-		var targetGroup *tournamentDomain.Group
+		var targetGroup *eventdomain.Group
 		for i := range repo.t.Groups {
 			if repo.t.Groups[i].ID == g2ID {
 				targetGroup = &repo.t.Groups[i]
@@ -199,12 +199,12 @@ func TestMovePlayerUseCase_Execute(t *testing.T) {
 	})
 
 	t.Run("domain move error propagates when seeding locked", func(t *testing.T) {
-		lockedTourney := &tournamentDomain.Event{
+		lockedTourney := &eventdomain.Event{
 			ID:                  uuid.New().String(),
 			Status:              "scheduled",
 			Format:              "groups_elimination",
 			Participants:        []*player.Player{p},
-			Groups:              []tournamentDomain.Group{g1, g2},
+			Groups:              []eventdomain.Group{g1, g2},
 			ManualSeedingLocked: true,
 		}
 		repo := &mockMovePlayerRepository{t: lockedTourney}
@@ -220,8 +220,8 @@ func TestMovePlayerUseCase_Execute(t *testing.T) {
 	})
 }
 
-func (m *mockMovePlayerRepository) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]tournamentDomain.ParticipantSnapshot, error) {
-	out := map[string][]tournamentDomain.ParticipantSnapshot{}
+func (m *mockMovePlayerRepository) GetSnapshotsByEvents(ctx context.Context, ids []string) (map[string][]eventdomain.ParticipantSnapshot, error) {
+	out := map[string][]eventdomain.ParticipantSnapshot{}
 	for _, id := range ids {
 		if snaps, err := m.GetParticipantSnapshots(ctx, id); err == nil {
 			out[id] = snaps

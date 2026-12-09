@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"table-tennis-backend/internal/application/match"
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -20,9 +20,9 @@ func setupProposalFixtures() (*mockMatchRepo, *mockEventRepo, *mockPlayerRepo, *
 	playerRepo.players["p1"] = p1
 	playerRepo.players["p2"] = p2
 
-	eventRepo.events["e1"] = &eventDomain.Event{ID: "e1", Status: "in_progress"}
+	eventRepo.events["e1"] = &eventdomain.Event{ID: "e1", Status: "in_progress"}
 
-	m := &eventDomain.Match{
+	m := &eventdomain.Match{
 		ID:      "m1",
 		EventID: "e1",
 		Stage:   "final",
@@ -35,8 +35,8 @@ func setupProposalFixtures() (*mockMatchRepo, *mockEventRepo, *mockPlayerRepo, *
 	return matchRepo, eventRepo, playerRepo, p1, p2
 }
 
-func sampleWinningSets() []eventDomain.MatchSet {
-	return []eventDomain.MatchSet{
+func sampleWinningSets() []eventdomain.MatchSet {
+	return []eventdomain.MatchSet{
 		{Number: 1, ScoreA: 11, ScoreB: 5},
 		{Number: 2, ScoreA: 11, ScoreB: 7},
 		{Number: 3, ScoreA: 11, ScoreB: 9},
@@ -86,7 +86,7 @@ func TestProposeMatchScoreUseCase(t *testing.T) {
 		// "m2" doesn't exist in matchRepo.matches yet — simulates a
 		// BuildBoardCards potential matchup with no real Match row.
 		matchRepo.findOrCreateID = "m2"
-		matchRepo.matches["m2"] = &eventDomain.Match{
+		matchRepo.matches["m2"] = &eventdomain.Match{
 			ID:      "m2",
 			EventID: "e1",
 			Stage:   "group",

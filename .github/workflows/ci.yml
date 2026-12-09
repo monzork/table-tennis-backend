@@ -6,10 +6,11 @@ on:
   pull_request:
     branches: [master]
 
-# Never let two deploys race: a newer push to master cancels an in-flight run.
+# Never let two deploys race. Only pull-request runs are cancelled when
+# superseded: cancelling a master run could stop it halfway through a migration.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Minimum total statement coverage over ./internal/... required to deploy.
@@ -100,38 +101,44 @@ jobs:
             coverage.txt
           retention-days: 14
 
-  # Render watches the `production` branch, not `master`. Promoting is just a
-  # fast-forward push, so the coverage gate above is the only thing standing
-  # between master and a deploy - and it needs no Render API key or deploy hook.
-  deploy:
-    name: Promote to production
-    needs: test
-    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+  # The race detector makes the suite ~10x slower, so it runs beside the coverage
+  # job instead of inside it. It skips the exhaustive single-threaded sweeps (the
+  # bracket seeding grid and the page/DB-failure simulations): they run in the
+  # coverage job and have no concurrency for the detector to look at.
+  race:
+    name: Race detector
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # full history: pushing from a shallow clone is unreliable
 
-      - name: Fast-forward production to the tested commit
-        run: |
-          if git push origin "${GITHUB_SHA}:refs/heads/production"; then
-            echo "🚀 Promoted \`${GITHUB_SHA::7}\` to production; Render will auto-deploy." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::error::Could not fast-forward production to ${GITHUB_SHA}. It has probably been pushed to directly and diverged from master; reconcile it by hand (git push origin master:production --force-with-lease) and re-run."
-            exit 1
-          fi
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Cache Go build and module caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-race-${{ runner.os }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-race-${{ runner.os }}-
+
+      - name: Test with -race
+        run: go test ./internal/... -race -skip 'TestKnockoutSeeds_|TestChampionshipSimulation|TestPagesSurviveDatabaseFailures'
 
   # Migrations aren't tracked in a table (see CLAUDE.md) - each cmd/migrate_0NN.go
   # is a one-off `//go:build ignore` script, so the only safe thing to run
-  # automatically is whichever of those files this push actually *added*. A
-  # modified/re-pushed one is never re-run here - fix forward with a new
-  # migration instead.
+  # automatically is whichever of those files were *added* since the commit
+  # production last deployed. A modified one is never re-run here - fix forward
+  # with a new migration instead. This runs BEFORE the promotion, so a failed
+  # migration stops the deploy instead of shipping code against the old schema;
+  # write migrations so the old code still works against the new schema.
   migrate:
     name: Run new migrations
-    needs: deploy
+    needs: [test, race]
     if: github.ref == 'refs/heads/master' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
@@ -147,8 +154,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          before="${{ github.event.before }}"
-          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+          # Diff against what production actually runs, so a superseded or
+          # skipped run can't lose its migrations. Fall back to the push's parent.
+          before=$(git rev-parse --verify -q origin/production || echo "")
+          if [ -z "$before" ]; then
             before=$(git rev-parse "${GITHUB_SHA}^" 2>/dev/null || echo "")
           fi
           if [ -z "$before" ]; then
@@ -168,7 +177,31 @@ jobs:
             exit 1
           fi
 
-          echo "$added" | while read -r script; do
+          for script in $added; do
             echo "▶ go run $script"
             go run "$script"
           done
+
+  # Render watches the `production` branch, not `master`. Promoting is just a
+  # fast-forward push, so the coverage gate above is the only thing standing
+  # between master and a deploy - and it needs no Render API key or deploy hook.
+  deploy:
+    name: Promote to production
+    needs: migrate
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: pushing from a shallow clone is unreliable
+
+      - name: Fast-forward production to the tested commit
+        run: |
+          if git push origin "${GITHUB_SHA}:refs/heads/production"; then
+            echo "🚀 Promoted \`${GITHUB_SHA::7}\` to production; Render will auto-deploy." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Could not fast-forward production to ${GITHUB_SHA}. It has probably been pushed to directly and diverged from master; reconcile it by hand (git push origin master:production --force-with-lease) and re-run."
+            exit 1
+          fi

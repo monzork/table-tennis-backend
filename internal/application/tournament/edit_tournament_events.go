@@ -11,9 +11,9 @@ import (
 
 	"table-tennis-backend/internal/domain/errs"
 
-	eventDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/idgen"
-	tournamentDomain "table-tennis-backend/internal/domain/tournament"
+	tournamentdomain "table-tennis-backend/internal/domain/tournament"
 )
 
 var (
@@ -40,7 +40,7 @@ var EventCategories = []OfferedEvent{
 }
 
 // YouthAges returns the youth brackets that have a singles event.
-func YouthAges(t *tournamentDomain.Tournament) map[string]bool {
+func YouthAges(t *tournamentdomain.Tournament) map[string]bool {
 	ages := map[string]bool{}
 	for _, e := range t.Events {
 		if e.Type == "singles" && e.AgeCategory != "" && e.AgeCategory != "open" {
@@ -51,7 +51,7 @@ func YouthAges(t *tournamentDomain.Tournament) map[string]bool {
 }
 
 // MissingCategories lists the adult events the tournament could still add.
-func MissingCategories(t *tournamentDomain.Tournament) []OfferedEvent {
+func MissingCategories(t *tournamentdomain.Tournament) []OfferedEvent {
 	existing := map[string]bool{}
 	for _, e := range t.Events {
 		if e.AgeCategory != "" && e.AgeCategory != "open" {
@@ -92,18 +92,18 @@ type EditEventsCommand struct {
 }
 
 type EditTournamentEventsUseCase struct {
-	tournamentRepo tournamentDomain.Repository
-	eventRepo      eventDomain.Repository
-	matchRepo      eventDomain.MatchRepository
+	tournamentRepo tournamentdomain.Repository
+	eventRepo      eventdomain.Repository
+	matchRepo      eventdomain.MatchRepository
 }
 
-func NewEditTournamentEventsUseCase(t tournamentDomain.Repository, e eventDomain.Repository, m eventDomain.MatchRepository) *EditTournamentEventsUseCase {
+func NewEditTournamentEventsUseCase(t tournamentdomain.Repository, e eventdomain.Repository, m eventdomain.MatchRepository) *EditTournamentEventsUseCase {
 	return &EditTournamentEventsUseCase{tournamentRepo: t, eventRepo: e, matchRepo: m}
 }
 
 // Execute adds, removes and changes a tournament's events, and carries the
 // tournament's new name, dates, tables and ranking down to them. Run it before
-// UpdateEventUseCase: it needs the old values to know what each event inherited.
+// UpdateTournamentUseCase: it needs the old values to know what each event inherited.
 //
 // ponytail: everything is checked before the first write, but the writes are
 // not one transaction; wrap them in one if a half-applied edit ever shows up.
@@ -132,7 +132,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 		tables = cmd.NumTables
 	}
 	if end.Before(start) {
-		return tournamentDomain.ErrInvalidTournamentDates
+		return tournamentdomain.ErrInvalidTournamentDates
 	}
 
 	changes := map[string]EventChange{}
@@ -141,9 +141,9 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 	}
 	had := YouthAges(parent)
 
-	var save, redraw []*eventDomain.Event
+	var save, redraw []*eventdomain.Event
 	var remove []string
-	loaded := make([]*eventDomain.Event, len(parent.Events))
+	loaded := make([]*eventdomain.Event, len(parent.Events))
 	reads, readCtx := errgroup.WithContext(ctx)
 	reads.SetLimit(4) // each event is itself several queries at once
 	for i, shallow := range parent.Events {
@@ -175,7 +175,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 			if err != nil {
 				return err
 			}
-			if active || e.Status == eventDomain.StatusFinished || (newFormat && e.ManualSeedingLocked) {
+			if active || e.Status == eventdomain.StatusFinished || (newFormat && e.ManualSeedingLocked) {
 				return fmt.Errorf("%w: %s", ErrEventHasPlay, e.Name)
 			}
 			if newFormat {
@@ -188,7 +188,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 			dirty = true
 		}
 		if cmd.SkipElo != parent.SkipElo {
-			if e.Status == eventDomain.StatusFinished {
+			if e.Status == eventdomain.StatusFinished {
 				return fmt.Errorf("%w: %s", ErrRankingHasPlay, e.Name)
 			}
 			e.SkipElo, dirty = cmd.SkipElo, true
@@ -211,7 +211,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 		}
 	}
 
-	var create []*eventDomain.Event
+	var create []*eventdomain.Event
 	add := func(label, tType, category, age string) error {
 		format := "groups_elimination"
 		if tType == "doubles" {
@@ -219,7 +219,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 		} else if tType == "teams" {
 			format = "round_robin"
 		}
-		e, err := eventDomain.NewEvent(idgen.Generate(), name+" - "+label, tType, format, category, age, start, end, []eventDomain.Rule{}, 2, nil, false)
+		e, err := eventdomain.NewEvent(idgen.Generate(), name+" - "+label, tType, format, category, age, start, end, []eventdomain.Rule{}, 2, nil, false)
 		if err != nil {
 			return err
 		}
@@ -227,7 +227,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 		create = append(create, e)
 		return nil
 	}
-	for _, age := range eventDomain.OrderedAgeCategories {
+	for _, age := range eventdomain.OrderedAgeCategories {
 		if age == "open" || had[age] || !slices.Contains(cmd.Youth, age) {
 			continue
 		}
@@ -246,7 +246,7 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 	}
 
 	for _, e := range redraw {
-		if err := (&eventDomain.OpenBracketSnakeSeeder{}).AssignGroups(e); err != nil {
+		if err := (&eventdomain.OpenBracketSnakeSeeder{}).AssignGroups(e); err != nil {
 			return err
 		}
 		if err := uc.matchRepo.DeleteByEvent(ctx, e.ID); err != nil {

@@ -6,7 +6,7 @@ import (
 
 	"table-tennis-backend/internal/domain/account"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentEvent "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
 
@@ -134,16 +134,16 @@ func (f *fakePlayerRepo) GetByGuardianAccountID(ctx context.Context, accountID s
 // playerApp.GetPlayerPendingMatchesUseCase) ─────────────────────────────────
 
 type fakeEventRepo struct {
-	tournamentEvent.Repository
-	eventsByPlayer map[string][]*tournamentEvent.Event
+	eventdomain.Repository
+	eventsByPlayer map[string][]*eventdomain.Event
 	err            error
 }
 
 func newFakeEventRepo() *fakeEventRepo {
-	return &fakeEventRepo{eventsByPlayer: make(map[string][]*tournamentEvent.Event)}
+	return &fakeEventRepo{eventsByPlayer: make(map[string][]*eventdomain.Event)}
 }
 
-func (f *fakeEventRepo) GetByParticipantID(ctx context.Context, playerID string) ([]*tournamentEvent.Event, error) {
+func (f *fakeEventRepo) GetByParticipantID(ctx context.Context, playerID string) ([]*eventdomain.Event, error) {
 	if f.err != nil {
 		return nil, f.err
 	}

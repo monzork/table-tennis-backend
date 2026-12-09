@@ -2,14 +2,14 @@ package event
 
 import (
 	"context"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
 type ToggleSeedingLockUseCase struct {
-	repo tournamentDomain.Repository
+	repo eventdomain.Repository
 }
 
-func NewToggleSeedingLockUseCase(repo tournamentDomain.Repository) *ToggleSeedingLockUseCase {
+func NewToggleSeedingLockUseCase(repo eventdomain.Repository) *ToggleSeedingLockUseCase {
 	return &ToggleSeedingLockUseCase{repo: repo}
 }
 

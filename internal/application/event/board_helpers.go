@@ -7,7 +7,7 @@ import (
 
 	"table-tennis-backend/internal/domain/bracket"
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 )
 
@@ -17,13 +17,13 @@ const restBetweenMatches = 15 * time.Minute
 // BuildBoardCards builds scheduled, in-progress, and finished BoardCard slices from a
 // single tournament event and its division definitions. The greedy rest-interleaving
 // scheduler ensures players have adequate rest between matches.
-func BuildBoardCards(t *tournamentDomain.Event, divs []*divisionDomain.Division) (scheduled, inProgress, finished []BoardCard) {
+func BuildBoardCards(t *eventdomain.Event, divs []*divisionDomain.Division) (scheduled, inProgress, finished []BoardCard) {
 	return BuildBoardCardsWith(t, divs, nil)
 }
 
 // BuildBoardCardsWith is BuildBoardCards for a caller that already built the
 // event's bracket; nil builds it when it is needed.
-func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Division, vm *bracket.Bracket) (scheduled, inProgress, finished []BoardCard) {
+func BuildBoardCardsWith(t *eventdomain.Event, divs []*divisionDomain.Division, vm *bracket.Bracket) (scheduled, inProgress, finished []BoardCard) {
 	nameOf := teamLabel
 	idOf := func(players []*playerDomain.Player) string {
 		if len(players) == 0 {
@@ -73,8 +73,8 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 		if m.TeamMatchID != nil { // skip sub-matches
 			continue
 		}
-		projWinA, projLossA := tournamentDomain.ProjectedEloDelta(m.MatchType, m.TeamA, m.TeamB)
-		projWinB, projLossB := tournamentDomain.ProjectedEloDelta(m.MatchType, m.TeamB, m.TeamA)
+		projWinA, projLossA := eventdomain.ProjectedEloDelta(m.MatchType, m.TeamA, m.TeamB)
+		projWinB, projLossB := eventdomain.ProjectedEloDelta(m.MatchType, m.TeamB, m.TeamA)
 		if t.SkipElo { // no Elo is applied, so don't show projections or previews
 			projWinA, projLossA, projWinB, projLossB = nil, nil, nil, nil
 		}
@@ -88,7 +88,7 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 		// wrong number; leave it blank instead.
 		eloDeltaA, eloDeltaB := m.EloDeltaA, m.EloDeltaB
 		eloDeltaIsPreview := false
-		if !t.SkipElo && eloDeltaA == nil && t.Status != tournamentDomain.StatusFinished && m.Status == tournamentDomain.StatusFinished && m.WinnerTeam != "" && !m.IsForfeit {
+		if !t.SkipElo && eloDeltaA == nil && t.Status != eventdomain.StatusFinished && m.Status == eventdomain.StatusFinished && m.WinnerTeam != "" && !m.IsForfeit {
 			if m.WinnerTeam == "A" {
 				eloDeltaA, eloDeltaB = projWinA, projLossB
 			} else {
@@ -139,9 +139,9 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 			card.SubMatches = subMatchCards(t.Matches, m.ID, nameOf)
 		}
 		switch m.Status {
-		case tournamentDomain.StatusInProgress:
+		case eventdomain.StatusInProgress:
 			inProgress = append(inProgress, card)
-		case tournamentDomain.StatusFinished, tournamentDomain.StatusDoubleForfeit:
+		case eventdomain.StatusFinished, eventdomain.StatusDoubleForfeit:
 			finished = append(finished, card)
 		default:
 			scheduled = append(scheduled, card)
@@ -154,7 +154,7 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 	// predicted later-round pairings no longer match what was really played —
 	// matchExists() then can't find them and they'd show up as phantom "scheduled"
 	// matches even though the division already has a champion.
-	if t.Status != tournamentDomain.StatusFinished {
+	if t.Status != eventdomain.StatusFinished {
 		if vm == nil {
 			vm = bracket.BuildBracket(t, divs, nil)
 		}
@@ -166,7 +166,7 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 							groupName := findGroupName(mv.Player1.ID)
 							scheduled = append(scheduled, BoardCard{
 								MatchID:      "",
-								Status:       tournamentDomain.StatusScheduled,
+								Status:       eventdomain.StatusScheduled,
 								Stage:        mv.Stage,
 								BestOf:       mv.BestOf,
 								PlayerAName:  playerLabel(mv.Player1),
@@ -187,7 +187,7 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 							if !matchExists(t.Matches, mv.Player1.ID, mv.Player2.ID, mv.Stage) {
 								scheduled = append(scheduled, BoardCard{
 									MatchID:      "",
-									Status:       tournamentDomain.StatusScheduled,
+									Status:       eventdomain.StatusScheduled,
 									Stage:        mv.Stage,
 									BestOf:       mv.BestOf,
 									PlayerAName:  playerLabel(mv.Player1),
@@ -218,7 +218,7 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 									if !matchExists(t.Matches, bmv.Player1.Player.ID, bmv.Player2.Player.ID, bmv.Stage) {
 										scheduled = append(scheduled, BoardCard{
 											MatchID:      "",
-											Status:       tournamentDomain.StatusScheduled,
+											Status:       eventdomain.StatusScheduled,
 											Stage:        bmv.Stage,
 											BestOf:       bmv.BestOf,
 											PlayerAName:  playerLabel(bmv.Player1.Player),
@@ -242,7 +242,7 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 								if !matchExists(t.Matches, bmv.Player1.Player.ID, bmv.Player2.Player.ID, bmv.Stage) {
 									scheduled = append(scheduled, BoardCard{
 										MatchID:      "",
-										Status:       tournamentDomain.StatusScheduled,
+										Status:       eventdomain.StatusScheduled,
 										Stage:        bmv.Stage,
 										BestOf:       bmv.BestOf,
 										PlayerAName:  playerLabel(bmv.Player1.Player),
@@ -273,11 +273,11 @@ func BuildBoardCardsWith(t *tournamentDomain.Event, divs []*divisionDomain.Divis
 	// Walkovers aren't played, so they neither tire a player nor count as a
 	// game played.
 	for _, m := range t.Matches {
-		if (m.Status != tournamentDomain.StatusInProgress && m.Status != tournamentDomain.StatusFinished) || m.IsForfeit {
+		if (m.Status != eventdomain.StatusInProgress && m.Status != eventdomain.StatusFinished) || m.IsForfeit {
 			continue
 		}
 		free := now.Add(restBetweenMatches)
-		if m.Status == tournamentDomain.StatusFinished && m.UpdatedAt != nil {
+		if m.Status == eventdomain.StatusFinished && m.UpdatedAt != nil {
 			free = m.UpdatedAt.Add(restBetweenMatches)
 		}
 		for _, p := range append(append([]*playerDomain.Player{}, m.TeamA...), m.TeamB...) {
@@ -433,7 +433,7 @@ func placeholderSubMatches(teamFormat string) []SubMatchCard {
 	}
 	subs := make([]SubMatchCard, teamRubbers)
 	for i := range subs {
-		subs[i] = SubMatchCard{Number: i + 1, IsDoubles: i+1 == doubles, Status: tournamentDomain.StatusScheduled, PlayerAName: "TBD", PlayerBName: "TBD"}
+		subs[i] = SubMatchCard{Number: i + 1, IsDoubles: i+1 == doubles, Status: eventdomain.StatusScheduled, PlayerAName: "TBD", PlayerBName: "TBD"}
 	}
 	return subs
 }
@@ -442,14 +442,14 @@ const teamRubbers = 5
 
 // BuildTableVMs builds a list of TableVM values from the event's total tables,
 // marking any table currently occupied by an in-progress match.
-func BuildTableVMs(t *tournamentDomain.Event, excludeMatchID string, globalOccupied []int) []TableVM {
+func BuildTableVMs(t *eventdomain.Event, excludeMatchID string, globalOccupied []int) []TableVM {
 	var tables []TableVM
 	if t == nil || t.NumTables <= 0 {
 		return tables
 	}
 	used := make(map[int]bool)
 	for _, m := range t.Matches {
-		if m.Status == tournamentDomain.StatusInProgress && m.TableNumber != nil {
+		if m.Status == eventdomain.StatusInProgress && m.TableNumber != nil {
 			if m.ID != excludeMatchID {
 				used[*m.TableNumber] = true
 			}
@@ -490,8 +490,8 @@ func WithMatches(tables []TableVM, inProgress []BoardCard) []TableVM {
 }
 
 // subMatchCards returns the rubbers of a team match ordered by round, numbered from 1.
-func subMatchCards(matches []tournamentDomain.Match, parentID string, nameOf func([]*playerDomain.Player) string) []SubMatchCard {
-	var subs []tournamentDomain.Match
+func subMatchCards(matches []eventdomain.Match, parentID string, nameOf func([]*playerDomain.Player) string) []SubMatchCard {
+	var subs []eventdomain.Match
 	for _, m := range matches {
 		if m.TeamMatchID != nil && *m.TeamMatchID == parentID {
 			subs = append(subs, m)
@@ -506,7 +506,7 @@ func subMatchCards(matches []tournamentDomain.Match, parentID string, nameOf fun
 }
 
 // matchExists reports whether a match between two players already exists in the given stage.
-func matchExists(matches []tournamentDomain.Match, p1ID, p2ID string, stage string) bool {
+func matchExists(matches []eventdomain.Match, p1ID, p2ID string, stage string) bool {
 	for _, m := range matches {
 		if m.TeamMatchID != nil {
 			continue
@@ -575,10 +575,10 @@ func shortGroupName(name string) string {
 
 // markWaiting sets WaitingSince on the scheduled cards from when each free
 // player last finished a match in this event.
-func markWaiting(matches []tournamentDomain.Match, scheduled []BoardCard) {
+func markWaiting(matches []eventdomain.Match, scheduled []BoardCard) {
 	lastPlayed := map[string]time.Time{}
 	for _, m := range matches {
-		if m.TeamMatchID != nil || m.Status != tournamentDomain.StatusFinished || m.UpdatedAt == nil {
+		if m.TeamMatchID != nil || m.Status != eventdomain.StatusFinished || m.UpdatedAt == nil {
 			continue
 		}
 		for _, side := range [][]*playerDomain.Player{m.TeamA, m.TeamB} {

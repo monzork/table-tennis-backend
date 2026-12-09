@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 	playerDomain "table-tennis-backend/internal/domain/player"
 	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/handler"
@@ -32,7 +32,7 @@ func TestEventHandlerDirectly(t *testing.T) {
 	playerRepo.Save(context.Background(), p1)
 	playerRepo.Save(context.Background(), p2)
 
-	tourney, _ := tournamentDomain.NewEvent(uuid.New().String(), "Comp Test Event", "singles", "elimination", "open", "", time.Now(), time.Now(), []tournamentDomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
+	tourney, _ := eventdomain.NewEvent(uuid.New().String(), "Comp Test Event", "singles", "elimination", "open", "", time.Now(), time.Now(), []eventdomain.Rule{}, 2, []*playerDomain.Player{p1, p2}, false)
 	tournamentRepo := bunRepo.NewEventRepository(db)
 	tournamentRepo.Save(context.Background(), tourney)
 	validID := tourney.ID
@@ -161,11 +161,11 @@ func TestEventHandlerDirectly(t *testing.T) {
 		p1 := &playerDomain.Player{ID: "p1"}
 		p2 := &playerDomain.Player{ID: "p2"}
 
-		evGroups := &tournamentDomain.Event{
+		evGroups := &eventdomain.Event{
 			ID:     "e1",
 			Format: "groups_elimination",
 			Type:   "singles",
-			Matches: []tournamentDomain.Match{
+			Matches: []eventdomain.Match{
 				{
 					ID:     "m1",
 					Status: "in_progress",
@@ -181,7 +181,7 @@ func TestEventHandlerDirectly(t *testing.T) {
 					TeamB:  []*playerDomain.Player{},
 				},
 			},
-			Groups: []tournamentDomain.Group{
+			Groups: []eventdomain.Group{
 				{
 					ID:      "g1",
 					Name:    "Group 1 - Foo",
@@ -191,12 +191,12 @@ func TestEventHandlerDirectly(t *testing.T) {
 			Participants: []*playerDomain.Player{p1, p2},
 		}
 
-		evRoundRobin := &tournamentDomain.Event{
+		evRoundRobin := &eventdomain.Event{
 			ID:           "e2",
 			Format:       "round_robin",
 			Type:         "singles",
 			Participants: []*playerDomain.Player{p1, p2},
-			Matches: []tournamentDomain.Match{
+			Matches: []eventdomain.Match{
 				{
 					ID:     "m3",
 					Status: "scheduled",
@@ -207,7 +207,7 @@ func TestEventHandlerDirectly(t *testing.T) {
 			},
 		}
 
-		evElimination := &tournamentDomain.Event{
+		evElimination := &eventdomain.Event{
 			ID:           "e3",
 			Format:       "elimination",
 			Type:         "singles",

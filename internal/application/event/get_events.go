@@ -2,17 +2,17 @@ package event
 
 import (
 	"context"
-	tournamentDomain "table-tennis-backend/internal/domain/event"
+	eventdomain "table-tennis-backend/internal/domain/event"
 )
 
-type GetTournamentsUseCase struct {
-	repo tournamentDomain.Repository
+type GetEventsUseCase struct {
+	repo eventdomain.Repository
 }
 
-func NewGetTournamentsUseCase(repo tournamentDomain.Repository) *GetTournamentsUseCase {
-	return &GetTournamentsUseCase{repo: repo}
+func NewGetEventsUseCase(repo eventdomain.Repository) *GetEventsUseCase {
+	return &GetEventsUseCase{repo: repo}
 }
 
-func (uc *GetTournamentsUseCase) Execute(ctx context.Context) ([]*tournamentDomain.Event, error) {
+func (uc *GetEventsUseCase) Execute(ctx context.Context) ([]*eventdomain.Event, error) {
 	return uc.repo.GetAll(ctx)
 }
