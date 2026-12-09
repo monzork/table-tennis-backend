@@ -1,0 +1,51 @@
+{{/* One auto-provisioned category. Params: Key (SinglesMen…), Icon, Kind (i18n key), Who (i18n key), Gender (M|F|""), Elo (Singles|Doubles), Checked, Format, Ages, Players, T */}}
+{{$k := .Key}}
+<div id="card{{$k}}" class="p-4 rounded-xl border border-white/5 bg-black/20 space-y-3 transition-all hover:border-white/10 {{if not .Checked}}opacity-40 grayscale{{end}}">
+    <label class="flex items-center justify-between border-b border-white/5 pb-2 cursor-pointer">
+        <span class="flex flex-col">
+            <span class="text-xs font-bold text-white">{{.Icon}} {{t .T .Kind}}</span>
+            <span class="text-[9px] text-gray-500 uppercase mt-0.5 font-bold">{{t .T .Who}}</span>
+        </span>
+        <input type="checkbox" name="auto{{$k}}" {{if .Checked}}checked{{end}} onchange="toggleCategory(this, '{{$k}}')" class="accent-white h-5 w-5 cursor-pointer">
+    </label>
+
+    <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+            <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.format_label"}}</label>
+            <select name="format{{$k}}" {{if not .Checked}}disabled{{end}} onchange="document.getElementById('passCount{{$k}}Container').hidden = this.value !== 'groups_elimination'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all cursor-pointer">
+                <option value="groups_elimination" {{if eq .Format "groups_elimination"}}selected{{end}}>{{t .T "admin.tournaments.fmt_group_ko"}}</option>
+                <option value="elimination" {{if eq .Format "elimination"}}selected{{end}}>{{t .T "admin.tournaments.fmt_elimination"}}</option>
+                <option value="round_robin" {{if eq .Format "round_robin"}}selected{{end}}>{{t .T "admin.tournaments.fmt_round_robin"}}</option>
+            </select>
+        </div>
+        <div class="space-y-1" id="passCount{{$k}}Container" {{if ne .Format "groups_elimination"}}hidden{{end}}>
+            <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.pass_count_label"}}</label>
+            <input type="number" name="groupPassCount{{$k}}" value="2" min="1" {{if not .Checked}}disabled{{end}} class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+        </div>
+    </div>
+
+    <div class="space-y-1">
+        <div class="flex items-center justify-between">
+            <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.player_pool_label"}}</label>
+            <span class="text-[10px] text-gray-500 pool-count"></span>
+        </div>
+        <select name="participantIds{{$k}}[]" multiple {{if not .Checked}}disabled{{end}} onchange="countPool(this)" class="pool w-full bg-black/40 border border-white/10 rounded-lg p-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+            {{$g := .Gender}}{{$e := .Elo}}{{$on := .Checked}}
+            {{range .Players}}{{if or (not $g) (eq .Gender $g)}}
+            <option value="{{.ID}}" {{if $on}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{if eq $e "Doubles"}}{{.DoublesElo}}{{else}}{{.SinglesElo}}{{end}})</option>
+            {{end}}{{end}}
+        </select>
+    </div>
+
+    {{if .Ages}}
+    <div class="space-y-1">
+        <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.age_categories_label"}}</label>
+        <div class="flex flex-wrap gap-3">
+            <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategories{{$k}}[]" value="u11" {{if not $on}}disabled{{end}} class="age-tier-checkbox accent-white h-3.5 w-3.5"><span class="uppercase">u11</span></label>
+            <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategories{{$k}}[]" value="u13" {{if not $on}}disabled{{end}} class="age-tier-checkbox accent-white h-3.5 w-3.5"><span class="uppercase">u13</span></label>
+            <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategories{{$k}}[]" value="u15" {{if not $on}}disabled{{end}} class="age-tier-checkbox accent-white h-3.5 w-3.5"><span class="uppercase">u15</span></label>
+            <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategories{{$k}}[]" value="u17" {{if not $on}}disabled{{end}} class="age-tier-checkbox accent-white h-3.5 w-3.5"><span class="uppercase">u17</span></label>
+        </div>
+    </div>
+    {{end}}
+</div>

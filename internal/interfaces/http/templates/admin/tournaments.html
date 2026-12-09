@@ -80,6 +80,11 @@ function onYouthBox(box) {
     }
 }
 
+// "selected/total" next to each player pool.
+function countPool(sel) {
+    sel.closest('div.space-y-1').querySelector('.pool-count').textContent = sel.selectedOptions.length + '/' + sel.options.length;
+}
+
 let customSinglesCounter = 0;
 function addCustomSinglesEvent() {
     const tpl = document.getElementById('customSinglesTemplate');

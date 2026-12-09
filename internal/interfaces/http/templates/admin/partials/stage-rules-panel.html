@@ -1,0 +1,17 @@
+{{/* Collapsible best-of / points-to-win editor. Params: ID (panel id), Rules (existing []StageRule, may be nil), T */}}
+{{$T := .T}}{{$rules := .Rules}}
+<div class="space-y-2">
+    <button type="button" aria-expanded="false" aria-controls="{{.ID}}" onclick="var p=document.getElementById('{{.ID}}'); p.hidden=!p.hidden; this.setAttribute('aria-expanded', !p.hidden); this.querySelector('.toggle-arrow').textContent = p.hidden ? '{{t $T "admin.event_form.expand"}}' : '{{t $T "admin.event_form.collapse"}}'" class="w-full flex items-center justify-between">
+        <span class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t $T "admin.event_form.match_rules_label"}}</span>
+        <span class="toggle-arrow text-[10px] text-gray-400 uppercase tracking-widest">{{t $T "admin.event_form.expand"}}</span>
+    </button>
+    <p class="text-[10px] text-gray-500">{{t $T "admin.events.match_rules_desc"}}</p>
+    <div id="{{.ID}}" hidden class="space-y-2">
+        {{template "admin/partials/stage-rule-row" (dict "T" $T "Rules" $rules "Stage" "group" "Label" "admin.event_form.stage_group" "BestOf" 5)}}
+        {{template "admin/partials/stage-rule-row" (dict "T" $T "Rules" $rules "Stage" "r32" "Label" "admin.event_form.stage_r32" "BestOf" 5)}}
+        {{template "admin/partials/stage-rule-row" (dict "T" $T "Rules" $rules "Stage" "r16" "Label" "admin.event_form.stage_r16" "BestOf" 5)}}
+        {{template "admin/partials/stage-rule-row" (dict "T" $T "Rules" $rules "Stage" "quarterfinal" "Label" "admin.event_form.stage_qf" "BestOf" 7)}}
+        {{template "admin/partials/stage-rule-row" (dict "T" $T "Rules" $rules "Stage" "semifinal" "Label" "admin.event_form.stage_sf" "BestOf" 7)}}
+        {{template "admin/partials/stage-rule-row" (dict "T" $T "Rules" $rules "Stage" "final" "Label" "admin.event_form.stage_final" "BestOf" 7)}}
+    </div>
+</div>
