@@ -42,7 +42,7 @@
             <span class="text-white font-bold tracking-widest text-xs uppercase">{{if eq .Lang "es"}}Procesando...{{else}}Processing...{{end}}</span>
         </div>
     </div>
-    <nav aria-label="{{t .T "a11y.nav_main"}}" class="glass border-b border-white/10 sticky top-0 z-50">
+    <nav aria-label="{{t .T "a11y.nav_main"}}" class="glass border-b border-white/10 relative sm:sticky sm:top-0 z-50">
         <div class="container mx-auto px-4 sm:px-6 h-auto sm:h-16 py-3 sm:py-0 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0">
             <a href="/admin" class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-sm flex items-center justify-center overflow-hidden">
@@ -53,7 +53,7 @@
                     <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1">{{if eq .Lang "es"}}Portal de Administración{{else}}Admin Portal{{end}}</span>
                 </div>
             </a>
-            <div class="flex gap-4 sm:gap-6 font-semibold text-xs sm:text-sm tracking-wider uppercase text-gray-400 items-center overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 hide-scrollbar justify-start sm:justify-end shrink-0">
+            <div class="flex gap-4 sm:gap-6 font-semibold text-xs sm:text-sm tracking-wider uppercase text-gray-400 items-center flex-wrap w-full sm:w-auto justify-center sm:justify-end gap-y-3">
                 <a href="/admin" class="hover:text-white transition-colors proj-hide">{{t .T "nav.dashboard"}}</a>
                 <a href="/admin/players" class="hover:text-white transition-colors proj-hide">{{t .T "nav.players"}}</a>
                 <a href="/admin/tournaments" class="hover:text-white transition-colors proj-hide">{{t .T "nav.tournaments"}}</a>
