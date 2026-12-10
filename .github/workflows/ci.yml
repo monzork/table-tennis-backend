@@ -38,7 +38,7 @@ jobs:
       # everything and pays full price. The restore-keys fallback degrades
       # gracefully instead - a stale cache still covers most dependency builds.
       - name: Cache Go build and module caches
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/go-build
@@ -121,7 +121,7 @@ jobs:
           cache: false
 
       - name: Cache Go build and module caches
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/go-build
