@@ -1,20 +1,20 @@
 {{define "admin/partials/player-row"}}
-<tr class="hover:bg-white/5 transition-colors group flex flex-col sm:table-row max-sm:border-b max-sm:border-white/10 p-5 sm:p-0 relative gap-1 sm:gap-0" id="player-{{.Player.ID}}">
-    <td class="block sm:table-cell p-0 sm:p-4 font-semibold text-xl sm:text-base mb-1 sm:mb-0">{{.Player.FirstNameWithSecond}} <span class="uppercase font-bold">{{.Player.LastNameWithSecond}}</span></td>
-    <td class="block sm:table-cell p-0 sm:p-4 text-gray-400 font-mono text-xs mb-1 sm:mb-0"><span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t .T "admin.player_row.national_id"}}</span>{{if .Player.NationalID}}{{.Player.NationalID}}{{else}}-{{end}}</td>
-    <td class="block sm:table-cell p-0 sm:p-4 text-gray-400 mb-1 sm:mb-0 flex justify-between sm:table-cell"><span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.nationality"}}</span><span>{{.Player.Country}}</span></td>
-    <td class="block sm:table-cell p-0 sm:p-4 text-gray-400 mb-1 sm:mb-0 flex justify-between sm:table-cell"><span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.department"}}</span><span>{{.Player.Department}}</span></td>
-    <td class="block sm:table-cell p-0 sm:p-4 text-gray-400 mb-1 sm:mb-0 flex justify-between sm:table-cell"><span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.gender"}}</span><span>{{.Player.Gender}}</span></td>
-    <td class="block sm:table-cell p-0 sm:p-4 text-white font-bold mb-1 sm:mb-0 flex justify-between sm:table-cell items-center"><span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.singles_elo"}}</span><span class="bg-white/10 sm:bg-transparent px-2 py-0.5 sm:px-0 sm:py-0 rounded-sm">{{.Player.SinglesElo}}</span></td>
-    <td class="block sm:table-cell p-0 sm:p-4 text-white font-bold mb-3 sm:mb-0 flex justify-between sm:table-cell items-center"><span class="sm:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.doubles_elo"}}</span><span class="bg-white/10 sm:bg-transparent px-2 py-0.5 sm:px-0 sm:py-0 rounded-sm">{{.Player.DoublesElo}}</span></td>
-    <td class="block sm:table-cell p-0 sm:p-4 mt-2 sm:mt-0 pt-3 sm:pt-0 border-t border-white/10 sm:border-t-0 w-full sm:w-auto">
-        <div class="flex gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity justify-between sm:justify-end w-full">
+<tr class="hover:bg-white/5 transition-colors group flex flex-col xl:table-row max-xl:border-b max-xl:border-white/10 p-5 xl:p-0 relative gap-1 xl:gap-0" id="player-{{.Player.ID}}">
+    <td class="block xl:table-cell p-0 xl:p-4 font-semibold text-xl xl:text-base mb-1 xl:mb-0">{{.Player.FirstNameWithSecond}} <span class="uppercase font-bold">{{.Player.LastNameWithSecond}}</span></td>
+    <td class="block xl:table-cell p-0 xl:p-4 text-gray-400 font-mono text-xs mb-1 xl:mb-0"><span class="xl:hidden font-bold uppercase text-[9px] text-gray-500 mr-2">{{t .T "admin.player_row.national_id"}}</span>{{if .Player.NationalID}}{{.Player.NationalID}}{{else}}-{{end}}</td>
+    <td class="block xl:table-cell p-0 xl:p-4 text-gray-400 mb-1 xl:mb-0 flex justify-between xl:table-cell"><span class="xl:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.nationality"}}</span><span>{{.Player.Country}}</span></td>
+    <td class="block xl:table-cell p-0 xl:p-4 text-gray-400 mb-1 xl:mb-0 flex justify-between xl:table-cell"><span class="xl:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.department"}}</span><span>{{.Player.Department}}</span></td>
+    <td class="block xl:table-cell p-0 xl:p-4 text-gray-400 mb-1 xl:mb-0 flex justify-between xl:table-cell"><span class="xl:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.gender"}}</span><span>{{.Player.Gender}}</span></td>
+    <td class="block xl:table-cell p-0 xl:p-4 text-white font-bold mb-1 xl:mb-0 flex justify-between xl:table-cell items-center"><span class="xl:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.singles_elo"}}</span><span class="bg-white/10 xl:bg-transparent px-2 py-0.5 xl:px-0 xl:py-0 rounded-sm">{{.Player.SinglesElo}}</span></td>
+    <td class="block xl:table-cell p-0 xl:p-4 text-white font-bold mb-3 xl:mb-0 flex justify-between xl:table-cell items-center"><span class="xl:hidden font-bold uppercase text-[9px] text-gray-500 mr-2 mt-0.5">{{t .T "admin.player_row.doubles_elo"}}</span><span class="bg-white/10 xl:bg-transparent px-2 py-0.5 xl:px-0 xl:py-0 rounded-sm">{{.Player.DoublesElo}}</span></td>
+    <td class="block xl:table-cell p-0 xl:p-4 mt-2 xl:mt-0 pt-3 xl:pt-0 border-t border-white/10 xl:border-t-0 w-full xl:w-auto">
+        <div class="flex gap-2 opacity-100 xl:opacity-0 group-hover:opacity-100 transition-opacity justify-between xl:justify-end w-full">
             {{if .Player.WhatsAppNumber}}
             <a
                 href="https://wa.me/{{cleanPhone .Player.WhatsAppNumber}}"
                 target="_blank"
                 title="{{t .T "admin.player_row.wa_title"}}"
-                class="text-[10px] font-bold uppercase tracking-widest text-green-500 hover:text-white border border-green-900/50 hover:border-green-500 hover:bg-green-600 px-3 py-2 sm:py-1.5 rounded-lg transition-all flex-1 sm:flex-none text-center flex items-center justify-center">
+                class="text-[10px] font-bold uppercase tracking-widest text-green-500 hover:text-white border border-green-900/50 hover:border-green-500 hover:bg-green-600 px-3 py-2 xl:py-1.5 rounded-lg transition-all flex-1 xl:flex-none text-center flex items-center justify-center">
                 {{t .T "admin.player_row.wa"}}
             </a>
             {{end}}
@@ -22,7 +22,7 @@
                 hx-get="/players/{{.Player.ID}}/edit"
                 hx-target="#edit-modal-content"
                 hx-on:click="document.getElementById('edit-player-modal').showModal()"
-                class="text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-white border border-white/10 hover:border-white/30 px-3 py-2 sm:py-1.5 rounded-lg transition-all flex-1 sm:flex-none text-center">
+                class="text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-white border border-white/10 hover:border-white/30 px-3 py-2 xl:py-1.5 rounded-lg transition-all flex-1 xl:flex-none text-center">
                 {{t .T "admin.common.edit"}}
             </button>
             <button
@@ -30,7 +30,7 @@
                 hx-confirm="{{t .T "admin.player_row.confirm_delete"}}"
                 hx-target="closest tr"
                 hx-swap="outerHTML swap:0.5s"
-                class="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-white hover:bg-red-700 border border-red-900/50 hover:border-red-700 px-3 py-2 sm:py-1.5 rounded-lg transition-all flex-1 sm:flex-none text-center">
+                class="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-white hover:bg-red-700 border border-red-900/50 hover:border-red-700 px-3 py-2 xl:py-1.5 rounded-lg transition-all flex-1 xl:flex-none text-center">
                 {{t .T "admin.common.delete"}}
             </button>
         </div>

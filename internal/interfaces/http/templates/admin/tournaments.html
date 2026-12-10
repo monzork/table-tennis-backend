@@ -17,9 +17,9 @@
         </div>
     </header>
 
-    <div class="glass rounded-2xl overflow-hidden border border-white/10">
-        <table class="w-full text-left border-collapse block sm:table sm:whitespace-nowrap">
-            <thead class="hidden sm:table-header-group">
+    <div class="glass rounded-2xl overflow-x-auto border border-white/10">
+        <table class="w-full text-left border-collapse block xl:table xl:whitespace-nowrap">
+            <thead class="hidden xl:table-header-group">
                 <tr class="bg-black/40 border-b border-white/10">
                     <th scope="col" class="p-4 w-12"><input type="checkbox" id="select-all-tournaments" hx-on:change="document.querySelectorAll('.tournament-checkbox').forEach(cb => cb.checked = this.checked)" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer"></th>
                     <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_name"}}</th>
@@ -30,7 +30,7 @@
                     <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_actions"}}</th>
                 </tr>
             </thead>
-            <tbody id="tournament-list" class="divide-y divide-white/10 block sm:table-row-group">
+            <tbody id="tournament-list" class="divide-y divide-white/10 block xl:table-row-group">
                 {{range .Tournaments}}
                 {{template "admin/partials/tournament-row" (dict "Tournament" . "T" $.T)}}
                 {{else}}
