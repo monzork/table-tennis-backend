@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"sync"
@@ -22,8 +23,8 @@ type PushMessage struct {
 	URL   string `json:"url"`
 }
 
-func (uc *BroadcastPushNotificationUseCase) Execute(message PushMessage) error {
-	subs, err := uc.repo.GetAll()
+func (uc *BroadcastPushNotificationUseCase) Execute(ctx context.Context, message PushMessage) error {
+	subs, err := uc.repo.GetAll(ctx)
 	if err != nil {
 		return err
 	}
@@ -46,7 +47,11 @@ func (uc *BroadcastPushNotificationUseCase) Execute(message PushMessage) error {
 			if err != nil {
 				slog.Error("Failed to send push notification", "endpoint", sub.Endpoint, "err", err)
 			} else if gone {
-				_ = uc.repo.DeleteByEndpoint(sub.Endpoint)
+				// Best-effort cleanup: an expired endpoint that survives is
+				// pruned on the next broadcast.
+				if derr := uc.repo.DeleteByEndpoint(ctx, sub.Endpoint); derr != nil {
+					slog.Warn("Failed to delete expired push subscription", "endpoint", sub.Endpoint, "err", derr)
+				}
 			}
 		}()
 	}

@@ -3,6 +3,7 @@ package match_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -1284,4 +1285,24 @@ func TestStartMatchUseCase_MoveTable(t *testing.T) {
 	if _, err := uc.MoveTable(ctx, "missing", 3); err == nil {
 		t.Fatal("an unknown match is refused")
 	}
+}
+
+func (m *mockPlayerRepo) FindByName(ctx context.Context, first, second, last, secondLast, country string) (*playerDomain.Player, error) {
+	for _, p := range m.players {
+		if strings.EqualFold(p.FirstName, first) && strings.EqualFold(p.SecondName, second) && strings.EqualFold(p.LastName, last) &&
+			strings.EqualFold(p.SecondLastName, secondLast) && (country == "" || strings.EqualFold(p.Country, country)) {
+			return p, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *mockPlayerRepo) GetClaimed(ctx context.Context) ([]*playerDomain.Player, error) {
+	var out []*playerDomain.Player
+	for _, p := range m.players {
+		if p.ClaimedByAccountID != nil {
+			out = append(out, p)
+		}
+	}
+	return out, nil
 }

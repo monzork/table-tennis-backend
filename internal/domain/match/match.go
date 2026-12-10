@@ -76,9 +76,25 @@ func FFTTPoints(rA, rB int, wonMatch bool, coeff float64) float64 {
 	return math.Round(raw*coeff*10) / 10
 }
 
+// standardEloPointsF is StandardEloPoints for fractional ratings (a pair's
+// average is not always a whole number).
+func standardEloPointsF(rA, rB float64, wonMatch bool, kFactor float64) float64 {
+	expectedA := 1.0 / (1.0 + math.Pow(10.0, (rB-rA)/400.0))
+	actualA := 0.0
+	if wonMatch {
+		actualA = 1.0
+	}
+	return math.Round(kFactor*(actualA-expectedA)*10) / 10
+}
+
 // CalculateAndApplyElo computes and applies rating adjustments after a match.
 // By default, it uses the standard internationally recognized Elo rating system (K-factor = 32),
 // which is highly recommended for standard player pools like Nicaragua.
+//
+// The exchange is zero-sum: the whole-point change is worked out once for the
+// winning side and the losing side gets exactly the opposite, so rounding can
+// never mint or destroy rating points. A pair's rating is the exact (not
+// truncated) average of its members, and both members move by the same amount.
 func CalculateAndApplyElo(matchType string, teamA, teamB []*player.Player, winnerTeam string) {
 	if len(teamA) == 0 || len(teamB) == 0 {
 		return
@@ -93,24 +109,19 @@ func CalculateAndApplyElo(matchType string, teamA, teamB []*player.Player, winne
 	kFactor := DefaultKFactor
 
 	if matchType == "doubles" && len(teamA) == 2 && len(teamB) == 2 {
-		rA := (int(teamA[0].DoublesElo) + int(teamA[1].DoublesElo)) / 2
-		rB := (int(teamB[0].DoublesElo) + int(teamB[1].DoublesElo)) / 2
+		rA := (float64(teamA[0].DoublesElo) + float64(teamA[1].DoublesElo)) / 2
+		rB := (float64(teamB[0].DoublesElo) + float64(teamB[1].DoublesElo)) / 2
 
-		deltaA := StandardEloPoints(rA, rB, wonA, kFactor)
-		deltaB := StandardEloPoints(rB, rA, wonB, kFactor)
+		d := int(math.Round(standardEloPointsF(rA, rB, wonA, kFactor)))
 
-		teamA[0].UpdateDoublesElo(int16(math.Round(float64(teamA[0].DoublesElo) + deltaA)))
-		teamA[1].UpdateDoublesElo(int16(math.Round(float64(teamA[1].DoublesElo) + deltaA)))
-		teamB[0].UpdateDoublesElo(int16(math.Round(float64(teamB[0].DoublesElo) + deltaB)))
-		teamB[1].UpdateDoublesElo(int16(math.Round(float64(teamB[1].DoublesElo) + deltaB)))
+		teamA[0].UpdateDoublesElo(teamA[0].DoublesElo + int16(d))
+		teamA[1].UpdateDoublesElo(teamA[1].DoublesElo + int16(d))
+		teamB[0].UpdateDoublesElo(teamB[0].DoublesElo - int16(d))
+		teamB[1].UpdateDoublesElo(teamB[1].DoublesElo - int16(d))
 	} else {
-		rA := int(teamA[0].SinglesElo)
-		rB := int(teamB[0].SinglesElo)
+		d := int(math.Round(StandardEloPoints(int(teamA[0].SinglesElo), int(teamB[0].SinglesElo), wonA, kFactor)))
 
-		deltaA := StandardEloPoints(rA, rB, wonA, kFactor)
-		deltaB := StandardEloPoints(rB, rA, wonB, kFactor)
-
-		teamA[0].UpdateSinglesElo(int16(math.Round(float64(teamA[0].SinglesElo) + deltaA)))
-		teamB[0].UpdateSinglesElo(int16(math.Round(float64(teamB[0].SinglesElo) + deltaB)))
+		teamA[0].UpdateSinglesElo(teamA[0].SinglesElo + int16(d))
+		teamB[0].UpdateSinglesElo(teamB[0].SinglesElo - int16(d))
 	}
 }

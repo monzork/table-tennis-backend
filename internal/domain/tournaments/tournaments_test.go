@@ -138,3 +138,53 @@ func TestInMemoryDispatcher_NoHandlers(t *testing.T) {
 		t.Errorf("expected no error when no handlers subscribed, got %v", err)
 	}
 }
+
+func TestInMemoryDispatcher_DispatchAsyncRecoversAndWaits(t *testing.T) {
+	d := tournaments.NewInMemoryDispatcher()
+	var ran sync.WaitGroup
+	ran.Add(1)
+	d.Subscribe(tournaments.PlayerEnrolledEventName, func(ctx context.Context, _ tournaments.Tournament) error {
+		defer ran.Done()
+		panic("boom")
+	})
+	d.DispatchAsync(context.Background(), tournaments.PlayerEnrolledEvent{EventID: "e", PlayerID: "p"})
+	if err := d.Wait(context.Background()); err != nil {
+		t.Fatalf("Wait: %v", err)
+	}
+	ran.Wait()
+
+	// An erroring handler is logged, not propagated.
+	d2 := tournaments.NewInMemoryDispatcher()
+	d2.Subscribe(tournaments.PlayerEnrolledEventName, func(context.Context, tournaments.Tournament) error { return errors.New("x") })
+	d2.DispatchAsync(context.Background(), tournaments.PlayerEnrolledEvent{})
+	if err := d2.Wait(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInMemoryDispatcher_DispatchAsyncSurvivesCancelAndWaitTimesOut(t *testing.T) {
+	d := tournaments.NewInMemoryDispatcher()
+	release := make(chan struct{})
+	var sawCancel bool
+	d.Subscribe(tournaments.PlayerEnrolledEventName, func(ctx context.Context, _ tournaments.Tournament) error {
+		<-release
+		sawCancel = ctx.Err() != nil
+		return nil
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	d.DispatchAsync(ctx, tournaments.PlayerEnrolledEvent{})
+	cancel()
+
+	waitCtx, waitCancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer waitCancel()
+	if err := d.Wait(waitCtx); err == nil {
+		t.Fatal("Wait should time out while a handler is running")
+	}
+	close(release)
+	if err := d.Wait(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if sawCancel {
+		t.Fatal("handler context must not be cancelled with the request")
+	}
+}

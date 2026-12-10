@@ -668,3 +668,51 @@ func TestPlayerRepository_SaveMultiple_GuardianAccountID(t *testing.T) {
 		t.Fatalf("expected GuardianAccountID round-tripped via SaveMultiple, got %+v", got.GuardianAccountID)
 	}
 }
+
+func TestPlayerRepository_FindByName(t *testing.T) {
+	repo := bunRepo.NewPlayerRepository(setupTestDB(t))
+	ctx := context.Background()
+
+	p := newTestPlayer(t, "Ana", "Lopez", "F")
+	p.SecondName, p.SecondLastName = "Maria", "Diaz"
+	if err := repo.Save(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	plain := newTestPlayer(t, "Ana", "Lopez", "F") // same first and last name, no second names
+	if err := repo.Save(ctx, plain); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := repo.FindByName(ctx, "ana", "maria", "lopez", "diaz", "")
+	if err != nil || got == nil || got.ID != p.ID {
+		t.Fatalf("full name: %v %v", got, err)
+	}
+	if got, err = repo.FindByName(ctx, "ANA", "", "LOPEZ", "", "nic"); err != nil || got == nil || got.ID != plain.ID {
+		t.Fatalf("blank second names must match only the plain row: %v %v", got, err)
+	}
+	if got, err = repo.FindByName(ctx, "ana", "", "lopez", "", "ES"); err != nil || got != nil {
+		t.Fatalf("another country must not match: %v %v", got, err)
+	}
+	if got, err = repo.FindByName(ctx, "nobody", "", "here", "", ""); err != nil || got != nil {
+		t.Fatalf("unknown name: %v %v", got, err)
+	}
+}
+
+func TestPlayerRepository_GetClaimed(t *testing.T) {
+	repo := bunRepo.NewPlayerRepository(setupTestDB(t))
+	ctx := context.Background()
+
+	claimed := newTestPlayer(t, "Cla", "Imed", "M")
+	acc := uuid.NewString()
+	claimed.ClaimedByAccountID = &acc
+	free := newTestPlayer(t, "Fre", "E", "M")
+	for _, p := range []*player.Player{claimed, free} {
+		if err := repo.Save(ctx, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := repo.GetClaimed(ctx)
+	if err != nil || len(got) != 1 || got[0].ID != claimed.ID || got[0].ClaimedByAccountID == nil || *got[0].ClaimedByAccountID != acc {
+		t.Fatalf("GetClaimed: %v %v", got, err)
+	}
+}

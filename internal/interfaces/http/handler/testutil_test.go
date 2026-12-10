@@ -193,6 +193,7 @@ func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 
 	createMatchUC := match.NewCreateMatchUseCase(matchRepo, playerRepo, tournamentRepo, divisionRepo)
 	updateScoreUC := match.NewUpdateMatchScoreUseCase(matchRepo, tournamentRepo)
+	tournamentHandler.WithForfeitParticipant(event.NewForfeitParticipantUseCase(tournamentRepo, matchRepo, updateScoreUC))
 	teamMatchUC := match.NewTeamMatchOrchestratorUseCase(matchRepo)
 	startMatchUC := match.NewStartMatchUseCase(matchRepo, tournamentRepo, eventRepo, createMatchUC)
 	pushSubRepo := bunRepo.NewPushSubscriptionRepository(db)
@@ -566,6 +567,8 @@ func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 	admin.Get("/events/:id/export", tournamentHandler.Export)
 	admin.Get("/events/:id/export/pdf", tournamentHandler.ExportPDF)
 	admin.Post("/events/:id/move-player", tournamentHandler.MovePlayer)
+	admin.Post("/events/:id/players/:playerId/unassign", tournamentHandler.UnassignPlayer)
+	admin.Post("/events/:id/players/:playerId/forfeit", tournamentHandler.ForfeitParticipant)
 	admin.Post("/events/:id/regenerate-seeds", tournamentHandler.RegenerateGroupSeeds)
 	admin.Post("/events/:id/groups", tournamentHandler.AddGroup)
 	admin.Get("/events/:id/edit", tournamentHandler.ShowEditForm)

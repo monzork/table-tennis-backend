@@ -35,7 +35,7 @@ func watchBroadcasts(t *testing.T, eventID string) func() []map[string]string {
 		t.Fatalf("dial: %v", err)
 	}
 	t.Cleanup(func() { conn.Close() })
-	time.Sleep(50 * time.Millisecond) // let the hub register the viewer
+	waitForViewers(t, eventID, 1) // the hub has registered the viewer
 
 	// A read that times out poisons the connection, so one goroutine reads
 	// for good and the returned function drains what it has delivered.
@@ -53,12 +53,21 @@ func watchBroadcasts(t *testing.T, eventID string) func() []map[string]string {
 		}
 	}()
 	return func() []map[string]string {
+		// Broadcasts are written in order and before the request that caused
+		// them returns, so a marker sent now arrives after everything pending.
+		const marker = "drain-marker"
+		handler.GlobalBracketHub.Broadcast(eventID, map[string]string{marker: "1"})
 		var out []map[string]string
+		timeout := time.After(5 * time.Second)
 		for {
 			select {
 			case m := <-msgs:
+				if _, ok := m[marker]; ok {
+					return out
+				}
 				out = append(out, m)
-			case <-time.After(300 * time.Millisecond):
+			case <-timeout:
+				t.Error("timed out waiting for the broadcasts to arrive")
 				return out
 			}
 		}

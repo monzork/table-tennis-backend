@@ -2,9 +2,9 @@ package event
 
 import (
 	"context"
+	"log/slog"
 	"sort"
 	"strings"
-	"sync"
 
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/leaderboard"
@@ -12,6 +12,8 @@ import (
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
+
+	"golang.org/x/sync/errgroup"
 )
 
 type EventDetailView struct {
@@ -49,40 +51,35 @@ func NewGetEventDetailViewUseCase(getByID *GetEventByIDUseCase, leaderboardUC *l
 }
 
 func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID string, statusFilter, playerSearch string, tmap map[string]string) (*EventDetailView, error) {
-	type result struct {
-		event     *eventdomain.Event
-		err       error
+	var (
+		t         *eventdomain.Event
 		divisions []*divisionDomain.Division
 		snapshots []eventdomain.ParticipantSnapshot
 		officials []eventdomain.ParticipantSnapshot
-	}
-	var res result
-	var wg sync.WaitGroup
-	wg.Add(4)
-
-	go func() {
-		defer wg.Done()
-		res.event, res.err = uc.getByID.Execute(ctx, tournamentID)
-	}()
-	go func() {
-		defer wg.Done()
-		res.divisions, _ = uc.divisionUC.GetAll(ctx)
-	}()
-	go func() {
-		defer wg.Done()
-		res.snapshots, _ = uc.getByID.GetSnapshots(ctx, tournamentID)
-	}()
-	go func() {
-		defer wg.Done()
-		res.officials, _ = uc.getByID.GetOfficials(ctx, tournamentID)
-	}()
-	wg.Wait()
-
-	if res.err != nil {
-		return nil, res.err
+	)
+	eg, egCtx := errgroup.WithContext(ctx)
+	eg.Go(func() (err error) { t, err = uc.getByID.Execute(egCtx, tournamentID); return })
+	eg.Go(func() (err error) { divisions, err = uc.divisionUC.GetAll(egCtx); return })
+	// Snapshots and officials only decorate the page: a failure is logged and
+	// the page renders without them.
+	eg.Go(func() error {
+		var err error
+		if snapshots, err = uc.getByID.GetSnapshots(egCtx, tournamentID); err != nil {
+			slog.Warn("event detail: loading participant snapshots", "event", tournamentID, "err", err)
+		}
+		return nil
+	})
+	eg.Go(func() error {
+		var err error
+		if officials, err = uc.getByID.GetOfficials(egCtx, tournamentID); err != nil {
+			slog.Warn("event detail: loading officials", "event", tournamentID, "err", err)
+		}
+		return nil
+	})
+	if err := eg.Wait(); err != nil {
+		return nil, err
 	}
 
-	t := res.event
 	playerSearch = strings.ToLower(playerSearch)
 
 	if statusFilter != "all" || playerSearch != "" {
@@ -116,7 +113,7 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 		t.Matches = filtered
 	}
 
-	vm := bracket.BuildBracket(t, res.divisions, tmap)
+	vm := bracket.BuildBracket(t, divisions, tmap)
 
 	var availableParticipants []*player.Player
 	assignedMap := make(map[string]bool)
@@ -132,14 +129,14 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 	}
 
 	playerPins := make(map[string]string)
-	for _, snap := range res.snapshots {
+	for _, snap := range snapshots {
 		playerPins[snap.PlayerID] = snap.Pin
 	}
 
-	rows := BuildParticipantRows(t, res.divisions, playerPins)
+	rows := BuildParticipantRows(t, divisions, playerPins)
 
-	officialIDs := make([]string, len(res.officials))
-	for i, o := range res.officials {
+	officialIDs := make([]string, len(officials))
+	for i, o := range officials {
 		officialIDs[i] = o.PlayerID
 	}
 	officialPlayers, _ := uc.leaderboardUC.Players(ctx, officialIDs)
@@ -147,11 +144,11 @@ func (uc *GetEventDetailViewUseCase) Execute(ctx context.Context, tournamentID s
 	return &EventDetailView{
 		Event:                 t,
 		Players:               officialPlayers,
-		Divisions:             res.divisions,
+		Divisions:             divisions,
 		BracketViewModel:      vm,
 		AvailableParticipants: availableParticipants,
 		ParticipantRows:       rows,
-		Officials:             res.officials,
+		Officials:             officials,
 		PlayerPins:            playerPins,
 	}, nil
 }

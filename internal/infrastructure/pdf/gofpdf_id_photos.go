@@ -12,10 +12,12 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"table-tennis-backend/internal/domain/player"
 
 	xdraw "golang.org/x/image/draw"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/go-pdf/fpdf"
 )
@@ -248,6 +250,38 @@ func applyJPEGOrientation(img image.Image, orientation int) image.Image {
 	return dst
 }
 
+const (
+	idPhotoPrefetchLimit   = 8
+	idPhotoPrefetchTimeout = 2 * time.Minute
+)
+
+// fetchIDPhoto downloads and prepares one photo as JPEG bytes. It returns nil
+// (after logging) when the path is empty, unsupported or unreadable, so one bad
+// image never fails the whole report.
+func fetchIDPhoto(ctx context.Context, downloader PhotoDownloader, path string) []byte {
+	if path == "" {
+		return nil
+	}
+	if !isSupportedIDPhotoFormat(path) {
+		slog.Warn("skipping ID photo with unsupported format", "path", path)
+		return nil
+	}
+	raw, err := downloader.Download(ctx, path)
+	if err != nil {
+		slog.Warn("failed to download ID photo for report", "path", path, "error", err)
+		return nil
+	}
+	jpegData, err := prepareIDPhoto(path, raw)
+	if err != nil {
+		slog.Warn("failed to decode ID photo for report", "path", path, "error", err)
+		return nil
+	}
+	if jpegData == nil {
+		slog.Warn("skipping ID photo with unsupported format", "path", path)
+	}
+	return jpegData
+}
+
 // appendIDPhotos adds one page per player (who has at least one ID photo on
 // file) showing their name and the front/back of their cédula de identidad,
 // at the end of the report. Players with neither photo are skipped
@@ -273,35 +307,34 @@ func appendIDPhotos(pdf *fpdf.Fpdf, players []*player.Player, downloader PhotoDo
 		return
 	}
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), idPhotoPrefetchTimeout)
+	defer cancel()
 
-	registerPhoto := func(imgName, path string) bool {
-		if path == "" {
-			return false
-		}
-		if !isSupportedIDPhotoFormat(path) {
-			slog.Warn("skipping ID photo with unsupported format", "path", path)
-			return false
-		}
-		raw, err := downloader.Download(ctx, path)
-		if err != nil {
-			slog.Warn("failed to download ID photo for report", "path", path, "error", err)
-			return false
-		}
-		jpegData, err := prepareIDPhoto(path, raw)
-		if err != nil {
-			slog.Warn("failed to decode ID photo for report", "path", path, "error", err)
-			return false
-		}
+	// Download and decode every photo ahead of time, a few at once: fetching is
+	// network-bound and the PDF itself must still be written in order. Results
+	// land in fixed slots, so the output stays deterministic.
+	type photoPair struct{ front, back []byte }
+	fetched := make([]photoPair, len(withPhotos))
+	var eg errgroup.Group
+	eg.SetLimit(idPhotoPrefetchLimit)
+	for i, p := range withPhotos {
+		eg.Go(func() error {
+			fetched[i].front = fetchIDPhoto(ctx, downloader, p.IDFrontPath)
+			fetched[i].back = fetchIDPhoto(ctx, downloader, p.IDBackPath)
+			return nil
+		})
+	}
+	_ = eg.Wait() // fetchIDPhoto logs and swallows failures; the goroutines never error
+
+	registerPhoto := func(imgName string, jpegData []byte) bool {
 		if jpegData == nil {
-			slog.Warn("skipping ID photo with unsupported format", "path", path)
 			return false
 		}
 		pdf.RegisterImageOptionsReader(imgName, fpdf.ImageOptions{ImageType: "JPG"}, bytes.NewReader(jpegData))
 		return true
 	}
 
-	for _, p := range withPhotos {
+	for i, p := range withPhotos {
 		pdf.AddPage()
 
 		pdf.SetFont("Arial", "B", 14)
@@ -319,7 +352,7 @@ func appendIDPhotos(pdf *fpdf.Fpdf, players []*player.Player, downloader PhotoDo
 		imgH := 90.0
 
 		frontName := "idfront-" + p.ID
-		if registerPhoto(frontName, p.IDFrontPath) {
+		if registerPhoto(frontName, fetched[i].front) {
 			pdf.SetFont("Arial", "B", 10)
 			pdf.CellFormat(0, 6, tr(L(lang, "Front")), "", 1, "L", false, 0, "")
 			pdf.ImageOptions(frontName, pdf.GetX(), pdf.GetY(), imgW, imgH, false, fpdf.ImageOptions{ImageType: "JPG"}, 0, "")
@@ -327,7 +360,7 @@ func appendIDPhotos(pdf *fpdf.Fpdf, players []*player.Player, downloader PhotoDo
 		}
 
 		backName := "idback-" + p.ID
-		if registerPhoto(backName, p.IDBackPath) {
+		if registerPhoto(backName, fetched[i].back) {
 			pdf.SetFont("Arial", "B", 10)
 			pdf.CellFormat(0, 6, tr(L(lang, "Back")), "", 1, "L", false, 0, "")
 			pdf.ImageOptions(backName, pdf.GetX(), pdf.GetY(), imgW, imgH, false, fpdf.ImageOptions{ImageType: "JPG"}, 0, "")

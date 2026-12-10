@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
@@ -54,7 +55,7 @@ func TestQRHandler_Generate(t *testing.T) {
 
 	t.Run("Valid data parameter with default size 250", func(t *testing.T) {
 		gen.resBytes = []byte("png-qr-content")
-		req := httptest.NewRequest(http.MethodGet, "/qr?data=https://example.com/match/1", nil)
+		req := httptest.NewRequest(http.MethodGet, "/qr?data=http://example.com/match/1", nil)
 		resp, err := app.Test(req)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -71,7 +72,7 @@ func TestQRHandler_Generate(t *testing.T) {
 			t.Errorf("expected Cache-Control 'public, max-age=31536000', got %q", resp.Header.Get("Cache-Control"))
 		}
 
-		if gen.lastData != "https://example.com/match/1" {
+		if gen.lastData != "http://example.com/match/1" {
 			t.Errorf("expected generator data 'https://example.com/match/1', got %q", gen.lastData)
 		}
 
@@ -135,4 +136,26 @@ func TestQRHandler_Generate(t *testing.T) {
 			t.Errorf("expected body 'failed to generate QR code', got %q", string(body))
 		}
 	})
+}
+
+func TestQRHandler_LimitsAndCache(t *testing.T) {
+	h := handler.NewQRHandler(&mockQRGenerator{})
+	app := web.New()
+	app.Get("/qr", h.Generate)
+	get := func(target string) *http.Response {
+		resp, err := app.Test(httptest.NewRequest("GET", target, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+	if r := get("/qr?data=" + strings.Repeat("a", 513)); r.StatusCode != http.StatusBadRequest {
+		t.Errorf("oversized data: %d", r.StatusCode)
+	}
+	if r := get("/qr?data=hello"); r.Header.Get("Cache-Control") != "public, max-age=300" {
+		t.Errorf("arbitrary data cache: %q", r.Header.Get("Cache-Control"))
+	}
+	if r := get("/qr?data=http://example.com/score/1"); r.Header.Get("Cache-Control") != "public, max-age=31536000" {
+		t.Errorf("same-origin cache: %q", r.Header.Get("Cache-Control"))
+	}
 }

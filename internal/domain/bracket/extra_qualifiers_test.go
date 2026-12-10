@@ -27,10 +27,13 @@ func extraTestGroups(n, size, passCount int) []Group {
 }
 
 func TestKnockoutSeeds_BestNextPlacedAdvanceAndStaySeparated(t *testing.T) {
+	// One parallel subtest per (pass count, group count): the work per group
+	// count grows quickly with n, so splitting by pass count alone left the
+	// biggest sweeps on one core while the others sat idle.
 	for passCount := 1; passCount <= 4; passCount++ {
-		t.Run(fmt.Sprintf("pass=%d", passCount), func(t *testing.T) {
-			t.Parallel() // the sweep is CPU-bound and independent per pass count
-			for n := 2; n <= 24; n++ {
+		for n := 2; n <= 24; n++ {
+			t.Run(fmt.Sprintf("pass=%d/groups=%d", passCount, n), func(t *testing.T) {
+				t.Parallel() // CPU-bound and independent of every other case
 				for extra := 1; extra <= n; extra++ {
 					name := fmt.Sprintf("pass=%d groups=%d extra=%d", passCount, n, extra)
 					groups := extraTestGroups(n, passCount+2, passCount)
@@ -57,8 +60,8 @@ func TestKnockoutSeeds_BestNextPlacedAdvanceAndStaySeparated(t *testing.T) {
 						t.Errorf("%s: %v", name, err)
 					}
 				}
-			}
-		})
+			})
+		}
 	}
 }
 

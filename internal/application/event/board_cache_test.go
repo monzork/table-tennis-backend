@@ -152,3 +152,20 @@ func TestBoardCacheBoundsStoredVariants(t *testing.T) {
 }
 
 func unsafeString(b []byte) string { return unsafe.String(&b[0], len(b)) }
+
+func TestBoardCacheTTLUsesItsOwnLifetime(t *testing.T) {
+	c := NewBoardCacheTTL[int](time.Hour)
+	now := time.Now()
+	c.now = func() time.Time { return now }
+	calls := 0
+	build := func() (int, error) { calls++; return calls, nil }
+	c.Get("k", build)
+	now = now.Add(10 * time.Minute) // far past the board TTL, inside this one
+	if v, _ := c.Get("k", build); v != 1 || calls != 1 {
+		t.Fatalf("still fresh: v=%d calls=%d", v, calls)
+	}
+	now = now.Add(2 * time.Hour)
+	if v, _ := c.Get("k", build); v != 2 {
+		t.Fatalf("expired: v=%d", v)
+	}
+}

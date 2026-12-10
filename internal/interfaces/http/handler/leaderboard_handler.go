@@ -1,17 +1,22 @@
 package handler
 
 import (
+	"context"
 	"fmt"
 	"html/template"
+	"log/slog"
 	"strings"
-	"sync"
 	"table-tennis-backend/internal/application/division"
+	"table-tennis-backend/internal/application/event"
 	"table-tennis-backend/internal/application/leaderboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 	"table-tennis-backend/internal/interfaces/http/i18n"
 	"table-tennis-backend/internal/interfaces/http/web"
+	"time"
+
+	"golang.org/x/sync/errgroup"
 )
 
 // RenderRankMovement renders the public leaderboard's rank-change indicator
@@ -38,10 +43,31 @@ type LeaderboardHandler struct {
 	divisionUC        *division.DivisionUseCase
 	getDistributionUC *leaderboard.GetDivisionDistributionUseCase
 	rankMovementUC    *leaderboard.GetRankMovementUseCase
+	// data caches the three reads behind a ranking page for a short while:
+	// the page is public and hot, and the reads load every player. It is
+	// dropped at once when an event finishes (see invalidateLeaderboard).
+	data *event.BoardCache[*rankingData]
 }
 
+// rankingData is what a ranking page is built from. It is shared between
+// requests, so nothing may change it.
+type rankingData struct {
+	players     []*player.Player
+	divisions   []*divisionDomain.Division
+	previousElo map[string]int16
+}
+
+const (
+	leaderboardCacheKey = "leaderboard"
+	leaderboardCacheTTL = 15 * time.Second
+)
+
+// invalidateLeaderboard drops every cached ranking; call it after Elo changes.
+func invalidateLeaderboard() { event.InvalidateBoards(leaderboardCacheKey) }
+
 func NewLeaderboardHandler(uc *leaderboard.GetLeaderboardUseCase, divUC *division.DivisionUseCase, distUC *leaderboard.GetDivisionDistributionUseCase, rankMovementUC *leaderboard.GetRankMovementUseCase) *LeaderboardHandler {
-	return &LeaderboardHandler{getUC: uc, divisionUC: divUC, getDistributionUC: distUC, rankMovementUC: rankMovementUC}
+	return &LeaderboardHandler{getUC: uc, divisionUC: divUC, getDistributionUC: distUC, rankMovementUC: rankMovementUC,
+		data: event.NewBoardCacheTTL[*rankingData](leaderboardCacheTTL)}
 }
 
 // filterActivePlayers drops inactive players unless showInactive is set,
@@ -59,6 +85,27 @@ func filterActivePlayers(players []*player.Player, showInactive bool) []*player.
 		}
 	}
 	return active
+}
+
+// loadRankingData reads the players, divisions and rank movement together.
+func (h *LeaderboardHandler) loadRankingData(ctx context.Context, rankType, ageCategory string) (*rankingData, error) {
+	d := &rankingData{}
+	eg, egCtx := errgroup.WithContext(ctx)
+	eg.Go(func() (err error) { d.players, err = h.getUC.Execute(egCtx, rankType); return })
+	eg.Go(func() (err error) { d.divisions, err = h.divisionUC.GetAll(egCtx); return })
+	eg.Go(func() error {
+		// Rank movement is a nice-to-have indicator, not core ranking data:
+		// a failure is logged and the page renders without it.
+		var err error
+		if d.previousElo, err = h.rankMovementUC.Execute(egCtx, rankType, ageCategory); err != nil {
+			slog.Warn("leaderboard: loading rank movement", "err", err)
+		}
+		return nil
+	})
+	if err := eg.Wait(); err != nil {
+		return nil, err
+	}
+	return d, nil
 }
 
 func (h *LeaderboardHandler) renderRanking(c *web.Ctx, rankType string, title string) error {
@@ -83,35 +130,13 @@ func (h *LeaderboardHandler) renderRanking(c *web.Ctx, rankType string, title st
 		ageCategory = "open"
 	}
 
-	var players []*player.Player
-	var divisions []*divisionDomain.Division
-	var previousElo map[string]int16
-	var pErr, dErr error
-	var wg sync.WaitGroup
-
-	wg.Add(3)
-	go func() {
-		defer wg.Done()
-		players, pErr = h.getUC.Execute(c.Context(), rankType)
-	}()
-	go func() {
-		defer wg.Done()
-		divisions, dErr = h.divisionUC.GetAll(c.Context())
-	}()
-	go func() {
-		defer wg.Done()
-		// Rank movement is a nice-to-have indicator, not core ranking data --
-		// an error here is swallowed rather than failing the whole page.
-		previousElo, _ = h.rankMovementUC.Execute(c.Context(), rankType, ageCategory)
-	}()
-	wg.Wait()
-
-	if pErr != nil {
-		return ErrorHandler(pErr)
+	loaded, err := h.data.Get(leaderboardCacheKey+"|"+rankType+"|"+ageCategory, func() (*rankingData, error) {
+		return h.loadRankingData(c.Context(), rankType, ageCategory)
+	})
+	if err != nil {
+		return ErrorHandler(err)
 	}
-	if dErr != nil {
-		return ErrorHandler(dErr)
-	}
+	players, divisions, previousElo := loaded.players, loaded.divisions, loaded.previousElo
 
 	rankingParams := leaderboard.RankingParams{
 		RankType:       rankType,

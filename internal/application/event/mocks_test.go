@@ -3,6 +3,7 @@ package event
 import (
 	"context"
 	"errors"
+	"strings"
 
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	eventdomain "table-tennis-backend/internal/domain/event"
@@ -639,4 +640,27 @@ func (m *mockMatchRepo) SaveAll(ctx context.Context, matches []*eventdomain.Matc
 
 func (m *mockPlayerRepo) Standing(context.Context, string, string) (int, int, error) {
 	return 0, 0, nil
+}
+
+func (m *mockPlayerRepo) FindByName(ctx context.Context, first, second, last, secondLast, country string) (*playerDomain.Player, error) {
+	if m.getAllErr != nil {
+		return nil, m.getAllErr
+	}
+	for _, p := range m.players {
+		if strings.EqualFold(p.FirstName, first) && strings.EqualFold(p.SecondName, second) && strings.EqualFold(p.LastName, last) &&
+			strings.EqualFold(p.SecondLastName, secondLast) && (country == "" || strings.EqualFold(p.Country, country)) {
+			return p, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *mockPlayerRepo) GetClaimed(ctx context.Context) ([]*playerDomain.Player, error) {
+	var out []*playerDomain.Player
+	for _, p := range m.players {
+		if p.ClaimedByAccountID != nil {
+			out = append(out, p)
+		}
+	}
+	return out, nil
 }

@@ -83,22 +83,9 @@ func (uc *SelfRegisterUseCase) Execute(
 	secondLastLower := strings.ToLower(strings.TrimSpace(secondLastName))
 	countryUpper := strings.ToUpper(strings.TrimSpace(country))
 
-	players, err := uc.playerRepo.GetAll(ctx)
+	matched, err := uc.playerRepo.FindByName(ctx, firstLower, secondLower, lastLower, secondLastLower, countryUpper)
 	if err != nil {
 		return nil, "", fmt.Errorf("could not search players: %w", err)
-	}
-
-	var matched *playerDomain.Player
-	for _, p := range players {
-		pFirst := strings.ToLower(p.FirstName)
-		pSecond := strings.ToLower(p.SecondName)
-		pLast := strings.ToLower(p.LastName)
-		pSecondLast := strings.ToLower(p.SecondLastName)
-		pCountry := strings.ToUpper(p.Country)
-		if pFirst == firstLower && pSecond == secondLower && pLast == lastLower && pSecondLast == secondLastLower && (countryUpper == "" || pCountry == countryUpper) {
-			matched = p
-			break
-		}
 	}
 	if matched == nil {
 		if gender == "" {

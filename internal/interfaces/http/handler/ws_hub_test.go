@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -93,20 +94,20 @@ func TestWsBracketHandler(t *testing.T) {
 	})
 	app.Get("/ws/brackets/:tournamentId", web.WebSocket(handler.WsBracketHandler))
 
-	go func() {
-		app.Listen(":8081")
-	}()
-	time.Sleep(100 * time.Millisecond)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	go app.Listener(ln)
 
-	url := "ws://localhost:8081/ws/brackets/test-tID"
+	url := "ws://" + ln.Addr().String() + "/ws/brackets/test-tID"
 	conn, _, err := websocket.DefaultDialer.Dial(url, nil)
 	if err != nil {
 		t.Fatalf("Failed to dial websocket: %v", err)
 	}
 	defer conn.Close()
 
-	// Give it a moment to register
-	time.Sleep(50 * time.Millisecond)
+	waitForViewers(t, "test-tID", 1)
 
 	// Broadcast should now hit this connection
 	handler.GlobalBracketHub.Broadcast("test-tID", map[string]string{"msg": "hello"})
@@ -124,7 +125,7 @@ func TestWsBracketHandler(t *testing.T) {
 
 	// Close connection to trigger unregister
 	conn.Close()
-	time.Sleep(50 * time.Millisecond)
+	waitForViewers(t, "test-tID", 0)
 
 	// Stop the app
 	app.Shutdown(context.Background())

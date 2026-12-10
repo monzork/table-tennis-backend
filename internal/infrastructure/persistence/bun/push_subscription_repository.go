@@ -15,7 +15,7 @@ func NewPushSubscriptionRepository(db bun.IDB) notification.PushSubscriptionRepo
 	return &PushSubscriptionRepository{db: db}
 }
 
-func (r *PushSubscriptionRepository) Save(sub *notification.PushSubscription) error {
+func (r *PushSubscriptionRepository) Save(ctx context.Context, sub *notification.PushSubscription) error {
 	model := PushSubscriptionModelFromDomain(sub)
 	_, err := r.db.NewInsert().
 		Model(model).
@@ -23,13 +23,13 @@ func (r *PushSubscriptionRepository) Save(sub *notification.PushSubscription) er
 		Set("p256dh = EXCLUDED.p256dh").
 		Set("auth = EXCLUDED.auth").
 		Set("user_agent = EXCLUDED.user_agent").
-		Exec(context.Background())
+		Exec(ctx)
 	return err
 }
 
-func (r *PushSubscriptionRepository) GetAll() ([]*notification.PushSubscription, error) {
+func (r *PushSubscriptionRepository) GetAll(ctx context.Context) ([]*notification.PushSubscription, error) {
 	var models []PushSubscriptionModel
-	err := r.db.NewSelect().Model(&models).Scan(context.Background())
+	err := r.db.NewSelect().Model(&models).Scan(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -41,10 +41,10 @@ func (r *PushSubscriptionRepository) GetAll() ([]*notification.PushSubscription,
 	return subs, nil
 }
 
-func (r *PushSubscriptionRepository) DeleteByEndpoint(endpoint string) error {
+func (r *PushSubscriptionRepository) DeleteByEndpoint(ctx context.Context, endpoint string) error {
 	_, err := r.db.NewDelete().
 		Model((*PushSubscriptionModel)(nil)).
 		Where("endpoint = ?", endpoint).
-		Exec(context.Background())
+		Exec(ctx)
 	return err
 }

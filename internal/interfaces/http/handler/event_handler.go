@@ -305,6 +305,7 @@ func (h *EventHandler) Finish(c *web.Ctx) error {
 		}
 		return ErrorHandler(err)
 	}
+	defer invalidateLeaderboard() // finishing writes Elo, including the decay below
 	if h.inactivityDecayUC != nil {
 		if ev, err := h.getByID.Execute(c.Context(), idStr); err == nil {
 			// Best-effort: a failure here shouldn't undo the event having
@@ -348,6 +349,7 @@ func (h *EventHandler) UpdateParticipantEloBefore(c *web.Ctx) error {
 	if body.PlayerID == "" {
 		return web.NewError(web.StatusBadRequest, "playerId is required")
 	}
+	defer invalidateLeaderboard()
 	if err := h.updateParticipantEloUC.Execute(c.Context(), idStr, body.PlayerID, body.SinglesElo, body.DoublesElo); err != nil {
 		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
@@ -577,6 +579,22 @@ func (h *EventHandler) PublicRedirectToTournament(c *web.Ctx) error {
 	return c.Redirect("/tournaments/" + *ev.TournamentID)
 }
 
+// publicDetailViews shares built public event pages between simultaneous viewers.
+var publicDetailViews = event.NewBoardCache[*event.PublicEventDetailView]()
+
+// cacheablePublicDetail limits caching to the few filter values a real page
+// uses, so arbitrary search text cannot fill the cache with one-off keys.
+func cacheablePublicDetail(statusFilter, playerSearch string) bool {
+	if playerSearch != "" {
+		return false
+	}
+	switch statusFilter {
+	case "all", "scheduled", "in_progress", "finished":
+		return true
+	}
+	return false
+}
+
 func (h *EventHandler) PublicDetail(c *web.Ctx) error {
 	lang := getLang(c)
 	id := c.Params("id")
@@ -585,9 +603,21 @@ func (h *EventHandler) PublicDetail(c *web.Ctx) error {
 	canonicalURL := c.BaseURL() + c.Path()
 	tmap, _ := c.Locals("T").(map[string]string)
 
-	view, err := h.getPublicDetailViewUC.Execute(
-		c.Context(), id, statusFilter, playerSearch, canonicalURL, BuildBoardCards, tmap,
-	)
+	build := func() (*event.PublicEventDetailView, error) {
+		return h.getPublicDetailViewUC.Execute(
+			c.Context(), id, statusFilter, playerSearch, canonicalURL, BuildBoardCards, tmap,
+		)
+	}
+	var view *event.PublicEventDetailView
+	var err error
+	if cacheablePublicDetail(statusFilter, playerSearch) {
+		// Many spectators open the same page at once: share one build for a
+		// moment (the URL stays out of the key so a spoofed Host cannot mint keys). The key starts with the event id so a broadcast for that
+		// event drops it. The view is only read after this point.
+		view, err = publicDetailViews.Get(id+"|"+lang+"|"+statusFilter, build)
+	} else {
+		view, err = build()
+	}
 	if err != nil {
 		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)
@@ -703,6 +733,7 @@ func (h *EventHandler) ToggleSeedingLock(c *web.Ctx) error {
 
 func (h *EventHandler) RecalculateElo(c *web.Ctx) error {
 	id := c.Params("id")
+	defer invalidateLeaderboard()
 	if err := h.recalculateEloUC.Execute(c.Context(), id); err != nil {
 		slog.Error("event request failed", "path", c.Path(), "err", err)
 		return ErrorHandler(err)

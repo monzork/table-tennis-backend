@@ -2,6 +2,7 @@ package account
 
 import (
 	"context"
+	"log/slog"
 	"sync"
 
 	eventdomain "table-tennis-backend/internal/domain/event"
@@ -47,7 +48,10 @@ func (uc *GetGuardianPendingMatchesUseCase) Execute(ctx context.Context, account
 		eg.Go(func() error {
 			matches, err := uc.getPendingMatchesUC.Execute(egCtx, p.ID)
 			if err != nil {
-				return nil // best-effort: skip players whose matches fail to load
+				// Best-effort by design: one linked player's failure must not
+				// hide the others, so log it and skip that player.
+				slog.Warn("guardian pending matches: skipping player", "player", p.ID, "err", err)
+				return nil
 			}
 			mu.Lock()
 			results[i] = PlayerPendingMatches{Player: p, Matches: matches}
@@ -55,7 +59,7 @@ func (uc *GetGuardianPendingMatchesUseCase) Execute(ctx context.Context, account
 			return nil
 		})
 	}
-	_ = eg.Wait()
+	_ = eg.Wait() // the goroutines above never return an error
 
 	return results, nil
 }

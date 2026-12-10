@@ -2,6 +2,8 @@ package bun
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"time"
@@ -73,6 +75,16 @@ func (r *MatchRepository) lockModelByID(ctx context.Context, tx bun.Tx, id uuid.
 	}
 	if err := q.Scan(ctx); err != nil {
 		return nil, err
+	}
+	// Rubbers of one team tie are scored independently, so locking only the
+	// rubber would let two of them each read the other as unfinished and
+	// leave the tie undecided. Locking the tie row too makes the second
+	// rubber wait, then read the first one's committed result.
+	if m.TeamMatchID != nil && r.db.Dialect().Name() == dialect.PG {
+		var tieID uuid.UUID
+		if err := tx.NewSelect().Table("matches").Column("id").Where("id = ?", *m.TeamMatchID).For("UPDATE").Scan(ctx, &tieID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
 	}
 	return m, nil
 }

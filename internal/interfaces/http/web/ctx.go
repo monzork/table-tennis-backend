@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -262,8 +263,25 @@ func (c *Ctx) Method() string { return c.r.Method }
 // Path is the request path.
 func (c *Ctx) Path() string { return c.r.URL.Path }
 
-// IP is the address of the peer. Behind a proxy that is the proxy.
+var trustProxy atomic.Bool
+
+// SetTrustProxy says whether the app runs behind a proxy that appends the
+// real client address to X-Forwarded-For. Only then does IP read that header;
+// otherwise the header is attacker-controlled and ignored.
+func SetTrustProxy(on bool) { trustProxy.Store(on) }
+
+// IP is the address of the client. With SetTrustProxy on it is the rightmost
+// X-Forwarded-For entry (the one the trusted proxy appended, which a client
+// cannot forge); otherwise, or when the header is absent, the peer address.
 func (c *Ctx) IP() string {
+	if trustProxy.Load() {
+		if xff := c.r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			if last := strings.TrimSpace(parts[len(parts)-1]); last != "" {
+				return strings.Clone(last)
+			}
+		}
+	}
 	host, _, err := net.SplitHostPort(c.r.RemoteAddr)
 	if err != nil {
 		return c.r.RemoteAddr

@@ -63,6 +63,9 @@ type Match struct {
 	GroupID       string
 	NextMatchID   string
 	NextMatchSlot string
+	// SetRule, when set, is the stage rule the match is played under; it
+	// decides which sets are complete in ScoreA/ScoreB (see AttachStageRules).
+	SetRule *StageRule
 	// ProposedSets/ProposedByPlayerID/ProposedAt stage a player-submitted
 	// score that has not yet been finalized. It sits here until either the
 	// opposing player confirms it (or submits a correction) or an admin
@@ -85,62 +88,53 @@ type MatchSet struct {
 	ScoreB int
 }
 
+// setRule is the rule that decides which sets count: the stage rule attached to
+// the match (see Event.AttachStageRules) or, when none is, the WTT default
+// of 11 points with a margin of 2.
+func (m Match) setRule() StageRule {
+	if m.SetRule != nil {
+		return *m.SetRule
+	}
+	return StageRule{PointsToWin: 11, PointsMargin: 2}
+}
+
+// setsWon counts the complete sets each side has won under the match's rule.
+func (m Match) setsWon(sets []MatchSet) (a, b int) {
+	_, a, b = m.setRule().SetWins(sets)
+	return a, b
+}
+
 func (m Match) ScoreA() int {
 	if m.MatchType == "teams" && m.TeamMatchID == nil && len(m.Sets) == 1 {
 		return m.Sets[0].ScoreA
 	}
-	score := 0
-	for _, s := range m.Sets {
-		diff := s.ScoreA - s.ScoreB
-		if diff < 0 {
-			diff = -diff
-		}
-		if (s.ScoreA >= 11 || s.ScoreB >= 11) && diff >= 2 {
-			if s.ScoreA > s.ScoreB {
-				score++
-			}
-		}
-	}
-	return score
+	a, _ := m.setsWon(m.Sets)
+	return a
 }
 
 func (m Match) ScoreB() int {
 	if m.MatchType == "teams" && m.TeamMatchID == nil && len(m.Sets) == 1 {
 		return m.Sets[0].ScoreB
 	}
-	score := 0
-	for _, s := range m.Sets {
-		diff := s.ScoreA - s.ScoreB
-		if diff < 0 {
-			diff = -diff
-		}
-		if (s.ScoreA >= 11 || s.ScoreB >= 11) && diff >= 2 {
-			if s.ScoreB > s.ScoreA {
-				score++
-			}
-		}
+	_, b := m.setsWon(m.Sets)
+	return b
+}
+
+// AttachStageRules gives every match the stage rule it is played under, so
+// ScoreA/ScoreB count sets by the configured points and margin instead of the
+// 11/2 default. Call it after loading an event's matches.
+func (t *Event) AttachStageRules() {
+	for i := range t.Matches {
+		r := t.GetEffectiveStageRule(t.Matches[i].Stage)
+		t.Matches[i].SetRule = &r
 	}
-	return score
 }
 
 // ProposedWinner determines the winner ("A" or "B") implied by ProposedSets,
 // using the same set-counting rule as ScoreA/ScoreB. Returns "" if there's no
 // proposal or the proposed sets don't yet decide a winner.
 func (m Match) ProposedWinner() string {
-	scoreA, scoreB := 0, 0
-	for _, s := range m.ProposedSets {
-		diff := s.ScoreA - s.ScoreB
-		if diff < 0 {
-			diff = -diff
-		}
-		if (s.ScoreA >= 11 || s.ScoreB >= 11) && diff >= 2 {
-			if s.ScoreA > s.ScoreB {
-				scoreA++
-			} else {
-				scoreB++
-			}
-		}
-	}
+	scoreA, scoreB := m.setsWon(m.ProposedSets)
 	if scoreA > scoreB {
 		return "A"
 	}

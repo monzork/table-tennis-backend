@@ -276,7 +276,7 @@ func buildDivisionView(t *event.Event, divID, name, color string, minElo int16, 
 		expectedMatches := len(players) * (len(players) - 1) / 2
 		finishedMatches := 0
 		for _, m := range t.Matches {
-			if m.Stage == "group" && m.Status == event.StatusFinished {
+			if m.Stage == "group" && groupMatchDone(m) {
 				finishedMatches++
 			}
 		}

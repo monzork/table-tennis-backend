@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"fmt"
+	"time"
 )
 
 // DBChecker is the minimal DB interface needed to verify PIN uniqueness.
@@ -40,11 +41,15 @@ func generateRaw() (string, error) {
 	return fmt.Sprintf("%d", pinVal), nil
 }
 
+const generateTimeout = 10 * time.Second
+
 // GenerateUnique returns a 4-digit PIN that is not currently in use.
 // It loops until it finds a free PIN, performing a DB check on each attempt
 // if a checker is registered.
 func (g *CryptoGenerator) GenerateUnique() string {
-	ctx := context.Background()
+	// The interface carries no context; bound the whole search instead.
+	ctx, cancel := context.WithTimeout(context.Background(), generateTimeout)
+	defer cancel()
 	failures := 0
 	for {
 		pin, err := generateRaw()
@@ -62,7 +67,7 @@ func (g *CryptoGenerator) GenerateUnique() string {
 		// A lasting query error must not spin forever; the write that
 		// follows reports it.
 		if err != nil {
-			if failures++; failures >= 5 {
+			if failures++; failures >= 5 || ctx.Err() != nil {
 				return pin
 			}
 		}

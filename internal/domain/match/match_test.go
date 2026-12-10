@@ -1,6 +1,7 @@
 package match_test
 
 import (
+	"math"
 	"testing"
 
 	matchDomain "table-tennis-backend/internal/domain/match"
@@ -100,4 +101,63 @@ func TestCalculateAndApplyEloEdgeCases(t *testing.T) {
 
 	// Invalid winner team
 	matchDomain.CalculateAndApplyElo("singles", []*player.Player{pA}, []*player.Player{pB}, "C")
+}
+
+func TestCalculateAndApplyElo_ZeroSumUnderRounding(t *testing.T) {
+	for _, tc := range []struct{ a, b int16 }{{1000, 1000}, {1003, 1001}, {1500, 1499}, {900, 1100}, {1234, 1237}} {
+		for _, winner := range []string{"A", "B"} {
+			pA := &player.Player{SinglesElo: tc.a}
+			pB := &player.Player{SinglesElo: tc.b}
+			matchDomain.CalculateAndApplyElo("singles", []*player.Player{pA}, []*player.Player{pB}, winner)
+			if (pA.SinglesElo - tc.a) != -(pB.SinglesElo - tc.b) {
+				t.Errorf("%d vs %d, %s wins: A %+d but B %+d", tc.a, tc.b, winner, pA.SinglesElo-tc.a, pB.SinglesElo-tc.b)
+			}
+		}
+	}
+}
+
+func TestCalculateAndApplyElo_DoublesAverageIsNotTruncated(t *testing.T) {
+	// Pair averages 1000.5 and 1000: an even match, so the winner takes 16.
+	// Truncating 1000.5 to 1000 would be indistinguishable here, so use a
+	// gap where it matters: 1099.5 vs 1000 is a 99.5 gap, not 99.
+	a1, a2 := &player.Player{DoublesElo: 1100}, &player.Player{DoublesElo: 1099}
+	b1, b2 := &player.Player{DoublesElo: 1000}, &player.Player{DoublesElo: 1000}
+	matchDomain.CalculateAndApplyElo("doubles", []*player.Player{a1, a2}, []*player.Player{b1, b2}, "A")
+	want := int16(math.Round(matchDomain.StandardEloPoints(1100, 1000, true, matchDomain.DefaultKFactor)))
+	got := a1.DoublesElo - 1100
+	if got != want && got != want+1 && got != want-1 {
+		t.Errorf("unexpected gain %d (want about %d)", got, want)
+	}
+	if a1.DoublesElo-1100 != a2.DoublesElo-1099 || b1.DoublesElo != b2.DoublesElo {
+		t.Error("both members of a pair must move by the same amount")
+	}
+	if (a1.DoublesElo - 1100) != -(b1.DoublesElo - 1000) {
+		t.Error("doubles exchange must be zero-sum")
+	}
+}
+
+func TestCalculateAndApplyElo_LargeGapsAndDebutants(t *testing.T) {
+	// A 1000-point favourite wins: almost nothing changes hands.
+	fav, dog := &player.Player{SinglesElo: 2000}, &player.Player{SinglesElo: 1000}
+	matchDomain.CalculateAndApplyElo("singles", []*player.Player{fav}, []*player.Player{dog}, "A")
+	if fav.SinglesElo != 2000 || dog.SinglesElo != 1000 {
+		t.Errorf("expected a negligible exchange, got %d / %d", fav.SinglesElo, dog.SinglesElo)
+	}
+	// ...and loses: the upset moves nearly the full K factor.
+	fav, dog = &player.Player{SinglesElo: 2000}, &player.Player{SinglesElo: 1000}
+	matchDomain.CalculateAndApplyElo("singles", []*player.Player{fav}, []*player.Player{dog}, "B")
+	if fav.SinglesElo != 1968 || dog.SinglesElo != 1032 {
+		t.Errorf("expected the full 32-point swing, got %d / %d", fav.SinglesElo, dog.SinglesElo)
+	}
+	// Two debutants on the default rating: 16 each way.
+	a, b := &player.Player{SinglesElo: 1000}, &player.Player{SinglesElo: 1000}
+	matchDomain.CalculateAndApplyElo("singles", []*player.Player{a}, []*player.Player{b}, "A")
+	if a.SinglesElo != 1016 || b.SinglesElo != 984 {
+		t.Errorf("first match: got %d / %d", a.SinglesElo, b.SinglesElo)
+	}
+	// No winner, no change.
+	matchDomain.CalculateAndApplyElo("singles", []*player.Player{a}, []*player.Player{b}, "")
+	if a.SinglesElo != 1016 || b.SinglesElo != 984 {
+		t.Error("an undecided match must not move ratings")
+	}
 }

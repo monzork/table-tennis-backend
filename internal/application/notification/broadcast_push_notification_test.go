@@ -1,6 +1,7 @@
 package notification_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -19,19 +20,19 @@ type mockPushSubRepo struct {
 	deletedEndpoint string
 }
 
-func (m *mockPushSubRepo) Save(sub *domain.PushSubscription) error {
+func (m *mockPushSubRepo) Save(_ context.Context, sub *domain.PushSubscription) error {
 	m.subs = append(m.subs, sub)
 	return nil
 }
 
-func (m *mockPushSubRepo) GetAll() ([]*domain.PushSubscription, error) {
+func (m *mockPushSubRepo) GetAll(_ context.Context) ([]*domain.PushSubscription, error) {
 	if m.getAllErr != nil {
 		return nil, m.getAllErr
 	}
 	return m.subs, nil
 }
 
-func (m *mockPushSubRepo) DeleteByEndpoint(endpoint string) error {
+func (m *mockPushSubRepo) DeleteByEndpoint(_ context.Context, endpoint string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.deletedEndpoint = endpoint
@@ -51,7 +52,7 @@ func TestBroadcastPushNotification_GetAllError(t *testing.T) {
 	}
 	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 
-	err := uc.Execute(notification.PushMessage{
+	err := uc.Execute(context.Background(), notification.PushMessage{
 		Title: "Test",
 		Body:  "Test Body",
 		URL:   "https://example.com",
@@ -67,7 +68,7 @@ func TestBroadcastPushNotification_EmptySubs(t *testing.T) {
 	}
 	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 
-	err := uc.Execute(notification.PushMessage{
+	err := uc.Execute(context.Background(), notification.PushMessage{
 		Title: "Test",
 		Body:  "Test Body",
 		URL:   "https://example.com",
@@ -91,7 +92,7 @@ func TestBroadcastPushNotification_WithSubs(t *testing.T) {
 	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("pubkey", "privkey"))
 
 	// webpush.SendNotification will fail with mock keys/endpoint, but Execute handles errors and continues
-	err := uc.Execute(notification.PushMessage{
+	err := uc.Execute(context.Background(), notification.PushMessage{
 		Title: "Match Starting",
 		Body:  "Table 1: Player A vs Player B",
 		URL:   "/matches/1",
@@ -139,7 +140,7 @@ func TestBroadcastPushNotification_SuccessAndExpired(t *testing.T) {
 	}
 	uc := notification.NewBroadcastPushNotificationUseCase(repo, webpushInfra.NewSender("BOt8myi-n2seelwPVbG7qiCV-v79nvUXeHaBloLSWWEPYXTlKoiknq_crCMZfJ2H5683DeNeUFFsF6nBfGJ1zIo", "vTIcZmYZmWNcCHGqkppnEWI4i43_unbMj5xBIXBQzhY"))
 
-	err := uc.Execute(notification.PushMessage{
+	err := uc.Execute(context.Background(), notification.PushMessage{
 		Title: "Test",
 		Body:  "Test Body",
 		URL:   "/",

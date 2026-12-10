@@ -1,6 +1,7 @@
 package notification_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -17,12 +18,12 @@ func newMockRepo() *mockPushSubscriptionRepo {
 	}
 }
 
-func (m *mockPushSubscriptionRepo) Save(sub *notification.PushSubscription) error {
+func (m *mockPushSubscriptionRepo) Save(_ context.Context, sub *notification.PushSubscription) error {
 	m.subs[sub.Endpoint] = sub
 	return nil
 }
 
-func (m *mockPushSubscriptionRepo) GetAll() ([]*notification.PushSubscription, error) {
+func (m *mockPushSubscriptionRepo) GetAll(_ context.Context) ([]*notification.PushSubscription, error) {
 	var result []*notification.PushSubscription
 	for _, sub := range m.subs {
 		result = append(result, sub)
@@ -30,7 +31,7 @@ func (m *mockPushSubscriptionRepo) GetAll() ([]*notification.PushSubscription, e
 	return result, nil
 }
 
-func (m *mockPushSubscriptionRepo) DeleteByEndpoint(endpoint string) error {
+func (m *mockPushSubscriptionRepo) DeleteByEndpoint(_ context.Context, endpoint string) error {
 	delete(m.subs, endpoint)
 	return nil
 }
@@ -74,11 +75,11 @@ func TestPushSubscriptionRepository_Interface(t *testing.T) {
 		Endpoint: "https://example.com/ep1",
 	}
 
-	if err := repo.Save(sub); err != nil {
+	if err := repo.Save(context.Background(), sub); err != nil {
 		t.Fatalf("unexpected error saving sub: %v", err)
 	}
 
-	all, err := repo.GetAll()
+	all, err := repo.GetAll(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error getting all subs: %v", err)
 	}
@@ -86,11 +87,11 @@ func TestPushSubscriptionRepository_Interface(t *testing.T) {
 		t.Fatalf("expected 1 subscription, got %d", len(all))
 	}
 
-	if err := repo.DeleteByEndpoint("https://example.com/ep1"); err != nil {
+	if err := repo.DeleteByEndpoint(context.Background(), "https://example.com/ep1"); err != nil {
 		t.Fatalf("unexpected error deleting sub: %v", err)
 	}
 
-	all, _ = repo.GetAll()
+	all, _ = repo.GetAll(context.Background())
 	if len(all) != 0 {
 		t.Errorf("expected 0 subscriptions after delete, got %d", len(all))
 	}

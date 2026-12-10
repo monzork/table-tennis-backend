@@ -32,18 +32,12 @@ func NewGetPendingPlayerClaimsUseCase(playerRepo player.Repository, accountRepo 
 }
 
 func (uc *GetPendingPlayerClaimsUseCase) Execute(ctx context.Context) ([]PendingClaim, error) {
-	all, err := uc.playerRepo.GetAll(ctx)
+	claimants, err := uc.playerRepo.GetClaimed(ctx)
 	if err != nil {
 		return nil, err
 	}
-
-	var claimants []*player.Player
-	accountIDs := make([]string, 0, len(all))
-	for _, p := range all {
-		if p.ClaimedByAccountID == nil {
-			continue
-		}
-		claimants = append(claimants, p)
+	accountIDs := make([]string, 0, len(claimants))
+	for _, p := range claimants {
 		accountIDs = append(accountIDs, *p.ClaimedByAccountID)
 	}
 

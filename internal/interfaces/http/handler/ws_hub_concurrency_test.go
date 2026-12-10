@@ -33,7 +33,7 @@ func TestBracketHub_ConcurrentBroadcastToLiveConnection(t *testing.T) {
 		t.Fatalf("dial: %v", err)
 	}
 	defer conn.Close()
-	time.Sleep(50 * time.Millisecond) // let the server register the connection
+	waitForViewers(t, tID, 1)
 
 	const writers, perWriter = 20, 20
 	payload := strings.Repeat("x", 64*1024)
@@ -84,7 +84,7 @@ func TestBracketHub_BroadcastReachesEveryViewerInOrder(t *testing.T) {
 		defer c.Close()
 		conns = append(conns, c)
 	}
-	time.Sleep(100 * time.Millisecond)
+	waitForViewers(t, room, viewers)
 
 	handler.GlobalBracketHub.Broadcast(room, map[string]string{"n": "1"})
 	handler.GlobalBracketHub.BroadcastHTML(room, "<tr>two</tr>")

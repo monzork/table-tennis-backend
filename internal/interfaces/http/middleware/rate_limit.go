@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"strings"
 	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
 )
@@ -15,13 +14,18 @@ func RateLimit(perMinute int) web.Handler {
 	})
 }
 
-// clientIP is the visitor's address: behind the hosting proxy c.IP() is the
-// proxy, which would make one limit shared by everybody.
-// ponytail: the first X-Forwarded-For entry can be faked, which only lets an
-// abuser skip the limit; trust a proxy list if that ever happens.
-func clientIP(c *web.Ctx) string {
-	if first, _, _ := strings.Cut(c.Get(web.HeaderXForwardedFor), ","); first != "" {
-		return strings.Clone(strings.TrimSpace(first))
-	}
-	return c.IP()
+// RateLimitBy is RateLimit with the key extended by extra (e.g. a match id), so
+// one busy match does not use up a client's allowance for all the others.
+func RateLimitBy(perMinute int, extra func(*web.Ctx) string) web.Handler {
+	return web.Limiter(web.LimiterConfig{
+		Max:        perMinute,
+		Expiration: time.Minute,
+		KeyGenerator: func(c *web.Ctx) string {
+			return clientIP(c) + "|" + extra(c)
+		},
+	})
 }
+
+// clientIP is the visitor's address. Ctx.IP already honours the trusted-proxy
+// setting, so a spoofed X-Forwarded-For cannot dodge the limit.
+func clientIP(c *web.Ctx) string { return c.IP() }

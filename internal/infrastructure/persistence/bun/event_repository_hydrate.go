@@ -137,6 +137,11 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 			setsByMatch[sm.MatchID] = append(setsByMatch[sm.MatchID], sm)
 		}
 
+		typeByEvent := make(map[uuid.UUID]string, len(models))
+		for _, tm := range models {
+			typeByEvent[tm.ID] = tm.Type
+		}
+
 		for _, mm := range matchModels {
 			wt := ""
 			if mm.WinnerTeam != nil {
@@ -155,14 +160,7 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 			teamAID := mm.TeamAPlayer1ID
 			teamBID := mm.TeamBPlayer1ID
 			// In tournaments, some events might be team type and some singles
-			var tType string
-			for _, tm := range models {
-				if tm.ID == mm.EventID {
-					tType = tm.Type
-					break
-				}
-			}
-			isTeamType := event.PlaysAsTeams(tType)
+			isTeamType := event.PlaysAsTeams(typeByEvent[mm.EventID])
 
 			if isTeamType && mm.TeamMatchID == nil {
 				if tid, ok := playerToTeam[mm.EventID][mm.TeamAPlayer1ID]; ok {
@@ -438,6 +436,8 @@ func (r *EventRepository) hydrateEvents(ctx context.Context, models []EventModel
 			SkipDivisionSplit:    m.SkipDivisionSplit,
 			UseGenderDivisions:   m.UseGenderDivisions,
 		}
+		// Count sets by the configured points/margin rather than the 11/2 default.
+		events[i].AttachStageRules()
 	}
 	return events, nil
 }

@@ -2,9 +2,9 @@ package player
 
 import (
 	"context"
+	"log/slog"
 	"slices"
 	"sort"
-	"sync"
 
 	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
@@ -83,7 +83,7 @@ func (uc *GetPlayerTournamentStatsUseCase) Execute(ctx context.Context, playerID
 	}
 
 	// One query for every event's Elo snapshots and one for the parent
-	// tournaments, run together. Both are best-effort.
+	// tournaments, run together. Only the snapshots are best-effort.
 	var eventIDs, tournamentIDs []string
 	for _, ev := range events {
 		eventIDs = append(eventIDs, ev.ID)
@@ -94,10 +94,21 @@ func (uc *GetPlayerTournamentStatsUseCase) Execute(ctx context.Context, playerID
 
 	var snapshots map[string][]eventdomain.ParticipantSnapshot
 	var parents []*tournament.Tournament
-	var wg sync.WaitGroup
-	wg.Go(func() { snapshots, _ = uc.eventRepo.GetSnapshotsByEvents(ctx, eventIDs) })
-	wg.Go(func() { parents, _ = uc.tournamentRepo.GetHeaders(ctx, tournamentIDs) })
-	wg.Wait()
+	eg2, eg2Ctx := errgroup.WithContext(ctx)
+	// Snapshots only add the Elo columns: a failure is logged and the stats
+	// still render. Without the parent headers there is nothing to group by,
+	// so that failure is returned.
+	eg2.Go(func() error {
+		var err error
+		if snapshots, err = uc.eventRepo.GetSnapshotsByEvents(eg2Ctx, eventIDs); err != nil {
+			slog.Warn("player stats: loading Elo snapshots", "player", playerID, "err", err)
+		}
+		return nil
+	})
+	eg2.Go(func() (err error) { parents, err = uc.tournamentRepo.GetHeaders(eg2Ctx, tournamentIDs); return })
+	if err := eg2.Wait(); err != nil {
+		return nil, nil, err
+	}
 
 	snapshotsByEvent := make(map[string]eventdomain.ParticipantSnapshot, len(events))
 	for eventID, rows := range snapshots {

@@ -182,6 +182,23 @@ func TestRequestAccessors(t *testing.T) {
 			t.Errorf("%s: %q, want %q", hdr, body, want)
 		}
 	}
+	// X-Forwarded-For is only believed when the proxy is trusted, and then the
+	// rightmost entry (appended by the proxy) wins.
+	xff := func() string {
+		req := httptest.NewRequest("GET", "http://h.test/", nil)
+		req.Header.Set("X-Forwarded-For", "1.1.1.1, 2.2.2.2")
+		req.RemoteAddr = "9.9.9.9:1"
+		_, body := do(t, app2, req)
+		return body
+	}
+	if got := xff(); !strings.HasSuffix(got, " 9.9.9.9") {
+		t.Errorf("untrusted proxy: %q", got)
+	}
+	web.SetTrustProxy(true)
+	if got := xff(); !strings.HasSuffix(got, " 2.2.2.2") {
+		t.Errorf("trusted proxy: %q", got)
+	}
+	web.SetTrustProxy(false)
 	req = httptest.NewRequest("GET", "http://internal/", nil)
 	req.Header.Set("X-Forwarded-Host", "public.example, other")
 	req.TLS = &tls.ConnectionState{}
@@ -733,11 +750,15 @@ func TestSessionStorageDefaultsAndExpiry(t *testing.T) {
 	if _, body := do(t, app, r); body != "v" {
 		t.Errorf("before expiry: %q", body)
 	}
-	time.Sleep(40 * time.Millisecond)
-	r = httptest.NewRequest("GET", "/get", nil)
-	r.AddCookie(resp.Cookies()[0])
-	if _, body := do(t, app, r); body != "" {
-		t.Errorf("after expiry: %q", body)
+	var after string
+	waitUntil(t, func() bool {
+		r = httptest.NewRequest("GET", "/get", nil)
+		r.AddCookie(resp.Cookies()[0])
+		_, after = do(t, app, r)
+		return after == ""
+	})
+	if after != "" {
+		t.Errorf("after expiry: %q", after)
 	}
 	if web.NewSessionStore(web.SessionConfig{}) == nil {
 		t.Error("defaults")
@@ -872,8 +893,11 @@ func TestLimiter(t *testing.T) {
 	if resp.Header.Get("Retry-After") == "" || resp.Header.Get("X-RateLimit-Remaining") != "0" {
 		t.Errorf("limit headers: %v", resp.Header)
 	}
-	time.Sleep(60 * time.Millisecond)
-	if resp, _ = get(t, app, "/limited?who=a"); resp.StatusCode != 200 {
+	waitUntil(t, func() bool {
+		resp, _ = get(t, app, "/limited?who=a")
+		return resp.StatusCode == 200
+	})
+	if resp.StatusCode != 200 {
 		t.Errorf("the window must reset: %d", resp.StatusCode)
 	}
 	for i := 0; i < 5; i++ {
@@ -956,6 +980,19 @@ func TestBodyLimit(t *testing.T) {
 	}
 }
 
+// waitUntil polls cond until it holds, failing the test after a generous
+// deadline, instead of sleeping for a guessed duration.
+func waitUntil(t *testing.T, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatal("condition not met in time")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
 type errReader struct{}
 
 func (errReader) Read([]byte) (int, error) { return 0, errors.New("connection reset") }
@@ -978,12 +1015,14 @@ func TestStaticCache(t *testing.T) {
 	if _, body = get(t, app, "/s/small.txt"); body != "v1" {
 		t.Errorf("within the cache window the file must come from memory: %q", body)
 	}
-	time.Sleep(100 * time.Millisecond)
-	if _, body = get(t, app, "/s/small.txt"); body != "v2" {
+	waitUntil(t, func() bool { _, body = get(t, app, "/s/small.txt"); return body == "v2" })
+	if body != "v2" {
 		t.Errorf("after the window a changed file is read again: %q", body)
 	}
 	// An unchanged file is revalidated without re-reading, and still served.
-	time.Sleep(100 * time.Millisecond)
+	// The window runs from the last check, which the read above just made.
+	checked := time.Now()
+	waitUntil(t, func() bool { return time.Since(checked) > 80*time.Millisecond })
 	if _, body = get(t, app, "/s/small.txt"); body != "v2" {
 		t.Errorf("revalidated: %q", body)
 	}
@@ -997,9 +1036,10 @@ func TestStaticCache(t *testing.T) {
 	}
 	// A cached file that is deleted stops being served once rechecked.
 	_ = os.Remove(small)
-	time.Sleep(100 * time.Millisecond)
-	if resp, _ := get(t, app, "/s/small.txt"); resp.StatusCode != 404 {
-		t.Errorf("deleted file: %d", resp.StatusCode)
+	var code int
+	waitUntil(t, func() bool { resp, _ := get(t, app, "/s/small.txt"); code = resp.StatusCode; return code == 404 })
+	if code != 404 {
+		t.Errorf("deleted file: %d", code)
 	}
 }
 

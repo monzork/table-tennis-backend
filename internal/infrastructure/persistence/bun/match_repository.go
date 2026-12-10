@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect"
 )
 
 type MatchModel struct {
@@ -216,22 +217,60 @@ func (r *MatchRepository) DeleteByEvent(ctx context.Context, eventID string) err
 	})
 }
 
-func (r *MatchRepository) FindOrCreateMatch(ctx context.Context, eventID, p1ID, p2ID, stage, matchType string) (string, error) {
-	tUUID, err := uuid.Parse(eventID)
-	if err != nil {
-		return "", err
+// parseUUIDs parses every id, failing on the first malformed one.
+func parseUUIDs(ids ...string) ([]uuid.UUID, error) {
+	out := make([]uuid.UUID, len(ids))
+	for i, id := range ids {
+		u, err := uuid.Parse(id)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = u
 	}
-	p1UUID, err := uuid.Parse(p1ID)
-	if err != nil {
-		return "", err
-	}
-	p2UUID, err := uuid.Parse(p2ID)
-	if err != nil {
-		return "", err
-	}
+	return out, nil
+}
 
+// lockKey names the match two participants play in a stage, whichever side each
+// is on, so concurrent find-or-create calls for it queue up behind one another.
+func lockKey(eventID, p1, p2, stage string) string {
+	if p1 > p2 {
+		p1, p2 = p2, p1
+	}
+	return "match:" + eventID + ":" + p1 + ":" + p2 + ":" + stage
+}
+
+// FindOrCreateMatch returns the match between p1 and p2 in the stage, creating
+// it when missing. On PostgreSQL the check and the insert run in one
+// transaction behind an advisory lock on the pair, so two simultaneous calls
+// cannot both create it. (A unique index could not do this: doubles and team
+// rows legitimately repeat the same first players, and old data may hold
+// repeats.)
+func (r *MatchRepository) FindOrCreateMatch(ctx context.Context, eventID, p1ID, p2ID, stage, matchType string) (string, error) {
+	ids, err := parseUUIDs(eventID, p1ID, p2ID)
+	if err != nil {
+		return "", err
+	}
+	tUUID, p1UUID, p2UUID := ids[0], ids[1], ids[2]
+
+	var matchID string
+	err = RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		if r.db.Dialect().Name() == dialect.PG {
+			if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+				lockKey(eventID, p1ID, p2ID, stage)); err != nil {
+				return err
+			}
+		}
+		id, err := r.findOrCreate(ctx, tUUID, p1UUID, p2UUID, stage, matchType)
+		matchID = id
+		return err
+	})
+	return matchID, err
+}
+
+func (r *MatchRepository) findOrCreate(ctx context.Context, tUUID, p1UUID, p2UUID uuid.UUID, stage, matchType string) (string, error) {
+	db := ExtractDB(ctx, r.db)
 	var existing MatchModel
-	err = r.selectByParticipants(ctx, r.db, &existing, tUUID, p1UUID, p2UUID, stage)
+	err := r.selectByParticipants(ctx, db, &existing, tUUID, p1UUID, p2UUID, stage)
 	if err == nil {
 		return existing.ID.String(), nil
 	}
@@ -245,7 +284,7 @@ func (r *MatchRepository) FindOrCreateMatch(ctx context.Context, eventID, p1ID, 
 	if matchType == "teams" {
 		for _, id := range []*uuid.UUID{&p1UUID, &p2UUID} {
 			var tp TeamPlayerModel
-			err := r.db.NewSelect().Model(&tp).Where("team_id = ?", *id).OrderExpr("player_id").Limit(1).Scan(ctx)
+			err := db.NewSelect().Model(&tp).Where("team_id = ?", *id).OrderExpr("player_id").Limit(1).Scan(ctx)
 			if err == nil {
 				*id = tp.PlayerID
 			} else if !errors.Is(err, sql.ErrNoRows) {
@@ -267,7 +306,7 @@ func (r *MatchRepository) FindOrCreateMatch(ctx context.Context, eventID, p1ID, 
 		Stage:          stage,
 		Pin:            pin,
 	}
-	if _, err = r.db.NewInsert().Model(model).Exec(ctx); err != nil {
+	if _, err = db.NewInsert().Model(model).Exec(ctx); err != nil {
 		return "", err
 	}
 	return newID.String(), nil

@@ -2,10 +2,10 @@ package event
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"table-tennis-backend/internal/application/division"
@@ -14,6 +14,8 @@ import (
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
+
+	"golang.org/x/sync/errgroup"
 )
 
 type PublicEventDetailView struct {
@@ -42,30 +44,16 @@ func NewGetPublicEventDetailViewUseCase(getByID *GetEventByIDUseCase, leaderboar
 
 // Execute performs the complex orchestration and view-model construction.
 func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID string, statusFilter, playerSearch string, canonicalURL string, buildBoardCards func(*eventdomain.Event, []*divisionDomain.Division) ([]BoardCard, []BoardCard, []BoardCard), tmap map[string]string) (*PublicEventDetailView, error) {
-	type result struct {
-		event     *eventdomain.Event
-		err       error
+	var (
+		t         *eventdomain.Event
 		divisions []*divisionDomain.Division
+	)
+	eg, egCtx := errgroup.WithContext(ctx)
+	eg.Go(func() (err error) { t, err = uc.getByID.Execute(egCtx, eventID); return })
+	eg.Go(func() (err error) { divisions, err = uc.divisionUC.GetAll(egCtx); return })
+	if err := eg.Wait(); err != nil {
+		return nil, err
 	}
-	var res result
-	var wg sync.WaitGroup
-	wg.Add(2)
-
-	go func() {
-		defer wg.Done()
-		res.event, res.err = uc.getByID.Execute(ctx, eventID)
-	}()
-	go func() {
-		defer wg.Done()
-		res.divisions, _ = uc.divisionUC.GetAll(ctx)
-	}()
-	wg.Wait()
-
-	if res.err != nil {
-		return nil, res.err
-	}
-	t := res.event
-	divisions := res.divisions
 
 	playerSearch = strings.ToLower(playerSearch)
 
@@ -187,20 +175,7 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 	}
 
 	// 5. SEO additions
-	safeName := strings.ReplaceAll(t.Name, `"`, `\"`)
-	jsonLD := fmt.Sprintf(`{
-  "@context": "https://schema.org",
-  "@type": "SportsEvent",
-  "name": "%s",
-  "startDate": "%s",
-  "endDate": "%s",
-  "sport": "Table Tennis",
-  "url": "%s",
-  "location": {
-    "@type": "Place",
-    "name": "Nicaragua"
-  }
-}`, safeName, t.StartDate.Format(time.RFC3339), t.EndDate.Format(time.RFC3339), canonicalURL)
+	jsonLD := buildEventJSONLD(t.Name, t.StartDate, t.EndDate, canonicalURL)
 
 	rows := BuildParticipantRows(t, divisions, nil)
 
@@ -212,4 +187,30 @@ func (uc *GetPublicEventDetailViewUseCase) Execute(ctx context.Context, eventID 
 		JSONLD:           jsonLD,
 		ParticipantRows:  rows,
 	}, nil
+}
+
+// buildEventJSONLD is the schema.org description of the event, marshalled so
+// quotes and backslashes in the name are escaped, and < > & become \u003c etc.
+// (json.Marshal's default), so a name cannot close the surrounding <script>.
+func buildEventJSONLD(name string, start, end time.Time, url string) string {
+	type place struct {
+		Type string `json:"@type"`
+		Name string `json:"name"`
+	}
+	doc := struct {
+		Context   string `json:"@context"`
+		Type      string `json:"@type"`
+		Name      string `json:"name"`
+		StartDate string `json:"startDate"`
+		EndDate   string `json:"endDate"`
+		Sport     string `json:"sport"`
+		URL       string `json:"url"`
+		Location  place  `json:"location"`
+	}{"https://schema.org", "SportsEvent", name, start.Format(time.RFC3339), end.Format(time.RFC3339),
+		"Table Tennis", url, place{"Place", "Nicaragua"}}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		return ""
+	}
+	return string(b)
 }

@@ -8,11 +8,14 @@ import (
 )
 
 type PlayerStanding struct {
-	Rank          int
-	Player        *player.Player
-	Played        int
-	Wins          int
-	Losses        int
+	Rank   int
+	Player *player.Player
+	Played int
+	Wins   int
+	Losses int
+	// MatchPoints is the ITTF league score: 2 for a win, 1 for a played loss,
+	// 0 for a loss by walkover. Groups are ranked on it first.
+	MatchPoints   int
 	WinRate       float64
 	WinPercentage string
 	SetsWon       int
@@ -21,29 +24,52 @@ type PlayerStanding struct {
 	PointsLost    int
 }
 
+// Match points of the ITTF league system.
+const (
+	pointsForWin  = 2
+	pointsForLoss = 1 // a match that was played and lost
+)
+
+// matchPointsFor is what one side takes from a decided match: a walkover
+// (forfeit or withdrawal) gives the winner the win and the loser nothing.
+func matchPointsFor(won, walkover bool) int {
+	switch {
+	case won:
+		return pointsForWin
+	case walkover:
+		return 0
+	}
+	return pointsForLoss
+}
+
 // BuildStandings calculates the group standings for a list of players and matches in accordance with ITTF tiebreaker rules.
+//
+// Players are ranked by match points (2 per win, 1 per played loss, 0 per
+// walkover loss); players level on those are separated by the results among
+// themselves only: match points, then set ratio, then point ratio.
 func BuildStandings(players []*player.Player, matches []Match) []PlayerStanding {
 	stats := make([]PlayerStanding, len(players))
 	for i, p := range players {
-		wins, losses, setsWon, setsLost, ptsWon, ptsLost := buildMatchStats(p, matches)
-		played := wins + losses
+		st := buildMatchStats(p, matches)
+		played := st.wins + st.losses
 		winRate := 0.0
 		winPercentage := "0"
 		if played > 0 {
-			winRate = float64(wins) / float64(played)
+			winRate = float64(st.wins) / float64(played)
 			winPercentage = fmt.Sprintf("%.0f", winRate*100)
 		}
 		stats[i] = PlayerStanding{
 			Player:        p,
 			Played:        played,
-			Wins:          wins,
-			Losses:        losses,
+			Wins:          st.wins,
+			Losses:        st.losses,
+			MatchPoints:   st.matchPoints,
 			WinRate:       winRate,
 			WinPercentage: winPercentage,
-			SetsWon:       setsWon,
-			SetsLost:      setsLost,
-			PointsWon:     ptsWon,
-			PointsLost:    ptsLost,
+			SetsWon:       st.setsWon,
+			SetsLost:      st.setsLost,
+			PointsWon:     st.ptsWon,
+			PointsLost:    st.ptsLost,
 		}
 	}
 
@@ -64,23 +90,23 @@ func BuildStandings(players []*player.Player, matches []Match) []PlayerStanding 
 		return stats
 	}
 
-	// Group players by overall Wins count
+	// Group players by match points
 	groups := make(map[int][]*PlayerStanding)
-	var uniqueWins []int
+	var uniquePoints []int
 	for idx := range stats {
-		w := stats[idx].Wins
-		if _, exists := groups[w]; !exists {
-			uniqueWins = append(uniqueWins, w)
+		pts := stats[idx].MatchPoints
+		if _, exists := groups[pts]; !exists {
+			uniquePoints = append(uniquePoints, pts)
 		}
-		groups[w] = append(groups[w], &stats[idx])
+		groups[pts] = append(groups[pts], &stats[idx])
 	}
-	sort.Slice(uniqueWins, func(i, j int) bool {
-		return uniqueWins[i] > uniqueWins[j]
+	sort.Slice(uniquePoints, func(i, j int) bool {
+		return uniquePoints[i] > uniquePoints[j]
 	})
 
 	var sortedStandings []PlayerStanding
-	for _, w := range uniqueWins {
-		resolvedGroup := ResolveITTFTies(groups[w], matches, 0)
+	for _, pts := range uniquePoints {
+		resolvedGroup := ResolveITTFTies(groups[pts], matches, 0)
 		for _, ps := range resolvedGroup {
 			sortedStandings = append(sortedStandings, *ps)
 		}
@@ -92,212 +118,103 @@ func BuildStandings(players []*player.Player, matches []Match) []PlayerStanding 
 	return sortedStandings
 }
 
+// h2hStats is what one player did in the matches among the tied players.
+type h2hStats struct {
+	matchPoints       int
+	setsWon, setsLost int
+	ptsWon, ptsLost   int
+}
+
+// ratio is won/lost where no losses is an infinite ratio (equal to any other
+// infinite ratio, so players who both lost nothing stay tied) and no play at
+// all is 0.
+func ratio(won, lost int) float64 {
+	if lost == 0 {
+		if won > 0 {
+			return math.Inf(1)
+		}
+		return 0
+	}
+	return float64(won) / float64(lost)
+}
+
+func sameValue(a, b float64) bool { return a == b || math.Abs(a-b) < 1e-9 }
+
 // ResolveITTFTies recursively resolves ties among players who are currently equal.
 func ResolveITTFTies(tied []*PlayerStanding, allMatches []Match, depth int) []*PlayerStanding {
 	if len(tied) <= 1 {
 		return tied
 	}
 
-	// 1. Isolate players
 	var players []*player.Player
 	for _, ts := range tied {
 		players = append(players, ts.Player)
 	}
 
-	// 2. Isolate matches between only these players (H2H subset)
-	h2hMatches := matchesBetween(players, allMatches)
-
-	// Calculate H2H wins for each tied player
-	statsMap := make(map[interface{}]struct {
-		wins     int
-		setsWon  int
-		setsLost int
-		ptsWon   int
-		ptsLost  int
-	})
-	for _, p := range players {
-		statsMap[p.ID] = struct {
-			wins     int
-			setsWon  int
-			setsLost int
-			ptsWon   int
-			ptsLost  int
-		}{}
-	}
-
-	for _, m := range h2hMatches {
-		if len(m.TeamA) == 0 || len(m.TeamB) == 0 {
-			continue
-		}
-		idA := m.TeamA[0].ID
-		idB := m.TeamB[0].ID
-
-		sA := statsMap[idA]
-		sB := statsMap[idB]
-
-		if m.WinnerTeam == "A" {
-			sA.wins++
-		} else {
-			sB.wins++
-		}
-
-		matchScoreA := m.ScoreA()
-		matchScoreB := m.ScoreB()
-
-		sA.setsWon += matchScoreA
-		sA.setsLost += matchScoreB
-		sB.setsWon += matchScoreB
-		sB.setsLost += matchScoreA
-
-		for _, s := range m.Sets {
-			sA.ptsWon += s.ScoreA
-			sA.ptsLost += s.ScoreB
-
-			sB.ptsWon += s.ScoreB
-			sB.ptsLost += s.ScoreA
-		}
-
-		statsMap[idA] = sA
-		statsMap[idB] = sB
-	}
-
-	// Criterion 1: Match Wins in H2H isolated subset
-	hasWinDiff := false
-	firstWins := statsMap[tied[0].Player.ID].wins
-	for _, ts := range tied {
-		if statsMap[ts.Player.ID].wins != firstWins {
-			hasWinDiff = true
-			break
-		}
-	}
-
-	if hasWinDiff {
-		// Group players by Wins descending
-		groups := make(map[int][]*PlayerStanding)
-		var uniqueWins []int
-		for _, ts := range tied {
-			w := statsMap[ts.Player.ID].wins
-			if _, exists := groups[w]; !exists {
-				uniqueWins = append(uniqueWins, w)
+	// Only the matches among the tied players count.
+	stats := make(map[string]h2hStats, len(players))
+	for _, m := range matchesBetween(players, allMatches) {
+		walkover := m.IsForfeit
+		var a, b string
+		for _, p := range players {
+			if TeamContains(m.TeamA, p.ID) {
+				a = p.ID
 			}
-			groups[w] = append(groups[w], ts)
-		}
-		sort.Slice(uniqueWins, func(i, j int) bool {
-			return uniqueWins[i] > uniqueWins[j]
-		})
-
-		var result []*PlayerStanding
-		for _, w := range uniqueWins {
-			resolvedGroup := ResolveITTFTies(groups[w], allMatches, depth+1)
-			result = append(result, resolvedGroup...)
-		}
-		return result
-	}
-
-	// Criterion 2: Set Ratio in H2H isolated subset
-	getSetRatio := func(pID interface{}) float64 {
-		s := statsMap[pID]
-		if s.setsLost == 0 {
-			if s.setsWon > 0 {
-				return float64(s.setsWon) + 1000.0 // representation of infinity for sorting
+			if TeamContains(m.TeamB, p.ID) {
+				b = p.ID
 			}
-			return 0.0
 		}
-		return float64(s.setsWon) / float64(s.setsLost)
+		sA, sB := stats[a], stats[b]
+		sA.matchPoints += matchPointsFor(m.WinnerTeam == "A", walkover)
+		sB.matchPoints += matchPointsFor(m.WinnerTeam == "B", walkover)
+
+		scoreA, scoreB := m.ScoreA(), m.ScoreB()
+		sA.setsWon += scoreA
+		sA.setsLost += scoreB
+		sB.setsWon += scoreB
+		sB.setsLost += scoreA
+		for _, set := range m.Sets {
+			sA.ptsWon += set.ScoreA
+			sA.ptsLost += set.ScoreB
+			sB.ptsWon += set.ScoreB
+			sB.ptsLost += set.ScoreA
+		}
+		stats[a], stats[b] = sA, sB
 	}
 
-	hasSetRatioDiff := false
-	firstSetRatio := getSetRatio(tied[0].Player.ID)
-	for _, ts := range tied {
-		if math.Abs(getSetRatio(ts.Player.ID)-firstSetRatio) > 1e-9 {
-			hasSetRatioDiff = true
-			break
-		}
+	criteria := []func(h2hStats) float64{
+		func(s h2hStats) float64 { return float64(s.matchPoints) },
+		func(s h2hStats) float64 { return ratio(s.setsWon, s.setsLost) },
+		func(s h2hStats) float64 { return ratio(s.ptsWon, s.ptsLost) },
 	}
-
-	if hasSetRatioDiff {
-		// Group players by Set Ratio descending
-		type ratioGroup struct {
-			ratio float64
+	for _, value := range criteria {
+		type bucket struct {
+			value float64
 			items []*PlayerStanding
 		}
-		var rGroups []ratioGroup
+		var buckets []bucket
 		for _, ts := range tied {
-			r := getSetRatio(ts.Player.ID)
-			found := false
-			for idx := range rGroups {
-				if math.Abs(rGroups[idx].ratio-r) < 1e-9 {
-					rGroups[idx].items = append(rGroups[idx].items, ts)
-					found = true
+			v := value(stats[ts.Player.ID])
+			placed := false
+			for i := range buckets {
+				if sameValue(buckets[i].value, v) {
+					buckets[i].items = append(buckets[i].items, ts)
+					placed = true
 					break
 				}
 			}
-			if !found {
-				rGroups = append(rGroups, ratioGroup{ratio: r, items: []*PlayerStanding{ts}})
+			if !placed {
+				buckets = append(buckets, bucket{value: v, items: []*PlayerStanding{ts}})
 			}
 		}
-		sort.Slice(rGroups, func(i, j int) bool {
-			return rGroups[i].ratio > rGroups[j].ratio
-		})
-
+		if len(buckets) == 1 {
+			continue // everyone is level on this criterion; try the next
+		}
+		sort.SliceStable(buckets, func(i, j int) bool { return buckets[i].value > buckets[j].value })
 		var result []*PlayerStanding
-		for _, rg := range rGroups {
-			resolvedGroup := ResolveITTFTies(rg.items, allMatches, depth+1)
-			result = append(result, resolvedGroup...)
-		}
-		return result
-	}
-
-	// Criterion 3: Point Ratio in H2H subset
-	getPtRatio := func(pID interface{}) float64 {
-		s := statsMap[pID]
-		if s.ptsLost == 0 {
-			if s.ptsWon > 0 {
-				return float64(s.ptsWon) + 1000.0
-			}
-			return 0.0
-		}
-		return float64(s.ptsWon) / float64(s.ptsLost)
-	}
-
-	hasPtRatioDiff := false
-	firstPtRatio := getPtRatio(tied[0].Player.ID)
-	for _, ts := range tied {
-		if math.Abs(getPtRatio(ts.Player.ID)-firstPtRatio) > 1e-9 {
-			hasPtRatioDiff = true
-			break
-		}
-	}
-
-	if hasPtRatioDiff {
-		// Group players by Point Ratio descending
-		type ratioGroup struct {
-			ratio float64
-			items []*PlayerStanding
-		}
-		var rGroups []ratioGroup
-		for _, ts := range tied {
-			r := getPtRatio(ts.Player.ID)
-			found := false
-			for idx := range rGroups {
-				if math.Abs(rGroups[idx].ratio-r) < 1e-9 {
-					rGroups[idx].items = append(rGroups[idx].items, ts)
-					found = true
-					break
-				}
-			}
-			if !found {
-				rGroups = append(rGroups, ratioGroup{ratio: r, items: []*PlayerStanding{ts}})
-			}
-		}
-		sort.Slice(rGroups, func(i, j int) bool {
-			return rGroups[i].ratio > rGroups[j].ratio
-		})
-
-		var result []*PlayerStanding
-		for _, rg := range rGroups {
-			resolvedGroup := ResolveITTFTies(rg.items, allMatches, depth+1)
-			result = append(result, resolvedGroup...)
+		for _, b := range buckets {
+			// Those still level are separated again, by their own matches only.
+			result = append(result, ResolveITTFTies(b.items, allMatches, depth+1)...)
 		}
 		return result
 	}
@@ -310,73 +227,87 @@ func ResolveITTFTies(tied []*PlayerStanding, allMatches []Match, depth int) []*P
 	return tied
 }
 
-// buildMatchStats computes wins, sets won/lost, and points won/lost for a player
-func buildMatchStats(p *player.Player, matches []Match) (wins, losses, setsWon, setsLost, ptsWon, ptsLost int) {
+// matchStats is a player's record over the group matches.
+type matchStats struct {
+	wins, losses, matchPoints int
+	setsWon, setsLost         int
+	ptsWon, ptsLost           int
+}
+
+// countsInGroup says whether a match counts towards group standings: finished
+// group-stage matches between two sides with a decided winner. A finished
+// match with no winner is not credited to anyone.
+func countsInGroup(m Match) bool {
+	return m.Status == StatusFinished && m.Stage == "group" && m.TeamMatchID == nil &&
+		(m.WinnerTeam == "A" || m.WinnerTeam == "B")
+}
+
+// buildMatchStats computes a player's wins, match points, sets and points over
+// the group matches. A doubles pair is identified by either member.
+func buildMatchStats(p *player.Player, matches []Match) matchStats {
+	var st matchStats
 	for _, m := range matches {
-		if m.Status != StatusFinished {
+		if !countsInGroup(m) {
 			continue
 		}
-		if m.Stage != "group" {
-			continue
-		}
-		var isA, isB bool
-		if len(m.TeamA) > 0 {
-			isA = m.TeamA[0].ID == p.ID
-		}
-		if len(m.TeamB) > 0 {
-			isB = m.TeamB[0].ID == p.ID
-		}
+		isA := TeamContains(m.TeamA, p.ID)
+		isB := TeamContains(m.TeamB, p.ID)
 		if !isA && !isB {
 			continue
 		}
-		if (isA && m.WinnerTeam == "A") || (isB && m.WinnerTeam == "B") {
-			wins++
+		won := (isA && m.WinnerTeam == "A") || (isB && m.WinnerTeam == "B")
+		if won {
+			st.wins++
 		} else {
-			losses++
+			st.losses++
 		}
+		st.matchPoints += matchPointsFor(won, m.IsForfeit)
 		matchScoreA := m.ScoreA()
 		matchScoreB := m.ScoreB()
 
 		if isA {
-			setsWon += matchScoreA
-			setsLost += matchScoreB
+			st.setsWon += matchScoreA
+			st.setsLost += matchScoreB
 		} else {
-			setsWon += matchScoreB
-			setsLost += matchScoreA
+			st.setsWon += matchScoreB
+			st.setsLost += matchScoreA
 		}
 
 		for _, s := range m.Sets {
 			if isA {
-				ptsWon += s.ScoreA
-				ptsLost += s.ScoreB
+				st.ptsWon += s.ScoreA
+				st.ptsLost += s.ScoreB
 			} else {
-				ptsWon += s.ScoreB
-				ptsLost += s.ScoreA
+				st.ptsWon += s.ScoreB
+				st.ptsLost += s.ScoreA
 			}
 		}
 	}
-	return
+	return st
 }
 
 func matchesBetween(players []*player.Player, matches []Match) []Match {
-	idSet := make(map[interface{}]bool)
-	for _, p := range players {
-		idSet[p.ID] = true
-	}
 	var result []Match
 	for _, m := range matches {
-		if m.Status != StatusFinished {
-			continue
-		}
-		if m.Stage != "group" {
+		if !countsInGroup(m) {
 			continue
 		}
 		if len(m.TeamA) == 0 || len(m.TeamB) == 0 {
 			continue
 		}
-		if idSet[m.TeamA[0].ID] && idSet[m.TeamB[0].ID] {
+		if sideAmong(m.TeamA, players) && sideAmong(m.TeamB, players) {
 			result = append(result, m)
 		}
 	}
 	return result
+}
+
+// sideAmong says whether any member of the side is one of players.
+func sideAmong(side []*player.Player, players []*player.Player) bool {
+	for _, p := range players {
+		if TeamContains(side, p.ID) {
+			return true
+		}
+	}
+	return false
 }

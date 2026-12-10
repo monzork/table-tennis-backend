@@ -48,6 +48,13 @@ func buildRRMatches(t *event.Event, divID string, players []*player.Player, stag
 	return results
 }
 
+// groupMatchDone is whether a group match needs no further play. A double
+// forfeit is over too: neither side will play it, and counting it as open
+// would leave the group (and so the knockout) waiting forever.
+func groupMatchDone(m event.Match) bool {
+	return m.Status == event.StatusFinished || m.Status == event.StatusDoubleForfeit
+}
+
 func buildGroupEliminationGroups(t *event.Event, divID string, divisionName string, players []*player.Player) ([]Group, bool) {
 	// Try to load saved groups containing any players in this division first
 	var divisionGroups []event.Group
@@ -100,7 +107,7 @@ func buildGroupEliminationGroups(t *event.Event, divID string, divisionName stri
 					for _, p2 := range g.Players {
 						if p1.ID != p2.ID {
 							if (m.TeamA[0].ID == p1.ID && m.TeamB[0].ID == p2.ID) || (m.TeamA[0].ID == p2.ID && m.TeamB[0].ID == p1.ID) {
-								if m.Status == event.StatusFinished {
+								if groupMatchDone(m) {
 									finished++
 								}
 							}
@@ -161,6 +168,9 @@ func buildGroupEliminationGroups(t *event.Event, divID string, divisionName stri
 		expectedMatches := len(gp) * (len(gp) - 1) / 2
 		finished := 0
 		for _, m := range t.Matches {
+			if m.TeamMatchID != nil || m.Stage != "group" {
+				continue
+			}
 			if len(m.TeamA) == 0 || len(m.TeamB) == 0 {
 				continue
 			}
@@ -168,7 +178,7 @@ func buildGroupEliminationGroups(t *event.Event, divID string, divisionName stri
 				for _, p2 := range gp {
 					if p1.ID != p2.ID {
 						if (m.TeamA[0].ID == p1.ID && m.TeamB[0].ID == p2.ID) || (m.TeamA[0].ID == p2.ID && m.TeamB[0].ID == p1.ID) {
-							if m.Status == event.StatusFinished {
+							if groupMatchDone(m) {
 								finished++
 							}
 						}

@@ -2,6 +2,7 @@ package bun_test
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	"table-tennis-backend/internal/domain/event"
@@ -1134,5 +1135,37 @@ func TestMatchRepository_GroupStageFinished(t *testing.T) {
 	}
 	if _, err := f.matchRepo.GroupStageFinished(ctx, "not-a-uuid"); err == nil {
 		t.Fatal("expected error for an invalid event ID")
+	}
+}
+
+func TestMatchRepository_FindOrCreateMatch_ConcurrentCallsShareOneMatch(t *testing.T) {
+	f := newMatchTestFixture(t)
+	ctx := context.Background()
+
+	ids := make([]string, 6)
+	var wg sync.WaitGroup
+	for i := range ids {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			a, b := f.players[0].ID, f.players[1].ID
+			if i%2 == 1 {
+				a, b = b, a // either order finds the same match
+			}
+			ids[i], _ = f.matchRepo.FindOrCreateMatch(ctx, f.tournament.ID, a, b, "group", "singles")
+		}()
+	}
+	wg.Wait()
+	for _, id := range ids {
+		if id == "" || id != ids[0] {
+			t.Fatalf("every call must return the same match, got %v", ids)
+		}
+	}
+}
+
+func TestMatchRepository_FindOrCreateMatch_BadIDs(t *testing.T) {
+	f := newMatchTestFixture(t)
+	if _, err := f.matchRepo.FindOrCreateMatch(context.Background(), "nope", f.players[0].ID, f.players[1].ID, "group", "singles"); err == nil {
+		t.Fatal("a malformed id must fail")
 	}
 }

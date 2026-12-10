@@ -127,9 +127,14 @@ func (r *MatchRepository) HasStartedOrFinishedMatches(ctx context.Context, event
 	return count > 0, nil
 }
 
+// maxMatchesListed caps GetAll: it loads every match in the database, so it must
+// never grow with it. (Its only caller, GetMatchesUseCase, is currently unused;
+// delete both together once the domain interface can change.)
+const maxMatchesListed = 500
+
 func (r *MatchRepository) GetAll(ctx context.Context) ([]*event.Match, error) {
 	var models []MatchModel
-	if err := ExtractDB(ctx, r.db).NewSelect().Model(&models).Order("created_at DESC").Scan(ctx); err != nil {
+	if err := ExtractDB(ctx, r.db).NewSelect().Model(&models).Order("created_at DESC").Limit(maxMatchesListed).Scan(ctx); err != nil {
 		return nil, err
 	}
 
@@ -346,18 +351,11 @@ func (r *MatchRepository) GetInProgressMatchOnTable(ctx context.Context, tableNu
 }
 
 func (r *MatchRepository) GetMatchByParticipants(ctx context.Context, eventID, p1ID, p2ID, stage string) (*event.Match, error) {
-	tUUID, err := uuid.Parse(eventID)
+	ids, err := parseUUIDs(eventID, p1ID, p2ID)
 	if err != nil {
 		return nil, err
 	}
-	p1UUID, err := uuid.Parse(p1ID)
-	if err != nil {
-		return nil, err
-	}
-	p2UUID, err := uuid.Parse(p2ID)
-	if err != nil {
-		return nil, err
-	}
+	tUUID, p1UUID, p2UUID := ids[0], ids[1], ids[2]
 
 	var model MatchModel
 	err = r.selectByParticipants(ctx, ExtractDB(ctx, r.db), &model, tUUID, p1UUID, p2UUID, stage)

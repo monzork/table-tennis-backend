@@ -2,6 +2,8 @@ package bun
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"table-tennis-backend/internal/domain/player"
@@ -525,6 +527,38 @@ func (r *PlayerRepository) GetByGuardianAccountID(ctx context.Context, accountID
 	}
 	var models []PlayerModel
 	if err := ExtractDB(ctx, r.db).NewSelect().Model(&models).Where("guardian_account_id = ?", aid).Scan(ctx); err != nil {
+		return nil, err
+	}
+	return r.mapModelsToDomain(models), nil
+}
+
+// FindByName matches the four name parts case-insensitively in SQL instead of
+// loading every player. Blank second names match NULL and empty columns.
+func (r *PlayerRepository) FindByName(ctx context.Context, firstName, secondName, lastName, secondLastName, country string) (*player.Player, error) {
+	q := ExtractDB(ctx, r.db).NewSelect().Model((*PlayerModel)(nil)).
+		Where("LOWER(first_name) = LOWER(?)", firstName).
+		Where("LOWER(COALESCE(second_name, '')) = LOWER(?)", secondName).
+		Where("LOWER(last_name) = LOWER(?)", lastName).
+		Where("LOWER(COALESCE(second_last_name, '')) = LOWER(?)", secondLastName)
+	if country != "" {
+		q = q.Where("UPPER(COALESCE(country, '')) = UPPER(?)", country)
+	}
+	var m PlayerModel
+	err := q.OrderExpr("singles_elo DESC, id").Limit(1).Scan(ctx, &m)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return modelToPlayer(&m), nil
+}
+
+// GetClaimed lists the players somebody has claimed, in one filtered query.
+func (r *PlayerRepository) GetClaimed(ctx context.Context) ([]*player.Player, error) {
+	var models []PlayerModel
+	if err := ExtractDB(ctx, r.db).NewSelect().Model(&models).
+		Where("claimed_by_account_id IS NOT NULL").OrderExpr("id").Scan(ctx); err != nil {
 		return nil, err
 	}
 	return r.mapModelsToDomain(models), nil

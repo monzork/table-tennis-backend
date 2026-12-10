@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -23,7 +24,7 @@ type mockPushRepo struct {
 	subs      []*notification.PushSubscription
 }
 
-func (m *mockPushRepo) Save(sub *notification.PushSubscription) error {
+func (m *mockPushRepo) Save(_ context.Context, sub *notification.PushSubscription) error {
 	if m.saveErr != nil {
 		return m.saveErr
 	}
@@ -31,14 +32,14 @@ func (m *mockPushRepo) Save(sub *notification.PushSubscription) error {
 	return nil
 }
 
-func (m *mockPushRepo) GetAll() ([]*notification.PushSubscription, error) {
+func (m *mockPushRepo) GetAll(_ context.Context) ([]*notification.PushSubscription, error) {
 	if m.getAllErr != nil {
 		return nil, m.getAllErr
 	}
 	return m.subs, nil
 }
 
-func (m *mockPushRepo) DeleteByEndpoint(endpoint string) error {
+func (m *mockPushRepo) DeleteByEndpoint(_ context.Context, endpoint string) error {
 	return nil
 }
 
@@ -88,7 +89,7 @@ func TestNotificationHandler_Subscribe(t *testing.T) {
 		}
 
 		// Verify saved in DB
-		subs, err := repo.GetAll()
+		subs, err := repo.GetAll(context.Background())
 		if err != nil {
 			t.Fatalf("failed to get subs: %v", err)
 		}

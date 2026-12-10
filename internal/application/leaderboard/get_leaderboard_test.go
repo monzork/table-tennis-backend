@@ -29,7 +29,18 @@ func (m *mockPlayerRepo) GetById(ctx context.Context, id string) (*player.Player
 }
 
 func (m *mockPlayerRepo) GetByIDs(ctx context.Context, ids []string) ([]*player.Player, error) {
-	return nil, errors.New("not implemented")
+	if m.errToReturn != nil {
+		return nil, m.errToReturn
+	}
+	var out []*player.Player
+	for _, p := range append(append([]*player.Player{}, m.singles...), m.doubles...) {
+		for _, id := range ids {
+			if p.ID == id {
+				out = append(out, p)
+			}
+		}
+	}
+	return out, nil
 }
 
 func (m *mockPlayerRepo) Save(ctx context.Context, p *player.Player) error {
@@ -136,4 +147,29 @@ func TestGetLeaderboardUseCase_ExecuteSingles(t *testing.T) {
 
 func (m *mockPlayerRepo) Standing(context.Context, string, string) (int, int, error) {
 	return 0, 0, nil
+}
+
+func (m *mockPlayerRepo) FindByName(ctx context.Context, first, second, last, secondLast, country string) (*player.Player, error) {
+	return nil, nil
+}
+
+func (m *mockPlayerRepo) GetClaimed(ctx context.Context) ([]*player.Player, error) { return nil, nil }
+
+func TestGetLeaderboardUseCase_Players(t *testing.T) {
+	repo := newMockPlayerRepo()
+	repo.singles = []*player.Player{{ID: "1"}, {ID: "2"}}
+	uc := leaderboard.NewGetLeaderboardUseCase(repo)
+
+	res, err := uc.Players(context.Background(), []string{"2"})
+	if err != nil || len(res) != 1 || res[0].ID != "2" {
+		t.Fatalf("got %v, %v", res, err)
+	}
+
+	repo.errToReturn = errors.New("db down")
+	if _, err := uc.Players(context.Background(), []string{"1"}); err == nil {
+		t.Error("a repository error is returned")
+	}
+	if _, err := uc.Execute(context.Background(), "singles"); err == nil {
+		t.Error("Execute returns the repository error too")
+	}
 }

@@ -2,11 +2,13 @@ package event
 
 import (
 	"context"
-	"sync"
+	"log/slog"
 
 	"table-tennis-backend/internal/domain/division"
 	eventdomain "table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/pdf"
+
+	"golang.org/x/sync/errgroup"
 )
 
 type ExportTournamentPdfUseCase struct {
@@ -24,15 +26,28 @@ func NewExportTournamentPdfUseCase(tournamentRepo eventdomain.Repository, divisi
 }
 
 func (uc *ExportTournamentPdfUseCase) Execute(ctx context.Context, tournamentIDStr string, lang string) ([]byte, error) {
-	// Divisions and snapshots are best-effort and need nothing from the event.
-	var wg sync.WaitGroup
-	var divs []*division.Division
-	var snapshots []eventdomain.ParticipantSnapshot
-	wg.Go(func() { divs, _ = uc.divisionRepo.GetAll(ctx) })
-	wg.Go(func() { snapshots, _ = uc.tournamentRepo.GetParticipantSnapshots(ctx, tournamentIDStr) })
-	t, err := uc.tournamentRepo.GetByID(ctx, tournamentIDStr)
-	wg.Wait()
-	if err != nil {
+	var (
+		t         *eventdomain.Event
+		divs      []*division.Division
+		snapshots []eventdomain.ParticipantSnapshot
+	)
+	eg, egCtx := errgroup.WithContext(ctx)
+	// Divisions only label the report: log and carry on without them.
+	eg.Go(func() error {
+		var err error
+		if divs, err = uc.divisionRepo.GetAll(egCtx); err != nil {
+			slog.Warn("event export: loading divisions", "event", tournamentIDStr, "err", err)
+		}
+		return nil
+	})
+	eg.Go(func() (err error) {
+		snapshots, err = uc.tournamentRepo.GetParticipantSnapshots(egCtx, tournamentIDStr)
+		return
+	})
+	eg.Go(func() (err error) { t, err = uc.tournamentRepo.GetByID(egCtx, tournamentIDStr); return })
+	// Missing Elo snapshots would make the report silently wrong, so that
+	// failure (and the event itself) aborts the export.
+	if err := eg.Wait(); err != nil {
 		return nil, err
 	}
 	t.ParticipantSnapshots = snapshots

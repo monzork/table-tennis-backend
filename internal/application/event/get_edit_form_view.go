@@ -2,12 +2,13 @@ package event
 
 import (
 	"context"
-	"sync"
 
 	"table-tennis-backend/internal/application/division"
 	"table-tennis-backend/internal/application/leaderboard"
 	divisionDomain "table-tennis-backend/internal/domain/division"
 	eventdomain "table-tennis-backend/internal/domain/event"
+
+	"golang.org/x/sync/errgroup"
 )
 
 // EditFormView holds all data required to render the event edit form.
@@ -38,38 +39,18 @@ func NewGetEditFormViewUseCase(
 }
 
 func (uc *GetEditFormViewUseCase) Execute(ctx context.Context, id string) (*EditFormView, error) {
-	type result struct {
-		event     *eventdomain.Event
-		err       error
+	var (
+		ev        *eventdomain.Event
 		players   any
 		divisions []*divisionDomain.Division
+	)
+	eg, egCtx := errgroup.WithContext(ctx)
+	eg.Go(func() (err error) { ev, err = uc.getByID.Execute(egCtx, id); return })
+	eg.Go(func() (err error) { players, err = uc.leaderboardUC.ExecuteSingles(egCtx); return })
+	eg.Go(func() (err error) { divisions, err = uc.divisionUC.GetAll(egCtx); return })
+	if err := eg.Wait(); err != nil {
+		return nil, err
 	}
 
-	var res result
-	var wg sync.WaitGroup
-	wg.Add(3)
-
-	go func() {
-		defer wg.Done()
-		res.event, res.err = uc.getByID.Execute(ctx, id)
-	}()
-	go func() {
-		defer wg.Done()
-		res.players, _ = uc.leaderboardUC.ExecuteSingles(ctx)
-	}()
-	go func() {
-		defer wg.Done()
-		res.divisions, _ = uc.divisionUC.GetAll(ctx)
-	}()
-	wg.Wait()
-
-	if res.err != nil {
-		return nil, res.err
-	}
-
-	return &EditFormView{
-		Event:     res.event,
-		Players:   res.players,
-		Divisions: res.divisions,
-	}, nil
+	return &EditFormView{Event: ev, Players: players, Divisions: divisions}, nil
 }

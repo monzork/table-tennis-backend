@@ -3,6 +3,7 @@ package account_test
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"table-tennis-backend/internal/domain/account"
 	divisionDomain "table-tennis-backend/internal/domain/division"
@@ -148,4 +149,24 @@ func (f *fakeEventRepo) GetByParticipantID(ctx context.Context, playerID string)
 		return nil, f.err
 	}
 	return f.eventsByPlayer[playerID], nil
+}
+
+func (m *fakePlayerRepo) FindByName(ctx context.Context, first, second, last, secondLast, country string) (*player.Player, error) {
+	for _, p := range m.players {
+		if strings.EqualFold(p.FirstName, first) && strings.EqualFold(p.SecondName, second) && strings.EqualFold(p.LastName, last) &&
+			strings.EqualFold(p.SecondLastName, secondLast) && (country == "" || strings.EqualFold(p.Country, country)) {
+			return p, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *fakePlayerRepo) GetClaimed(ctx context.Context) ([]*player.Player, error) {
+	var out []*player.Player
+	for _, p := range m.players {
+		if p.ClaimedByAccountID != nil {
+			out = append(out, p)
+		}
+	}
+	return out, nil
 }

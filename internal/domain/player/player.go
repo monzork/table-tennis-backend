@@ -38,6 +38,12 @@ type Repository interface {
 	// has position 0.
 	Standing(ctx context.Context, playerID, rankType string) (rank, total int, err error)
 	GetByGuardianAccountID(ctx context.Context, accountID string) ([]*Player, error)
+	// FindByName returns the player whose four name parts match exactly,
+	// ignoring case (and the country when it is non-empty), or nil when there
+	// is none. The best-ranked wins if several match.
+	FindByName(ctx context.Context, firstName, secondName, lastName, secondLastName, country string) (*Player, error)
+	// GetClaimed lists the players with a pending claim (claimed_by_account_id set).
+	GetClaimed(ctx context.Context) ([]*Player, error)
 }
 
 var ErrInvalidName = errors.New("first and last name required")

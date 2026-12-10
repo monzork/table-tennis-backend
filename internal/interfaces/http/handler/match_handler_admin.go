@@ -601,13 +601,11 @@ func (h *MatchHandler) Start(c *web.Ctx) error {
 			tblStr = fmt.Sprintf(msg(c, "msg.table_prefix"), res.TableNumber)
 		}
 		title := msg(c, "msg.called_title") // read before the goroutine: c is reused
-		go func() {
-			_ = h.broadcastPushUC.Execute(notification.PushMessage{
-				Title: title,
-				Body:  fmt.Sprintf("%s%s vs %s", tblStr, res.PlayerAName, res.PlayerBName),
-				URL:   "/events/" + tID + "/tv",
-			})
-		}()
+		sendPushAsync(h.broadcastPushUC, notification.PushMessage{
+			Title: title,
+			Body:  fmt.Sprintf("%s%s vs %s", tblStr, res.PlayerAName, res.PlayerBName),
+			URL:   "/events/" + tID + "/tv",
+		})
 
 		// Headers are read as Latin-1, so accented names must be \u escaped.
 		c.Append("HX-Trigger", fmt.Sprintf(`{"match-started": {"p1": %s, "p2": %s, "table": %s, "stage": %s, "division": %s}}`,

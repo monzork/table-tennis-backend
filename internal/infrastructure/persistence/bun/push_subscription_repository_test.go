@@ -1,6 +1,7 @@
 package bun_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -23,11 +24,11 @@ func TestPushSubscriptionRepository_SaveGetAllDelete(t *testing.T) {
 		CreatedAt: time.Now(),
 	}
 
-	if err := repo.Save(sub); err != nil {
+	if err := repo.Save(context.Background(), sub); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 
-	all, err := repo.GetAll()
+	all, err := repo.GetAll(context.Background())
 	if err != nil {
 		t.Fatalf("GetAll: %v", err)
 	}
@@ -35,11 +36,11 @@ func TestPushSubscriptionRepository_SaveGetAllDelete(t *testing.T) {
 		t.Fatalf("unexpected subscriptions: %+v", all)
 	}
 
-	if err := repo.DeleteByEndpoint(sub.Endpoint); err != nil {
+	if err := repo.DeleteByEndpoint(context.Background(), sub.Endpoint); err != nil {
 		t.Fatalf("DeleteByEndpoint: %v", err)
 	}
 
-	all, err = repo.GetAll()
+	all, err = repo.GetAll(context.Background())
 	if err != nil {
 		t.Fatalf("GetAll after delete: %v", err)
 	}
@@ -58,7 +59,7 @@ func TestPushSubscriptionRepository_Save_UpsertsOnConflict(t *testing.T) {
 		P256dh:   "key1",
 		Auth:     "auth1",
 	}
-	if err := repo.Save(sub); err != nil {
+	if err := repo.Save(context.Background(), sub); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 
@@ -68,11 +69,11 @@ func TestPushSubscriptionRepository_Save_UpsertsOnConflict(t *testing.T) {
 		P256dh:   "key2",
 		Auth:     "auth2",
 	}
-	if err := repo.Save(sub2); err != nil {
+	if err := repo.Save(context.Background(), sub2); err != nil {
 		t.Fatalf("Save (upsert): %v", err)
 	}
 
-	all, err := repo.GetAll()
+	all, err := repo.GetAll(context.Background())
 	if err != nil {
 		t.Fatalf("GetAll: %v", err)
 	}

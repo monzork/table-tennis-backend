@@ -303,13 +303,11 @@ func (h *MatchHandler) publishScoreUpdate(c *web.Ctx, eventID, matchID string, w
 	if justFinished && h.broadcastPushUC != nil {
 		winStr := broadcastData["message"]    // "Match finished: nameA defeated nameB"
 		title := msg(c, "msg.match_finished") // read before the goroutine: c is reused
-		go func() {
-			_ = h.broadcastPushUC.Execute(notification.PushMessage{
-				Title: title,
-				Body:  winStr,
-				URL:   "/events/" + eventID + "/tv",
-			})
-		}()
+		sendPushAsync(h.broadcastPushUC, notification.PushMessage{
+			Title: title,
+			Body:  winStr,
+			URL:   "/events/" + eventID + "/tv",
+		})
 	}
 }
 

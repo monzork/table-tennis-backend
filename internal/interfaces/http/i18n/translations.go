@@ -3,6 +3,21 @@ package i18n
 // Translations holds all UI strings keyed by locale then message key.
 var Translations = map[string]map[string]string{
 	"en": {
+		// Accessibility, placeholders and page metadata
+		"a11y.skip_to_content":            "Skip to main content",
+		"a11y.nav_main":                   "Main navigation",
+		"a11y.dialog":                     "Dialog",
+		"nav.notifications":               "Notifications",
+		"meta.default_description":        "Official Open TDM Nicaragua rankings, athlete registration, and event management platform.",
+		"account.my_info.email_label":     "Email",
+		"register.first_name_ph":          "John",
+		"register.second_name_ph":         "Carlos",
+		"register.last_name_ph":           "Doe",
+		"register.second_last_name_ph":    "Gomez",
+		"tourney_reg.first_name_ph":       "John",
+		"tourney_reg.second_name_ph":      "Carlos",
+		"tourney_reg.last_name_ph":        "Doe",
+		"tourney_reg.second_last_name_ph": "Gomez",
 		// Nav
 		"nav.singles":         "Singles",
 		"nav.doubles":         "Doubles",
@@ -1092,6 +1107,21 @@ var Translations = map[string]map[string]string{
 		"account.nav.logout":                "Logout",
 	},
 	"es": {
+		// Accesibilidad, marcadores de posición y metadatos de página
+		"a11y.skip_to_content":            "Saltar al contenido principal",
+		"a11y.nav_main":                   "Navegación principal",
+		"a11y.dialog":                     "Diálogo",
+		"nav.notifications":               "Notificaciones",
+		"meta.default_description":        "Rankings oficiales de Open TDM Nicaragua, registro de atletas y plataforma de gestión de eventos.",
+		"account.my_info.email_label":     "Correo electrónico",
+		"register.first_name_ph":          "Juan",
+		"register.second_name_ph":         "Carlos",
+		"register.last_name_ph":           "Pérez",
+		"register.second_last_name_ph":    "Gómez",
+		"tourney_reg.first_name_ph":       "Juan",
+		"tourney_reg.second_name_ph":      "Carlos",
+		"tourney_reg.last_name_ph":        "Pérez",
+		"tourney_reg.second_last_name_ph": "Gómez",
 		// Nav
 		"nav.singles":         "Individuales",
 		"nav.doubles":         "Dobles",

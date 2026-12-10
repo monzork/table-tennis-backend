@@ -34,7 +34,7 @@ func AccessLog() web.Handler {
 				status = httpErr.Code
 			}
 		}
-		slog.Info("request", "id", id, "method", c.Method(), "path", path, "status", status, "ms", time.Since(start).Milliseconds())
+		slog.Info("request", "id", id, "method", c.Method(), "path", path, "status", status, "ip", c.IP(), "ms", time.Since(start).Milliseconds())
 		return err
 	}
 }

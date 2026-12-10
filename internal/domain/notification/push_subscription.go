@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"context"
 	"net/url"
 	"strings"
 	"time"
@@ -16,9 +17,9 @@ type PushSubscription struct {
 }
 
 type PushSubscriptionRepository interface {
-	Save(sub *PushSubscription) error
-	GetAll() ([]*PushSubscription, error)
-	DeleteByEndpoint(endpoint string) error
+	Save(ctx context.Context, sub *PushSubscription) error
+	GetAll(ctx context.Context) ([]*PushSubscription, error)
+	DeleteByEndpoint(ctx context.Context, endpoint string) error
 }
 
 // pushServiceHosts are the browsers' push services. The server POSTs to every

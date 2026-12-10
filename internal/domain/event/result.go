@@ -1,6 +1,15 @@
 package event
 
-import "context"
+import (
+	"context"
+
+	"table-tennis-backend/internal/domain/errs"
+)
+
+// ErrNextMatchStarted is returned when recording a result would change who
+// plays a later match that has already started, which would rewrite a game in
+// progress. Reset the later match first.
+var ErrNextMatchStarted = errs.Invalid("the next match has already started; reset it before changing this result")
 
 // What happens when a match is scored: who has won, who moves on in the
 // bracket, and what that does to the team tie the match belongs to. Storage is
@@ -27,10 +36,12 @@ func (r StageRule) Outcome(sets []MatchSet) Outcome {
 // MatchLinks is how a match connects to others.
 type MatchLinks struct {
 	ID           string
-	SideA, SideB string // who plays each side
-	TeamMatchID  string // the team tie this rubber belongs to, if any
-	NextMatchID  string // where the winner goes next, if anywhere
-	NextSlot     string // the side they take there: "A" or "B"
+	SideA, SideB string // who plays each side (first player of a doubles pair)
+	// PartnerA, PartnerB are the second players of a doubles pair, "" otherwise.
+	PartnerA, PartnerB string
+	TeamMatchID        string // the team tie this rubber belongs to, if any
+	NextMatchID        string // where the winner goes next, if anywhere
+	NextSlot           string // the side they take there: "A" or "B"
 }
 
 // Rubber is one match of a team tie.
@@ -41,10 +52,18 @@ type Rubber struct {
 
 // ResultStore is what recording a result needs from storage.
 type ResultStore interface {
-	// SaveOutcome stores a match's status, and its winner when there is one.
+	// SaveOutcome stores a match's status and its winner, clearing any
+	// previous winner when the outcome has none.
 	SaveOutcome(ctx context.Context, matchID string, outcome Outcome) error
-	// SeatWinner puts a player into a side of a match that has not started.
-	SeatWinner(ctx context.Context, matchID, slot, playerID string) error
+	// SeatWinner puts a player (and a doubles partner, "" for singles) into a
+	// side of a match. It fails with ErrNextMatchStarted when that match has
+	// started and the seat would change hands.
+	SeatWinner(ctx context.Context, matchID, slot, playerID, partnerID string) error
+	// ReleaseSeat is called when a match stops being decided. The seat cannot
+	// be emptied (a match always names both sides), so it is left for the next
+	// winner to overwrite, but if the later match has started with one of
+	// these players in the seat it fails with ErrNextMatchStarted.
+	ReleaseSeat(ctx context.Context, matchID, slot string, players ...string) error
 	Rubbers(ctx context.Context, teamMatchID string) ([]Rubber, error)
 	// TeamMatch returns nil when the tie no longer exists.
 	TeamMatch(ctx context.Context, matchID string) (*MatchLinks, error)
@@ -85,7 +104,7 @@ func RecordResult(ctx context.Context, store ResultStore, match MatchLinks, outc
 		return err
 	}
 	if tieOutcome.Status != StatusFinished {
-		return nil
+		return advance(ctx, store, *tie, tieOutcome)
 	}
 	// The tie is decided: unplayed rubbers must not look like they are running.
 	if err := store.StandDownRubbers(ctx, tie.ID, match.ID); err != nil {
@@ -94,16 +113,20 @@ func RecordResult(ctx context.Context, store ResultStore, match MatchLinks, outc
 	return advance(ctx, store, *tie, tieOutcome)
 }
 
-// advance moves a decided match's winner into their next match.
+// advance moves a decided match's winner into their next match, and takes
+// them back out when the match stops being decided.
 func advance(ctx context.Context, store ResultStore, match MatchLinks, outcome Outcome) error {
-	if outcome.Status != StatusFinished || match.NextMatchID == "" {
+	if match.NextMatchID == "" {
 		return nil
 	}
-	winner := match.SideA
-	if outcome.Winner == "B" {
-		winner = match.SideB
+	if outcome.Status != StatusFinished || (outcome.Winner != "A" && outcome.Winner != "B") {
+		return store.ReleaseSeat(ctx, match.NextMatchID, match.NextSlot, match.SideA, match.SideB)
 	}
-	return store.SeatWinner(ctx, match.NextMatchID, match.NextSlot, winner)
+	winner, partner := match.SideA, match.PartnerA
+	if outcome.Winner == "B" {
+		winner, partner = match.SideB, match.PartnerB
+	}
+	return store.SeatWinner(ctx, match.NextMatchID, match.NextSlot, winner, partner)
 }
 
 // RubberWins counts the finished rubbers each side of a tie has won.

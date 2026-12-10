@@ -40,6 +40,16 @@ func TestExportTournamentPdfUseCase_Execute(t *testing.T) {
 		}
 	})
 
+	t.Run("snapshot error aborts the export", func(t *testing.T) {
+		repo := newMockRepo()
+		repo.events["t1"] = &eventdomain.Event{ID: "t1"}
+		repo.snapshotsErr = errors.New("boom")
+		uc := NewExportTournamentPdfUseCase(repo, &mockDivisionRepo{}, &mockPdfGenerator{})
+		if _, err := uc.Execute(context.Background(), "t1", "es"); err == nil {
+			t.Fatal("expected the snapshot error to be returned")
+		}
+	})
+
 	t.Run("division error is ignored, still generates report", func(t *testing.T) {
 		repo := newMockRepo()
 		repo.events["t1"] = &eventdomain.Event{ID: "t1"}

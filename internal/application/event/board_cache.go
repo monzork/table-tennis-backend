@@ -38,9 +38,13 @@ type boardFlight[T any] struct {
 }
 
 // NewBoardCache returns a cache registered for InvalidateBoards.
-func NewBoardCache[T any]() *BoardCache[T] {
+func NewBoardCache[T any]() *BoardCache[T] { return NewBoardCacheTTL[T](BoardCacheTTL) }
+
+// NewBoardCacheTTL is NewBoardCache with its own freshness cap, for data that
+// changes less often than a live board.
+func NewBoardCacheTTL[T any](ttl time.Duration) *BoardCache[T] {
 	c := &BoardCache[T]{
-		ttl: BoardCacheTTL, now: time.Now,
+		ttl: ttl, now: time.Now,
 		version: map[string]uint64{}, entries: map[string]boardEntry[T]{}, flights: map[string]*boardFlight[T]{},
 	}
 	registerBoardCache(c)

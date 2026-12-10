@@ -2,7 +2,9 @@ package event
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -131,4 +133,19 @@ func TestGetPublicEventDetailViewUseCase_Execute(t *testing.T) {
 			t.Errorf("expected no matches for nonexistent search, got %+v", view.Event.Matches)
 		}
 	})
+}
+
+func TestBuildEventJSONLDEscapesHostileName(t *testing.T) {
+	name := `</script><script>alert(1)</script> "q" \ & x`
+	out := buildEventJSONLD(name, time.Unix(0, 0).UTC(), time.Unix(3600, 0).UTC(), "https://x.test/e")
+	if strings.ContainsAny(out, "<>&") {
+		t.Fatalf("raw markup characters in %s", out)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if got["name"] != name {
+		t.Errorf("name round trip: %q", got["name"])
+	}
 }

@@ -20,6 +20,14 @@ type sessionModel struct {
 // fiber.Storage), so a restart or redeploy doesn't log everyone out.
 type SessionStorage struct{ db *bun.DB }
 
+// sessionOpTimeout bounds every storage call: the fiber.Storage-style interface
+// carries no context, so a stuck database must not hang a request forever.
+const sessionOpTimeout = 5 * time.Second
+
+func opCtx() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), sessionOpTimeout)
+}
+
 // NewSessionStorage creates the table if it is missing: local SQLite has no
 // automatic migrations, and this way a deploy never runs without it.
 func NewSessionStorage(ctx context.Context, db *bun.DB) (*SessionStorage, error) {
@@ -29,9 +37,11 @@ func NewSessionStorage(ctx context.Context, db *bun.DB) (*SessionStorage, error)
 
 // Get returns nil, nil for a missing or expired session.
 func (s *SessionStorage) Get(key string) ([]byte, error) {
+	ctx, cancel := opCtx()
+	defer cancel()
 	var m sessionModel
 	err := s.db.NewSelect().Model(&m).Where("key = ?", key).
-		Where("expires_at = 0 OR expires_at > ?", time.Now().Unix()).Scan(context.Background())
+		Where("expires_at = 0 OR expires_at > ?", time.Now().Unix()).Scan(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -40,7 +50,8 @@ func (s *SessionStorage) Get(key string) ([]byte, error) {
 
 // Set stores the session and drops the expired ones.
 func (s *SessionStorage) Set(key string, value []byte, ttl time.Duration) error {
-	ctx := context.Background()
+	ctx, cancel := opCtx()
+	defer cancel()
 	m := sessionModel{Key: key, Value: value}
 	if ttl > 0 {
 		m.ExpiresAt = time.Now().Add(ttl).Unix()
@@ -55,12 +66,16 @@ func (s *SessionStorage) Set(key string, value []byte, ttl time.Duration) error 
 }
 
 func (s *SessionStorage) Delete(key string) error {
-	_, err := s.db.NewDelete().Model((*sessionModel)(nil)).Where("key = ?", key).Exec(context.Background())
+	ctx, cancel := opCtx()
+	defer cancel()
+	_, err := s.db.NewDelete().Model((*sessionModel)(nil)).Where("key = ?", key).Exec(ctx)
 	return err
 }
 
 func (s *SessionStorage) Reset() error {
-	_, err := s.db.NewDelete().Model((*sessionModel)(nil)).Where("1 = 1").Exec(context.Background())
+	ctx, cancel := opCtx()
+	defer cancel()
+	_, err := s.db.NewDelete().Model((*sessionModel)(nil)).Where("1 = 1").Exec(ctx)
 	return err
 }
 

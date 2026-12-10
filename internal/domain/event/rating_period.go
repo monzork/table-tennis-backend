@@ -85,10 +85,17 @@ func RatePeriod(t *Event, snapshots []ParticipantSnapshot, divisions []*division
 	// 2. Process matches chronologically
 	var eloDeltaUpdates []EloDeltaUpdate
 	for _, m := range t.Matches {
-		if m.WinnerTeam == "" || m.MatchType == "teams" {
+		// Only finished matches count: a stale winner left on a match that
+		// was reset, or a double forfeit, must not move ratings.
+		if m.Status != StatusFinished || m.WinnerTeam == "" || m.MatchType == "teams" {
 			continue
 		}
 
+		// The players below are scratch copies of the participants: the rating
+		// pool of the event's age category (open, or u11..u17, see EloFor) is
+		// loaded into SinglesElo/DoublesElo, because the Elo calculation only
+		// reads and writes those two fields. Callers persist the result back
+		// into the right pool through the EloChange values, not through these.
 		var resolvedA, resolvedB []*player.Player
 		for _, p := range m.TeamA {
 			state, ok := playerElos[p.ID]

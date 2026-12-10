@@ -31,8 +31,14 @@ func (r *recorder) note(format string, args ...any) error {
 func (r *recorder) SaveOutcome(_ context.Context, id string, o event.Outcome) error {
 	return r.note("save %s %s %s", id, o.Status, o.Winner)
 }
-func (r *recorder) SeatWinner(_ context.Context, id, slot, player string) error {
+func (r *recorder) SeatWinner(_ context.Context, id, slot, player, partner string) error {
+	if partner != "" {
+		player += "+" + partner
+	}
 	return r.note("seat %s in %s %s", player, id, slot)
+}
+func (r *recorder) ReleaseSeat(_ context.Context, id, slot string, players ...string) error {
+	return r.note("release %s %s", id, slot)
 }
 func (r *recorder) Rubbers(context.Context, string) ([]event.Rubber, error) {
 	return slices.Clone(r.rubbers), r.note("rubbers")
@@ -73,7 +79,7 @@ func TestRecordResult(t *testing.T) {
 	}
 	knockout := event.MatchLinks{ID: "m", SideA: "ana", SideB: "bea", NextMatchID: "final", NextSlot: "B"}
 	check("winner advances", run(&recorder{}, knockout, won("B")), "save m finished B", "seat bea in final B")
-	check("unfinished stays", run(&recorder{}, knockout, event.Outcome{Status: "in_progress"}), "save m in_progress ")
+	check("unfinished stays", run(&recorder{}, knockout, event.Outcome{Status: "in_progress"}), "save m in_progress ", "release final B")
 
 	rubber := event.MatchLinks{ID: "r3", SideA: "ana", SideB: "bea", TeamMatchID: "tie"}
 	tie := &event.MatchLinks{ID: "tie", SideA: "reds", SideB: "blues", NextMatchID: "final", NextSlot: "A"}
@@ -82,8 +88,12 @@ func TestRecordResult(t *testing.T) {
 		"save r3 finished A", "rubbers", "tie", "save tie finished A", "stand down tie except r3", "seat reds in final A")
 
 	store = &recorder{tie: tie, rubbers: []event.Rubber{{ID: "r1", Outcome: won("A")}, {ID: "r3"}}}
-	check("tie still open", run(store, rubber, won("B")), "save r3 finished B", "rubbers", "tie", "save tie in_progress ")
+	check("tie still open", run(store, rubber, won("B")), "save r3 finished B", "rubbers", "tie", "save tie in_progress ", "release final A")
 	check("tie gone", run(&recorder{}, rubber, won("A")), "save r3 finished A", "rubbers", "tie")
+
+	doubles := event.MatchLinks{ID: "d", SideA: "ana", PartnerA: "carla", SideB: "bea", PartnerB: "dora", NextMatchID: "final", NextSlot: "A"}
+	check("both pair members advance", run(&recorder{}, doubles, won("B")), "save d finished B", "seat bea+dora in final A")
+	check("a decided match that is undone releases its seat", run(&recorder{}, knockout, event.Outcome{Status: "in_progress"}), "save m in_progress ", "release final B")
 
 	// Any failure stops the rest, so the transaction can be rolled back.
 	rubber.NextMatchID = "x"

@@ -53,7 +53,7 @@ func (h *NotificationHandler) Subscribe(c *web.Ctx) error {
 		UserAgent: c.Get("User-Agent"),
 	}
 
-	if err := h.repo.Save(&sub); err != nil {
+	if err := h.repo.Save(c.Context(), &sub); err != nil {
 		slog.Error("Failed to save push subscription", "err", err)
 		return c.Status(web.StatusInternalServerError).JSON(web.Map{"error": "internal error"})
 	}
@@ -67,7 +67,7 @@ func (h *NotificationHandler) Broadcast(c *web.Ctx) error {
 		return c.Status(web.StatusBadRequest).JSON(web.Map{"error": "invalid message payload"})
 	}
 
-	if err := h.broadcastUC.Execute(msg); err != nil {
+	if err := h.broadcastUC.Execute(c.Context(), msg); err != nil {
 		slog.Error("Failed to broadcast push notification", "err", err)
 		return c.Status(web.StatusInternalServerError).JSON(web.Map{"error": "internal error"})
 	}
@@ -78,7 +78,7 @@ func (h *NotificationHandler) Broadcast(c *web.Ctx) error {
 // TestBroadcast sends the dashboard's fixed test notification and answers with a
 // toast, so the button needs no script. POST /admin/notifications/test
 func (h *NotificationHandler) TestBroadcast(c *web.Ctx) error {
-	err := h.broadcastUC.Execute(appNotification.PushMessage{
+	err := h.broadcastUC.Execute(c.Context(), appNotification.PushMessage{
 		Title: "Test Alert",
 		Body:  "Push notifications are working perfectly!",
 		URL:   "/events",

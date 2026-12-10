@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/jpeg"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -314,6 +315,7 @@ func TestGoFpdfGenerator_GenerateEventReport(t *testing.T) {
 // fails the test if called unexpectedly.
 type mockPhotoDownloader struct {
 	t        *testing.T
+	mu       sync.Mutex
 	fetched  []string
 	jpegData []byte
 }
@@ -328,7 +330,9 @@ func newMockPhotoDownloader(t *testing.T) *mockPhotoDownloader {
 }
 
 func (m *mockPhotoDownloader) Download(ctx context.Context, path string) ([]byte, error) {
+	m.mu.Lock()
 	m.fetched = append(m.fetched, path)
+	m.mu.Unlock()
 	if strings.Contains(path, "broken") {
 		return nil, fmt.Errorf("simulated download failure")
 	}
