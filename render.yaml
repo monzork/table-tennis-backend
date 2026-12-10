@@ -13,6 +13,12 @@ services:
     envVars:
       - key: PORT
         value: 8080
+      - key: ENV
+        value: production # makes TRUST_PROXY and COOKIE_SECURE default to true
+      - key: TRUST_PROXY
+        value: "true" # read the client IP from the rightmost X-Forwarded-For entry (Render's proxy)
+      - key: COOKIE_SECURE
+        value: "true"
       - key: DATABASE_URL
         sync: false # User will provide this from Neon/Supabase
       - key: SUPABASE_URL

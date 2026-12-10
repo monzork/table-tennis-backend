@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"table-tennis-backend/internal/interfaces/http/web"
@@ -32,6 +33,11 @@ func main() {
 
 	cfg := LoadConfig()
 
+	// In production (DATABASE_URL set or ENV=production) the app sits behind
+	// Render's proxy, which appends the real client address to X-Forwarded-For.
+	production := os.Getenv("DATABASE_URL") != "" || os.Getenv("ENV") == "production"
+	web.SetTrustProxy(envBool("TRUST_PROXY", production))
+
 	bun.Connect()
 
 	// Sessions live in the database so a restart doesn't log everyone out.
@@ -45,7 +51,7 @@ func main() {
 	store := web.NewSessionStore(web.SessionConfig{
 		Storage:        sessionStorage,
 		Expiration:     24 * time.Hour,
-		CookieSecure:   os.Getenv("DATABASE_URL") != "", // secure in production (PostgreSQL = prod)
+		CookieSecure:   envBool("COOKIE_SECURE", production),
 		CookieHTTPOnly: true,
 		CookieSameSite: "Lax",
 	})
@@ -121,6 +127,10 @@ func main() {
 	if allowedOrigins == "" {
 		allowedOrigins = "http://localhost:3000, http://127.0.0.1:3000, https://table-tennis-backend-8isa.onrender.com"
 	}
+	if strings.Contains(allowedOrigins, "*") {
+		slog.Error("CORS_ORIGIN must list explicit origins: a wildcard is not allowed because credentials are enabled")
+		os.Exit(1)
+	}
 	app.Use(web.CORS(web.CORSConfig{
 		AllowOrigins:     strings.Split(allowedOrigins, ","),
 		AllowHeaders:     "Origin, Content-Type, Accept",
@@ -191,8 +201,23 @@ func main() {
 	if err := app.ShutdownWithTimeout(25 * time.Second); err != nil {
 		slog.Error("Server forced to shutdown", "err", err)
 	}
+	// Let in-flight async domain-event handlers finish before the DB closes.
+	drainCtx, cancelDrain := context.WithTimeout(context.Background(), 3*time.Second)
+	if err := c.Dispatcher.Wait(drainCtx); err != nil {
+		slog.Warn("Async handlers still running at shutdown", "err", err)
+	}
+	cancelDrain()
 	if err := bun.DB.Close(); err != nil {
 		slog.Error("Closing the database", "err", err)
 	}
 	slog.Info("Server exited")
+}
+
+// envBool reads a boolean environment variable, falling back to def when it is
+// unset or not a boolean.
+func envBool(name string, def bool) bool {
+	if v, err := strconv.ParseBool(os.Getenv(name)); err == nil {
+		return v
+	}
+	return def
 }

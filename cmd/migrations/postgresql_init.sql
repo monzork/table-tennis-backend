@@ -370,3 +370,12 @@ BEGIN
             CHECK (winner_team IS NULL OR winner_team IN ('', 'A', 'B')) NOT VALID;
     END IF;
 END $$;
+
+-- 084: perf indexes (see 084_perf_indexes.sql)
+CREATE INDEX IF NOT EXISTS idx_matches_event_status_stage ON matches (event_id, status, stage);
+CREATE INDEX IF NOT EXISTS idx_matches_in_progress ON matches (status) WHERE status = 'in_progress';
+CREATE INDEX IF NOT EXISTS idx_players_claimed_not_null ON players (claimed_by_account_id) WHERE claimed_by_account_id IS NOT NULL;
+
+-- 086: validate the 083 constraints (a fresh install has no rows, so this is trivially true)
+ALTER TABLE matches VALIDATE CONSTRAINT matches_status_check;
+ALTER TABLE matches VALIDATE CONSTRAINT matches_winner_team_check;

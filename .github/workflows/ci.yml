@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [master]
 
+# Least privilege by default; the deploy job below opts in to contents: write.
+permissions:
+  contents: read
+
 # Never let two deploys race. Only pull-request runs are cancelled when
 # superseded: cancelling a master run could stop it halfway through a migration.
 concurrency:
@@ -29,7 +33,7 @@ jobs:
           cache: false # handled below, to get a restore-keys fallback
 
       # Compilation, not test execution, dominates this job: a cold build cache
-      # costs ~16s, a warm one ~2.5s (the tests themselves are ~1.2s). setup-go's
+      # costs ~16s, a warm one ~2.5s (the test run itself is a few more seconds). setup-go's
       # built-in cache keys exactly on go.sum, so one dependency bump discards
       # everything and pays full price. The restore-keys fallback degrades
       # gracefully instead - a stale cache still covers most dependency builds.
@@ -126,13 +130,22 @@ jobs:
           restore-keys: |
             go-race-${{ runner.os }}-
 
+      # scripts/test.sh shards the (otherwise single-process) handler package
+      # across cores, which measured faster than one `go test -race ./internal/...`.
+      # It has no skip list: the heavy sweeps are dealt to their own shards, so
+      # nothing is excluded from the race run.
+      #
+      # NOTE: tests use an in-memory database. Running them against a Postgres
+      # service container was deliberately not added: it would need the suite's
+      # DB setup to be Postgres-aware, which is not a low-risk CI-only change.
       - name: Test with -race
-        run: go test ./internal/... -race -skip 'TestKnockoutSeeds_|TestChampionshipSimulation|TestPagesSurviveDatabaseFailures'
+        run: scripts/test.sh -race
 
-  # Migrations aren't tracked in a table (see CLAUDE.md) - each cmd/migrate_0NN.go
-  # is a one-off `//go:build ignore` script, so the only safe thing to run
-  # automatically is whichever of those files were *added* since the commit
-  # production last deployed. A modified one is never re-run here - fix forward
+  # Each cmd/migrate_0NN.go is a one-off `//go:build ignore` script, so the only
+  # thing run automatically is whichever of those files were *added* since the
+  # commit production last deployed. Scripts from 086 on use cmd/internal/migrate
+  # (schema_migrations table, SQL + record in one transaction), so re-running one
+  # after a failed deploy is a no-op; older scripts are not idempotent. A modified one is never re-run here - fix forward
   # with a new migration instead. This runs BEFORE the promotion, so a failed
   # migration stops the deploy instead of shipping code against the old schema;
   # write migrations so the old code still works against the new schema.
@@ -141,6 +154,12 @@ jobs:
     needs: [test, race]
     if: github.ref == 'refs/heads/master' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    # Runs against the production database, so it uses a GitHub Environment.
+    # SETUP REQUIRED in repo settings (Settings > Environments > production):
+    # add required reviewers (otherwise this line gates nothing), and move the
+    # DATABASE_URL secret from repository secrets into this environment so only
+    # jobs that pass the approval can read it.
+    environment: production
     steps:
       - uses: actions/checkout@v4
         with:
@@ -150,6 +169,12 @@ jobs:
         with:
           go-version-file: go.mod
 
+      # TODO(backup): take a `pg_dump` before migrating. Not added because it
+      # cannot be done safely here: pg_dump must match the server's major
+      # version (the host is external, e.g. Neon/Supabase), and the dump holds
+      # PII (player ID data), so it must NOT go to a workflow artifact. Rely on
+      # the provider's point-in-time restore / snapshots until a dump can be
+      # written to encrypted storage we control.
       - name: Run newly added migration scripts
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -197,6 +222,10 @@ jobs:
         with:
           fetch-depth: 0 # full history: pushing from a shallow clone is unreliable
 
+      # Optional smoke test, not implemented (no public URL is recorded in this
+      # repo): once Render's service URL is known, add a step after this one
+      # that polls <url>/health (render.yaml healthCheckPath) until it returns
+      # 200 on the new commit, and fails the run if it never does.
       - name: Fast-forward production to the tested commit
         run: |
           if git push origin "${GITHUB_SHA}:refs/heads/production"; then

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strings"
 	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/handler"
 	"table-tennis-backend/internal/interfaces/http/middleware"
@@ -82,7 +83,14 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 	// Public Score Entry & Match Starting Endpoints
 	app.Get("/public/matches/score/form", c.MatchHandler.ShowPublicScoreForm)
 	app.Post("/public/matches/score/form", c.MatchHandler.ShowPublicScoreForm)
-	app.Post("/public/matches/score/update", c.MatchHandler.UpdatePublicScore)
+	// These stay public on purpose: the QR-code flow lets anyone at the table
+	// score without logging in. The optional PIN only attributes the update to a
+	// participant; it is not an access check. Abuse is bounded by a per-client,
+	// per-match rate limit instead.
+	scoreLimit := middleware.RateLimitBy(120, func(ctx *web.Ctx) string {
+		return ctx.Path() + "|" + ctx.FormValue("matchId")
+	})
+	app.Post("/public/matches/score/update", scoreLimit, c.MatchHandler.UpdatePublicScore)
 	// Players start matches from their own phones; the limit only stops abuse.
 	startLimit := middleware.RateLimit(30)
 	app.Post("/public/matches/start", startLimit, c.MatchHandler.Start)
@@ -97,14 +105,17 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 	app.Get("/score/:matchId/live", c.MatchHandler.ShowLiveScorePage)
 	app.Get("/score/t/:tournamentId/table/:tableNumber/live", c.MatchHandler.ShowTableLiveScorePage)
 	app.Get("/score/e/:eventId/table/:tableNumber/live", c.MatchHandler.ShowTableLiveScorePage)
-	app.Post("/score/:matchId/live", c.MatchHandler.UpdateLiveScore)
-	app.Post("/score/t/:tournamentId/table/:tableNumber/live", c.MatchHandler.UpdateTableLiveScore)
-	app.Post("/score/e/:eventId/table/:tableNumber/live", c.MatchHandler.UpdateTableLiveScore)
+	// Public by design (QR flow); a point per second per client per match/table
+	// is far more than real scoring needs.
+	liveLimit := middleware.RateLimitBy(240, func(ctx *web.Ctx) string { return ctx.Path() })
+	app.Post("/score/:matchId/live", liveLimit, c.MatchHandler.UpdateLiveScore)
+	app.Post("/score/t/:tournamentId/table/:tableNumber/live", liveLimit, c.MatchHandler.UpdateTableLiveScore)
+	app.Post("/score/e/:eventId/table/:tableNumber/live", liveLimit, c.MatchHandler.UpdateTableLiveScore)
 
 	// QR Code generation endpoint
-	app.Get("/qr", c.QRHandler.Generate)
+	app.Get("/qr", middleware.RateLimit(60), c.QRHandler.Generate)
 
-	// Admin Score Form (read-only partial — no auth needed, no sensitive data)
+	// Admin Score Form: public on purpose, the QR-code flow opens it without a login.
 	app.Get("/admin/matches/score/form", c.MatchHandler.ShowScoreForm)
 	app.Post("/admin/matches/score/form", c.MatchHandler.ShowScoreForm)
 
@@ -149,9 +160,21 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 			return ctx.Status(web.StatusTooManyRequests).SendString("Too many login attempts. Please wait a minute.")
 		},
 	})
+	// Also throttle per username, so a botnet cannot guess one account's
+	// password from many addresses.
+	userLimiter := web.Limiter(web.LimiterConfig{
+		Max:        20,
+		Expiration: 5 * time.Minute,
+		KeyGenerator: func(ctx *web.Ctx) string {
+			return "user|" + strings.ToLower(strings.TrimSpace(ctx.FormValue("username")))
+		},
+		LimitReached: func(ctx *web.Ctx) error {
+			return ctx.Status(web.StatusTooManyRequests).SendString("Too many login attempts. Please wait a few minutes.")
+		},
+	})
 
 	app.Get("/admin/login", c.AuthHandler.ShowLogin)
-	app.Post("/admin/login", loginLimiter, c.AuthHandler.Login)
+	app.Post("/admin/login", loginLimiter, userLimiter, c.AuthHandler.Login)
 	app.Post("/admin/logout", c.AuthHandler.Logout)
 
 	// ==========================================

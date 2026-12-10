@@ -1,8 +1,9 @@
 # ── Build stage ───────────────────────────────────────────────────────────────
-FROM golang:1.26-alpine AS builder
+FROM golang:1.26.11-alpine AS builder
 
-# Allow the build to proceed even if go.mod specifies a newer Go toolchain minimum
-ENV GOTOOLCHAIN=auto
+# The image's toolchain matches go.mod (1.26.11), so never download another one.
+# Bump the image tag together with go.mod's go directive.
+ENV GOTOOLCHAIN=local
 
 WORKDIR /app
 
@@ -24,7 +25,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     ./cmd/server
 
 # ── Final stage ───────────────────────────────────────────────────────────────
-FROM alpine:latest
+FROM alpine:3.22
 
 # Runtime dependencies: timezone data + CA certificates (for HTTPS outbound calls)
 RUN apk add --no-cache tzdata ca-certificates

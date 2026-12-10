@@ -46,6 +46,9 @@ type Container struct {
 
 	// StorageKeepAlive pings Supabase Storage on a randomised schedule; nil when it isn't configured.
 	StorageKeepAlive *storageinfra.KeepAlive
+
+	// Dispatcher runs async domain-event handlers; shutdown waits for it.
+	Dispatcher *tournaments.InMemoryDispatcher
 }
 
 func NewContainer(store *web.SessionStore, cfg Config) *Container {
@@ -256,6 +259,7 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 	adminHandler.WithClaimReviewUseCases(getPendingClaimsUC, approveClaimUC, rejectClaimUC)
 
 	return &Container{
+		Dispatcher:          dispatcher,
 		StorageKeepAlive:    storageKeepAlive,
 		PlayerHandler:       playerHandler,
 		EventHandler:        tournamentHandler,
