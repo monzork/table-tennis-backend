@@ -132,14 +132,15 @@ jobs:
 
       # scripts/test.sh shards the (otherwise single-process) handler package
       # across cores, which measured faster than one `go test -race ./internal/...`.
-      # It has no skip list: the heavy sweeps are dealt to their own shards, so
-      # nothing is excluded from the race run.
+      # The exhaustive single-threaded sweeps are skipped (they run in the
+      # coverage job and give the detector no concurrency to look at): with them
+      # the job took ~250s instead of ~70s.
       #
       # NOTE: tests use an in-memory database. Running them against a Postgres
       # service container was deliberately not added: it would need the suite's
       # DB setup to be Postgres-aware, which is not a low-risk CI-only change.
       - name: Test with -race
-        run: scripts/test.sh -race
+        run: scripts/test.sh -race -skip 'TestKnockoutSeeds_|TestChampionshipSimulation|TestPagesSurviveDatabaseFailures'
 
   # Each cmd/migrate_0NN.go is a one-off `//go:build ignore` script, so the only
   # thing run automatically is whichever of those files were *added* since the
