@@ -2,7 +2,7 @@ package leaderboard
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 type GetLeaderboardUseCase struct {

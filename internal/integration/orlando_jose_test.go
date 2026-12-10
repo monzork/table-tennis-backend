@@ -15,13 +15,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	appMatch "table-tennis-backend/internal/application/match"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
-	"table-tennis-backend/internal/infrastructure/identity"
-	infraBun "table-tennis-backend/internal/infrastructure/persistence/bun"
+	appMatch "opentdmni/internal/application/match"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
+	"opentdmni/internal/infrastructure/identity"
+	infraBun "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func init() {

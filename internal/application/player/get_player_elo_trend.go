@@ -3,7 +3,7 @@ package player
 import (
 	"sort"
 
-	"table-tennis-backend/internal/domain/chart"
+	"opentdmni/internal/domain/chart"
 )
 
 type GetPlayerEloTrendUseCase struct {

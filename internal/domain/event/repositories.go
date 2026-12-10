@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 var ErrTableOccupied = errors.New("table occupied by another in-progress match")

@@ -2,15 +2,15 @@ package main
 
 import (
 	"fmt"
+	"opentdmni/internal/domain/bracket"
+	"opentdmni/internal/interfaces/http/views"
+	"opentdmni/internal/interfaces/http/web"
 	"os"
 	"strings"
-	"table-tennis-backend/internal/domain/bracket"
-	"table-tennis-backend/internal/interfaces/http/views"
-	"table-tennis-backend/internal/interfaces/http/web"
 
 	"html/template"
-	"table-tennis-backend/internal/interfaces/http/handler"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	"opentdmni/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/i18n"
 )
 
 type CountryInfo struct {

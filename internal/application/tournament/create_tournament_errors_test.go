@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/tournament"
-	"table-tennis-backend/internal/domain/errs"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/tournament"
+	"opentdmni/internal/domain/errs"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 type brokenPlayerRepo struct{ *mockPlayerRepo }

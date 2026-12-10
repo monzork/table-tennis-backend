@@ -6,9 +6,9 @@ import (
 	"sort"
 	"time"
 
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/match"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/match"
+	"opentdmni/internal/domain/player"
 )
 
 // RatingResult is everything one event does to ratings, ready to persist.

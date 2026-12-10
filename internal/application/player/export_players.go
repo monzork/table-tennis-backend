@@ -3,7 +3,7 @@ package player
 import (
 	"context"
 
-	domain "table-tennis-backend/internal/domain/player"
+	domain "opentdmni/internal/domain/player"
 )
 
 // ExportPlayersUseCase produces the player list document.

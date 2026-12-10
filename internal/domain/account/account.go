@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 )
 
 var (

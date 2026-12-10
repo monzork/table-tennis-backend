@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/chart"
-	"table-tennis-backend/internal/infrastructure/svgchart"
+	"opentdmni/internal/domain/chart"
+	"opentdmni/internal/infrastructure/svgchart"
 )
 
 func TestSVGGenerator_BarChart(t *testing.T) {

@@ -3,7 +3,7 @@ package inactivity_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/inactivity"
+	"opentdmni/internal/domain/inactivity"
 )
 
 func TestBandFloor(t *testing.T) {

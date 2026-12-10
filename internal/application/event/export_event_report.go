@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 type ExportTournamentReportUseCase struct {

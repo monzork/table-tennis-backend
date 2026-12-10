@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/domain/division"
+	"opentdmni/internal/domain/division"
 )
 
 type holdStore struct {

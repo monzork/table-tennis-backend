@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"testing"
 
-	"table-tennis-backend/internal/application/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/division"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 func TestBoardFilterUpcoming(t *testing.T) {

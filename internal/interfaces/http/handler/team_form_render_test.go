@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"table-tennis-backend/internal/application/match"
+	"opentdmni/internal/application/match"
 )
 
 // The public and admin team forms share their header, squad selects and

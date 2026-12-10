@@ -3,7 +3,7 @@ package identity_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/infrastructure/identity"
+	"opentdmni/internal/infrastructure/identity"
 
 	"github.com/google/uuid"
 )

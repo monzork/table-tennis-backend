@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestEventHandlerCoverage(t *testing.T) {

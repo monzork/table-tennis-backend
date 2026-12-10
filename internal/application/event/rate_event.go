@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 // rateEvent runs the rating domain service and stores the per-match deltas and

@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"slices"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // refereeOptions is who can be picked to referee a match of t: the officials of

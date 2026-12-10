@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 
 	"github.com/google/uuid"
 )

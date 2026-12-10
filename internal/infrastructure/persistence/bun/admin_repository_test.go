@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"table-tennis-backend/internal/domain/admin"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/admin"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 
 	"github.com/google/uuid"
 )

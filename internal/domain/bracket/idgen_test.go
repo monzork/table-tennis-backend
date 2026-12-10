@@ -1,8 +1,8 @@
 package bracket_test
 
 import (
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/infrastructure/identity"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/infrastructure/identity"
 )
 
 // Preview groups get an ID, which the server's generator provides.

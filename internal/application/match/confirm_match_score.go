@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 // ErrNoScoreProposal is returned when there's nothing staged to confirm/reject.

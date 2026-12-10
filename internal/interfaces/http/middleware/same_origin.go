@@ -4,8 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 // SameOrigin applies the standard library's token-less CSRF check: unsafe

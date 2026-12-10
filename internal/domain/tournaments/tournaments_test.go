@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/tournaments"
+	"opentdmni/internal/domain/tournaments"
 )
 
 func TestPlayerEnrolledEvent_EventName(t *testing.T) {

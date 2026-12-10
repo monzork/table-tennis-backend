@@ -3,13 +3,13 @@ package event
 import (
 	"context"
 	"errors"
+	playerDomain "opentdmni/internal/domain/player"
 	"slices"
-	playerDomain "table-tennis-backend/internal/domain/player"
 	"testing"
 
-	"table-tennis-backend/internal/application/division"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/application/division"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 func TestGetBoardViewUseCase_Execute(t *testing.T) {

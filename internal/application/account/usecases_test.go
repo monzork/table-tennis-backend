@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	accountApp "table-tennis-backend/internal/application/account"
-	playerApp "table-tennis-backend/internal/application/player"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/infrastructure/identity"
+	accountApp "opentdmni/internal/application/account"
+	playerApp "opentdmni/internal/application/player"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/infrastructure/identity"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 func init() {

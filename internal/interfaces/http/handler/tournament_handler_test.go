@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestEventHandler(t *testing.T) {

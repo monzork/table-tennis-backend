@@ -6,7 +6,7 @@ import (
 	"context"
 	"log"
 
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func main() {

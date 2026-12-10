@@ -1,13 +1,13 @@
 package handler
 
 import (
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"sync"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/interfaces/http/i18n"
 
 	"github.com/google/uuid"
 )

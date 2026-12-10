@@ -3,11 +3,11 @@ package match
 import (
 	"context"
 
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/errs"
-	event "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
+	divisionDomain "opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/errs"
+	event "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
 )
 
 type CreateMatchUseCase struct {

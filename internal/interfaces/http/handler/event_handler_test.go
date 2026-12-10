@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"table-tennis-backend/internal/domain/bracket"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/bracket"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestTournamentHandler(t *testing.T) {

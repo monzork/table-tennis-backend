@@ -2,7 +2,7 @@ package bun
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/admin"
+	"opentdmni/internal/domain/admin"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"

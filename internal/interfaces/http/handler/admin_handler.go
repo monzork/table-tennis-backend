@@ -1,19 +1,19 @@
 package handler
 
 import (
+	accountApp "opentdmni/internal/application/account"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/application/leaderboard"
+	"opentdmni/internal/application/match"
+	"opentdmni/internal/application/player"
+	"opentdmni/internal/domain/dashboard"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/interfaces/http/web"
 	"sync"
-	accountApp "table-tennis-backend/internal/application/account"
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/application/leaderboard"
-	"table-tennis-backend/internal/application/match"
-	"table-tennis-backend/internal/application/player"
-	"table-tennis-backend/internal/domain/dashboard"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	apptournament "table-tennis-backend/internal/application/tournament"
+	apptournament "opentdmni/internal/application/tournament"
 )
 
 type AdminHandler struct {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"table-tennis-backend/internal/application/match"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/application/match"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 func TestTableTaken(t *testing.T) {

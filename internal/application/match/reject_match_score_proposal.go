@@ -3,7 +3,7 @@ package match
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 // RejectMatchScoreProposalUseCase clears a staged proposal without

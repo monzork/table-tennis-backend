@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 // The table-side flows: calling a match to a table, scoring it from the QR

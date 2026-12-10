@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 func TestOwnAgeCategoryBoundaries(t *testing.T) {

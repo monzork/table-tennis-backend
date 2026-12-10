@@ -3,8 +3,8 @@ package event_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 func TestCheckTeamEntry(t *testing.T) {

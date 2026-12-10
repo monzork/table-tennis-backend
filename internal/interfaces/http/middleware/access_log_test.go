@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"table-tennis-backend/internal/interfaces/http/middleware"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/middleware"
+	"opentdmni/internal/interfaces/http/web"
 )
 
 func TestAccessLog(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"table-tennis-backend/internal/domain/bracket"
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/bracket"
+	"opentdmni/internal/domain/event"
 )
 
 // Resync redraws already-generated knockouts after a group result changed. A

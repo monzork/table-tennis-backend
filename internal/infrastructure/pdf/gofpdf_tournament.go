@@ -3,13 +3,13 @@ package pdf
 import (
 	"bytes"
 	"fmt"
+	"opentdmni/internal/domain/bracket"
 	"strings"
-	"table-tennis-backend/internal/domain/bracket"
 	"time"
 
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournament"
 
 	"github.com/go-pdf/fpdf"
 )

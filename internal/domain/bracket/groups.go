@@ -3,10 +3,10 @@ package bracket
 import (
 	"fmt"
 	"math"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
 	"strings"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
 )
 
 func buildStandings(players []*player.Player, matches []event.Match) []PlayerStanding {

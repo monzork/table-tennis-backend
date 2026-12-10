@@ -1,7 +1,7 @@
 package admin
 
 import (
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 )
 
 type Admin struct {

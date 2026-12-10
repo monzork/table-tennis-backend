@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 func nextPow2(n int) int {

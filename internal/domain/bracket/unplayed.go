@@ -1,6 +1,6 @@
 package bracket
 
-import "table-tennis-backend/internal/domain/event"
+import "opentdmni/internal/domain/event"
 
 import "strings"
 

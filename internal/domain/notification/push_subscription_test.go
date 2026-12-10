@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/notification"
+	"opentdmni/internal/domain/notification"
 )
 
 type mockPushSubscriptionRepo struct {

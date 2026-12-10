@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 // A winner that can't be moved to the next match must fail the whole score

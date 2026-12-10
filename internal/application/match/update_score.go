@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"table-tennis-backend/internal/domain/errs"
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/errs"
+	"opentdmni/internal/domain/event"
 )
 
 type UpdateMatchScoreUseCase struct {

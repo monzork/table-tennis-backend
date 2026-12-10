@@ -3,7 +3,7 @@ package bun
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/inactivity"
+	"opentdmni/internal/domain/inactivity"
 
 	"github.com/uptrace/bun"
 )

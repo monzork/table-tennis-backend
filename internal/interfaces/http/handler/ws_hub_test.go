@@ -5,14 +5,14 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
 	"sync"
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/handler"
 
 	"github.com/gorilla/websocket"
 )

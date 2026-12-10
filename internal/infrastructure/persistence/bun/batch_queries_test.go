@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournament"
-	"table-tennis-backend/internal/infrastructure/identity"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournament"
+	"opentdmni/internal/infrastructure/identity"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 
 	"github.com/google/uuid"
 )

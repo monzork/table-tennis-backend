@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"table-tennis-backend/internal/interfaces/http/i18n"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/i18n"
+	"opentdmni/internal/interfaces/http/web"
 )
 
 // qrTarget is what a QR code opens: a table's scoreboard while it has a table

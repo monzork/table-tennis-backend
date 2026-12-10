@@ -2,7 +2,7 @@ package bun
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/notification"
+	"opentdmni/internal/domain/notification"
 
 	"github.com/uptrace/bun"
 )

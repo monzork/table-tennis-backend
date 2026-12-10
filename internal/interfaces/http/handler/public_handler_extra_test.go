@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	eventdomain "opentdmni/internal/domain/event"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestPublicHandler_SetLang(t *testing.T) {

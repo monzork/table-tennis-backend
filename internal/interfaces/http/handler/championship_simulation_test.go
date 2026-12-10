@@ -6,22 +6,22 @@ import (
 	"io"
 	"net/http/httptest"
 	"net/url"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
 	"sync/atomic"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
-	appevent "table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/domain/bracket"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournament"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	appevent "opentdmni/internal/application/event"
+	"opentdmni/internal/domain/bracket"
+	divisionDomain "opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournament"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 type sim struct {

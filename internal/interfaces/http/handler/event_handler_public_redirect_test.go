@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	eventdomain "opentdmni/internal/domain/event"
+	tournamentdomain "opentdmni/internal/domain/tournament"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestTournamentHandler_PublicList(t *testing.T) {

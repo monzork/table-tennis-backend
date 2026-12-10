@@ -3,7 +3,7 @@ package event
 import (
 	"slices"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 // SortByTable orders cards by table number, so a board's matches in progress

@@ -2,8 +2,8 @@ package player
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/idgen"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/idgen"
+	playerDomain "opentdmni/internal/domain/player"
 
 	"time"
 )

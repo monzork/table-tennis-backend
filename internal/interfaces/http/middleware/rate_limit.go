@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 	"time"
 )
 

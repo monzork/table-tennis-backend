@@ -13,10 +13,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournament"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournament"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestTournamentAutoEnroll(t *testing.T) {

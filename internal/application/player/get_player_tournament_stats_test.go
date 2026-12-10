@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/player"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/player"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournament"
 )
 
 // ─── minimal fake event.Repository ─────────────────────────────────────────

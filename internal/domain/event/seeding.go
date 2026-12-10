@@ -3,10 +3,10 @@ package event
 import (
 	"fmt"
 	"math/rand/v2"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
 	"sort"
 	"strings"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
 )
 
 type SeedingStrategy interface {

@@ -3,8 +3,8 @@ package division
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/uow"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/uow"
 )
 
 // HoldSettingsUseCase reads and changes the relegation protection setting.

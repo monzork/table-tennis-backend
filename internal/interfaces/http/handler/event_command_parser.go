@@ -2,8 +2,8 @@ package handler
 
 import (
 	"fmt"
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/interfaces/http/web"
 )
 
 func parseCreateEventCommand(c *web.Ctx) (event.CreateEventCommand, error) {

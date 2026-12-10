@@ -3,8 +3,8 @@ package dashboard
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/chart"
-	"table-tennis-backend/internal/domain/dashboard"
+	"opentdmni/internal/domain/chart"
+	"opentdmni/internal/domain/dashboard"
 
 	"golang.org/x/sync/errgroup"
 )

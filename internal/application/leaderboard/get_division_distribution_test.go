@@ -4,10 +4,10 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/leaderboard"
-	"table-tennis-backend/internal/domain/chart"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/leaderboard"
+	"opentdmni/internal/domain/chart"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
 )
 
 type fakeChartGen struct {

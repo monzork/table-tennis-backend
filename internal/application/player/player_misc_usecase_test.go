@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/player"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/player"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 // scriptedRepo overrides the calls these tests need to control or fail.

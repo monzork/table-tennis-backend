@@ -3,7 +3,7 @@ package account
 import (
 	"errors"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 // ErrPlayerNotOwnedByAccount is returned when an account tries to view or

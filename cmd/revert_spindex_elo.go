@@ -26,10 +26,10 @@ import (
 
 	"github.com/joho/godotenv"
 
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/infrastructure/identity"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/infrastructure/identity"
+	"opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func main() {

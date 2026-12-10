@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"table-tennis-backend/internal/infrastructure/pin"
+	"opentdmni/internal/infrastructure/pin"
 )
 
 type mockDBChecker struct {

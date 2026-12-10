@@ -2,8 +2,8 @@ package match
 
 import (
 	"context"
-	event "table-tennis-backend/internal/domain/event"
-	player "table-tennis-backend/internal/domain/player"
+	event "opentdmni/internal/domain/event"
+	player "opentdmni/internal/domain/player"
 )
 
 type MatchView struct {

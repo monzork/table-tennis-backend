@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestConnect(t *testing.T) {

@@ -3,7 +3,7 @@ package event
 import (
 	"strings"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 // GetTeamDisplayName returns the formatted name for a team or singles player.

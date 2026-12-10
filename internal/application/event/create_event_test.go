@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	divisionDomain "opentdmni/internal/domain/division"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 func TestCreateTournamentUseCase_Execute(t *testing.T) {

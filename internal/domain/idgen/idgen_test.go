@@ -3,7 +3,7 @@ package idgen_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/idgen"
+	"opentdmni/internal/domain/idgen"
 )
 
 type mockGenerator struct {

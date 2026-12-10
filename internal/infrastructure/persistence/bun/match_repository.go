@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"opentdmni/internal/domain/pin"
 	"slices"
-	"table-tennis-backend/internal/domain/pin"
 
 	"time"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"

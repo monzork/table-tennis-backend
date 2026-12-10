@@ -3,11 +3,11 @@ package event
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
 	"golang.org/x/sync/errgroup"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 type RegenerateGroupSeedsUseCase struct {

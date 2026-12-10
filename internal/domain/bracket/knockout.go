@@ -3,8 +3,8 @@ package bracket
 import (
 	"fmt"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // splitKnockoutRounds divides each round's matches into the "left" and

@@ -47,11 +47,11 @@ import (
 	"github.com/joho/godotenv"
 	bunorm "github.com/uptrace/bun"
 
-	matchApp "table-tennis-backend/internal/application/match"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/infrastructure/identity"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
+	matchApp "opentdmni/internal/application/match"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/infrastructure/identity"
+	"opentdmni/internal/infrastructure/persistence/bun"
 )
 
 // ---- Firestore Listen-stream parsing ----

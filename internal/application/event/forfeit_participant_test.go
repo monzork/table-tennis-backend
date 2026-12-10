@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 type forfeitMatchRepo struct {

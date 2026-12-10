@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"strings"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	"table-tennis-backend/internal/domain/bracket"
-	"table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/uow"
+	"opentdmni/internal/domain/bracket"
+	"opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/uow"
 )
 
 // UnplayedMatchError stops an event being finished with a knockout match still

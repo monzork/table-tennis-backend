@@ -3,7 +3,7 @@ package event
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 func TestEloRange(t *testing.T) {

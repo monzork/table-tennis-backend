@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/application/tournament"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/application/tournament"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 // A table stays busy while its match is filtered out of view.

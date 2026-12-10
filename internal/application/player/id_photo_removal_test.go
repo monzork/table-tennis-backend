@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/player"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/player"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 type fakeRemover struct {

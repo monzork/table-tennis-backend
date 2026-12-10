@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 func TestDeleteTournamentUseCase_Execute(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"html"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
-	"table-tennis-backend/internal/interfaces/http/web"
 
 	"github.com/xuri/excelize/v2"
 )

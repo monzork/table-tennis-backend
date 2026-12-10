@@ -3,8 +3,8 @@ package account
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/account"
-	"table-tennis-backend/internal/domain/idgen"
+	"opentdmni/internal/domain/account"
+	"opentdmni/internal/domain/idgen"
 )
 
 // LoginWithGoogleCommand carries the Google identity resolved by the OAuth

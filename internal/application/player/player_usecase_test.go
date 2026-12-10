@@ -4,15 +4,15 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	excelInfra "opentdmni/internal/infrastructure/excel"
 	"strings"
-	excelInfra "table-tennis-backend/internal/infrastructure/excel"
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/player"
-	"table-tennis-backend/internal/domain/idgen"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/infrastructure/identity"
+	"opentdmni/internal/application/player"
+	"opentdmni/internal/domain/idgen"
+	playerDomain "opentdmni/internal/domain/player"
+	"opentdmni/internal/infrastructure/identity"
 
 	"github.com/xuri/excelize/v2"
 )

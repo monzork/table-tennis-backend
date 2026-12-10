@@ -6,13 +6,13 @@ import (
 	"net"
 	"net/http/httptest"
 	"net/url"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/handler"
 
 	"github.com/gorilla/websocket"
 )

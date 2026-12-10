@@ -2,12 +2,12 @@ package handler
 
 import (
 	"fmt"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/tournament"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/application/tournament"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 // createCommand reads the create-tournament form.

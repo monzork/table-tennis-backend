@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"table-tennis-backend/internal/domain/account"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/account"
+	"opentdmni/internal/domain/player"
 )
 
 // ErrNoPendingClaim is returned when an admin tries to approve/reject a

@@ -3,7 +3,7 @@ package tournament
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 func TestSummary(t *testing.T) {

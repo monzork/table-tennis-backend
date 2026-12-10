@@ -4,16 +4,16 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"log/slog"
+	accountDomainPort "opentdmni/internal/domain/account"
+	"opentdmni/internal/interfaces/http/web"
 	"sync"
-	accountDomainPort "table-tennis-backend/internal/domain/account"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
 
-	accountApp "table-tennis-backend/internal/application/account"
-	matchApp "table-tennis-backend/internal/application/match"
-	playerApp "table-tennis-backend/internal/application/player"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	accountApp "opentdmni/internal/application/account"
+	matchApp "opentdmni/internal/application/match"
+	playerApp "opentdmni/internal/application/player"
+	playerDomain "opentdmni/internal/domain/player"
+	"opentdmni/internal/interfaces/http/i18n"
 )
 
 // AccountHandler serves the guardian-account area (/account/*), entirely

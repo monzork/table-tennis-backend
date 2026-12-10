@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/player"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/player"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 // fakeDivisionRepo returns an empty division list — BuildBoardCards degrades

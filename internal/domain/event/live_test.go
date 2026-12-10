@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 func liveSets(scores ...[2]int) []event.MatchSet {

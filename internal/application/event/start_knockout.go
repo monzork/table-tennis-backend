@@ -4,13 +4,13 @@ import (
 	"context"
 	"fmt"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	"table-tennis-backend/internal/domain/bracket"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/bracket"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
 )
 
 type StartKnockoutStageUseCase struct {

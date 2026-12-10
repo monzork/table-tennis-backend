@@ -5,10 +5,10 @@ import (
 	"log/slog"
 	"time"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/pin"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/pin"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 // ─── Get By ID ───────────────────────────────────────────────────────────────

@@ -6,9 +6,9 @@ import (
 	"io"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/tournament"
-	"table-tennis-backend/internal/infrastructure/pdf"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/tournament"
+	"opentdmni/internal/infrastructure/pdf"
 )
 
 // The core Arial font is cp1252: any string written without the translator

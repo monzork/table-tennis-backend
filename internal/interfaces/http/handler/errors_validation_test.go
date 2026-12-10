@@ -2,12 +2,12 @@ package handler_test
 
 import (
 	"errors"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 	"testing"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	"table-tennis-backend/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/handler"
 )
 
 // Team-assignment validation failures are user errors, not server faults:

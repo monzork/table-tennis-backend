@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"io"
 	"net/http/httptest"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"

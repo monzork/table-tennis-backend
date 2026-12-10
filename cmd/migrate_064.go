@@ -8,7 +8,7 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func main() {

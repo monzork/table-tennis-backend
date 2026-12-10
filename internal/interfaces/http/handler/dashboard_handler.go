@@ -2,9 +2,9 @@ package handler
 
 import (
 	"html/template"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/dashboard"
+	"opentdmni/internal/application/dashboard"
 )
 
 type DashboardHandler struct {

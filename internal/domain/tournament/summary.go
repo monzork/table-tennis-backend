@@ -1,6 +1,6 @@
 package tournament
 
-import "table-tennis-backend/internal/domain/event"
+import "opentdmni/internal/domain/event"
 
 // TableCount is the most tables the tournament or any of its events uses.
 func (t *Tournament) TableCount() int {

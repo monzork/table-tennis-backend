@@ -7,16 +7,16 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/interfaces/http/web"
 	"sync"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	accountApp "table-tennis-backend/internal/application/account"
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/application/player"
-	"table-tennis-backend/internal/domain/account"
-	"table-tennis-backend/internal/domain/idgen"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	accountApp "opentdmni/internal/application/account"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/application/player"
+	"opentdmni/internal/domain/account"
+	"opentdmni/internal/domain/idgen"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 // Uploader stores, reads and deletes files in a private bucket.

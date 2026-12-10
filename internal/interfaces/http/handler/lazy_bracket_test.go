@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 // The event page leaves the bracket out until its container asks for it.

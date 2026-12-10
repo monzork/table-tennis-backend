@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 func TestEvent_MatchesInProgress_OrdersByTable(t *testing.T) {

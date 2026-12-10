@@ -1,9 +1,9 @@
 package leaderboard
 
 import (
-	"table-tennis-backend/internal/domain/chart"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/chart"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
 )
 
 type GetDivisionDistributionUseCase struct {

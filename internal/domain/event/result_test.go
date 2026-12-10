@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 // recorder is a ResultStore that notes what it was asked to do.

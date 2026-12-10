@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/domain/tournament"
 )
 
 func TestNewEvent_Success(t *testing.T) {

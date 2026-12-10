@@ -3,7 +3,7 @@ package event
 import (
 	"time"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 type BoardCard struct {

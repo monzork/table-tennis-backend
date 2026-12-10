@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"table-tennis-backend/internal/domain/bracket"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/bracket"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 // restBetweenMatches is how long a player is kept off the table after a match.

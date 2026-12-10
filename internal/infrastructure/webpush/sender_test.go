@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"table-tennis-backend/internal/domain/notification"
-	"table-tennis-backend/internal/infrastructure/webpush"
+	"opentdmni/internal/domain/notification"
+	"opentdmni/internal/infrastructure/webpush"
 
 	lib "github.com/SherClockHolmes/webpush-go"
 )

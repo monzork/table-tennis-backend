@@ -3,7 +3,7 @@ package event
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 type GetOccupiedTablesUseCase struct {

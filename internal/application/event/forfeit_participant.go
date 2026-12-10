@@ -3,9 +3,9 @@ package event
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 // WalkoverRecorder is satisfied by match.UpdateMatchScoreUseCase.

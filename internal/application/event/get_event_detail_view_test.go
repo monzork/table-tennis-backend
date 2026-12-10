@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/leaderboard"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/application/leaderboard"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 func TestGetEventDetailViewUseCase_Execute(t *testing.T) {

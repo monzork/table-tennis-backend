@@ -2,12 +2,12 @@ package handler
 
 import (
 	"errors"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/division"
-	divisionDomain "table-tennis-backend/internal/domain/division"
+	"opentdmni/internal/application/division"
+	divisionDomain "opentdmni/internal/domain/division"
 )
 
 // WithHoldSettings wires the relegation protection form of the divisions page.

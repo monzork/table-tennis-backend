@@ -1,8 +1,8 @@
 package event
 
 import (
-	"table-tennis-backend/internal/domain/errs"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/errs"
+	"opentdmni/internal/domain/player"
 )
 
 // EloRange limits who an event takes. Min and Max are inclusive and 0 means no

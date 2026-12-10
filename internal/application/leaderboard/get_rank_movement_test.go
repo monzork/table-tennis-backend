@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/leaderboard"
+	"opentdmni/internal/application/leaderboard"
 )
 
 type fakePreviousEloRepo struct {

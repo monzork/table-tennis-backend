@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"table-tennis-backend/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/handler"
 )
 
 func TestAssetURLChangesWithTheFile(t *testing.T) {

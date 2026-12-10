@@ -3,7 +3,7 @@ package division_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/division"
+	"opentdmni/internal/domain/division"
 )
 
 func TestNewDivision_Success(t *testing.T) {

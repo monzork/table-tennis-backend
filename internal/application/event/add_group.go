@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"table-tennis-backend/internal/domain/errs"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/errs"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
 )
 
 type AddGroupUseCase struct {

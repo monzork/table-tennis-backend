@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	appevent "table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/domain/event"
+	appevent "opentdmni/internal/application/event"
+	"opentdmni/internal/domain/event"
 )
 
 // mockTeamRepo implements only event.TeamRepository (4 methods) rather than the full

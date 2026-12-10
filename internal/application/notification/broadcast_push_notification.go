@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	domain "opentdmni/internal/domain/notification"
 	"sync"
-	domain "table-tennis-backend/internal/domain/notification"
 )
 
 type BroadcastPushNotificationUseCase struct {

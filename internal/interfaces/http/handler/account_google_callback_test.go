@@ -10,11 +10,11 @@ import (
 	"testing"
 	"testing/fstest"
 
-	accountApp "table-tennis-backend/internal/application/account"
-	"table-tennis-backend/internal/domain/account"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
-	"table-tennis-backend/internal/interfaces/http/handler"
-	"table-tennis-backend/internal/interfaces/http/web"
+	accountApp "opentdmni/internal/application/account"
+	"opentdmni/internal/domain/account"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/web"
 )
 
 // stubIdentity is a "sign in with" service that answers from memory.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"table-tennis-backend/internal/domain/account"
+	"opentdmni/internal/domain/account"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"

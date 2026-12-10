@@ -3,9 +3,9 @@ package event
 import (
 	"context"
 	"log/slog"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	playerDomain "opentdmni/internal/domain/player"
 	"time"
 )
 

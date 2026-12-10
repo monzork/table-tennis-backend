@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	matchDomain "table-tennis-backend/internal/domain/match"
-	"table-tennis-backend/internal/domain/player"
+	matchDomain "opentdmni/internal/domain/match"
+	"opentdmni/internal/domain/player"
 )
 
 func TestFFTTPoints(t *testing.T) {

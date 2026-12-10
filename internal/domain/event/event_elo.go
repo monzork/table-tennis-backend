@@ -3,7 +3,7 @@ package event
 import (
 	"math"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 // EloChange is what one event did to one player's ratings.

@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"sync"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // SetVM is a single set view model for the score entry form.

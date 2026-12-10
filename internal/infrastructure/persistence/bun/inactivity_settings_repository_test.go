@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"table-tennis-backend/internal/domain/inactivity"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/inactivity"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestInactivitySettingsRepository_GetDefaultsAndUpdate(t *testing.T) {

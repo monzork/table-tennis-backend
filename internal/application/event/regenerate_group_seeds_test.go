@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 func TestRegenerateGroupSeedsUseCase_Execute(t *testing.T) {

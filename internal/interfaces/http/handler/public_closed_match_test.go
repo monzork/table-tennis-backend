@@ -5,11 +5,11 @@ import (
 	"io"
 	"net/http/httptest"
 	"net/url"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 // Without login or PIN, a match can be scored until it is finished; after that

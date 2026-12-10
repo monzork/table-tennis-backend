@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // Knockout-only events record one match at a time. Playing every match offered

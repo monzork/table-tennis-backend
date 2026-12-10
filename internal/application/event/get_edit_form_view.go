@@ -3,10 +3,10 @@ package event
 import (
 	"context"
 
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/leaderboard"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/application/leaderboard"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
 
 	"golang.org/x/sync/errgroup"
 )

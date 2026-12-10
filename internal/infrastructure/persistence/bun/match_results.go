@@ -8,7 +8,7 @@ import (
 
 	"time"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"

@@ -5,17 +5,17 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/application/leaderboard"
-	apptournament "table-tennis-backend/internal/application/tournament"
-	"table-tennis-backend/internal/domain/errs"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/application/leaderboard"
+	apptournament "opentdmni/internal/application/tournament"
+	"opentdmni/internal/domain/errs"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/interfaces/http/i18n"
 )
 
 type EventHandler struct {

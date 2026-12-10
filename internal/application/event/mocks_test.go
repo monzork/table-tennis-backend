@@ -5,13 +5,13 @@ import (
 	"errors"
 	"strings"
 
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
-	"table-tennis-backend/internal/domain/tournaments"
-	"table-tennis-backend/internal/infrastructure/identity"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	playerDomain "opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
+	"opentdmni/internal/domain/tournaments"
+	"opentdmni/internal/infrastructure/identity"
 )
 
 func init() {

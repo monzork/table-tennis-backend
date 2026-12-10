@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/domain/security"
+	"opentdmni/internal/domain/security"
 )
 
 type mockHasher struct{}

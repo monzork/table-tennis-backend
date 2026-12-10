@@ -1,6 +1,6 @@
 package match
 
-import "table-tennis-backend/internal/domain/player"
+import "opentdmni/internal/domain/player"
 
 // Test-only exports for unexported helpers, so match_usecase_test.go (package
 // match_test) can cover them directly without duplicating their logic.

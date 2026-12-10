@@ -2,11 +2,11 @@ package handler
 
 import (
 	"net/http/httptest"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 func TestBuildBoardCards(t *testing.T) {

@@ -5,12 +5,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	webpushInfra "opentdmni/internal/infrastructure/webpush"
 	"sync"
-	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
 	"testing"
 
-	"table-tennis-backend/internal/application/notification"
-	domain "table-tennis-backend/internal/domain/notification"
+	"opentdmni/internal/application/notification"
+	domain "opentdmni/internal/domain/notification"
 )
 
 type mockPushSubRepo struct {

@@ -3,13 +3,13 @@ package handler
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"opentdmni/internal/interfaces/http/web"
 	"sort"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/application/tournament"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/application/tournament"
 )
 
 // boardFilter reads the search box and ticked filters of a board page.

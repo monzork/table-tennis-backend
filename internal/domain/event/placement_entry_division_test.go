@@ -3,8 +3,8 @@ package event
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
 )
 
 // Recalculating must pay the division the field entered in, even though the

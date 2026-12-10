@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"table-tennis-backend/internal/infrastructure/excel"
+	"opentdmni/internal/infrastructure/excel"
 
 	"github.com/xuri/excelize/v2"
 )

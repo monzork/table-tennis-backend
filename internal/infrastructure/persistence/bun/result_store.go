@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 
 	"github.com/uptrace/bun"
 )

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/notification"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/domain/notification"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 
 	"github.com/google/uuid"
 )

@@ -3,8 +3,8 @@ package event_test
 import (
 	"testing"
 
-	appevent "table-tennis-backend/internal/application/event"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	appevent "opentdmni/internal/application/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 func TestBuildBoardCards_InProgressFollowsTableOrder(t *testing.T) {

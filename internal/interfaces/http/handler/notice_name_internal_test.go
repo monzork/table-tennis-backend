@@ -3,7 +3,7 @@ package handler
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 func TestNoticeName(t *testing.T) {

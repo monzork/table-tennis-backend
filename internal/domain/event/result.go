@@ -3,7 +3,7 @@ package event
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 )
 
 // ErrNextMatchStarted is returned when recording a result would change who

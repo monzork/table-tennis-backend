@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"table-tennis-backend/internal/application/tournament"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/inactivity"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/tournament"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/inactivity"
+	playerDomain "opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 type mockSettingsRepo struct {

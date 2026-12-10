@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"table-tennis-backend/internal/application/notification"
+	"opentdmni/internal/application/notification"
 )
 
 const (

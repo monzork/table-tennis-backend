@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"table-tennis-backend/internal/infrastructure/qrcode"
+	"opentdmni/internal/infrastructure/qrcode"
 )
 
 func TestGoQRCodeGenerator_Generate(t *testing.T) {

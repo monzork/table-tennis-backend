@@ -3,8 +3,8 @@ package bun
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 
 	"github.com/google/uuid"
 )

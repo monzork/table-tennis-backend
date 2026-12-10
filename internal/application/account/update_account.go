@@ -3,7 +3,7 @@ package account
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/account"
+	"opentdmni/internal/domain/account"
 )
 
 // UpdateAccountUseCase updates the only Account field an accountholder is

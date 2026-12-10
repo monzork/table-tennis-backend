@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"table-tennis-backend/internal/application/match"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/match"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 func setupProposalFixtures() (*mockMatchRepo, *mockEventRepo, *mockPlayerRepo, *playerDomain.Player, *playerDomain.Player) {

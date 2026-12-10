@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"table-tennis-backend/internal/application/event"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/event"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 // BoardFilter narrows the cards on a board. The zero value shows them all.

@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"table-tennis-backend/internal/application/tournament"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/tournament"
+	eventdomain "opentdmni/internal/domain/event"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 func TestMissingCategories(t *testing.T) {

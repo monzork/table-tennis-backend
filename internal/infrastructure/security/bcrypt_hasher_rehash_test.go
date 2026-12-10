@@ -3,7 +3,7 @@ package security_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/infrastructure/security"
+	"opentdmni/internal/infrastructure/security"
 
 	"golang.org/x/crypto/bcrypt"
 )

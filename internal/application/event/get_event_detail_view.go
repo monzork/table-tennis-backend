@@ -6,12 +6,12 @@ import (
 	"sort"
 	"strings"
 
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/leaderboard"
-	"table-tennis-backend/internal/domain/bracket"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/application/leaderboard"
+	"opentdmni/internal/domain/bracket"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 
 	"golang.org/x/sync/errgroup"
 )

@@ -3,7 +3,7 @@ package bun
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/division"
+	"opentdmni/internal/domain/division"
 
 	"github.com/uptrace/bun"
 )

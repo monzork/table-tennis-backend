@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/tournament"
 )
 
 func TestAgeCategories(t *testing.T) {

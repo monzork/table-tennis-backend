@@ -1,6 +1,6 @@
 package handler
 
-import "table-tennis-backend/internal/domain/player"
+import "opentdmni/internal/domain/player"
 
 // sideName is how a notification names one side of a match.
 func noticeName(side []*player.Player) string {

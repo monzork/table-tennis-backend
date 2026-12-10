@@ -4,11 +4,11 @@ import (
 	"errors"
 	"io"
 	"net/http/httptest"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 )
 
 func TestInlineError(t *testing.T) {

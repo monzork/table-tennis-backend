@@ -2,7 +2,7 @@ package middleware
 
 import (
 	"net/http/httptest"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 	"testing"
 )
 

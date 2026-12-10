@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 // A player in two events of one tournament (both snapshotted at 1000) keeps

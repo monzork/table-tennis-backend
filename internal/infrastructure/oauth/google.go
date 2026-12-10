@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"table-tennis-backend/internal/domain/account"
+	"opentdmni/internal/domain/account"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"

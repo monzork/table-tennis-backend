@@ -2,8 +2,8 @@ package division
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/idgen"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/idgen"
 )
 
 type DivisionUseCase struct {

@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 
+	"opentdmni/internal/domain/bracket"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
 	"strings"
-	"table-tennis-backend/internal/domain/bracket"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
 )
 
 type SaveKnockoutSeedsUseCase struct {

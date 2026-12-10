@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"table-tennis-backend/internal/domain/account"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/account"
+	"opentdmni/internal/domain/player"
 )
 
 // ErrAccountNotFound is returned when an admin tries to link a player to an

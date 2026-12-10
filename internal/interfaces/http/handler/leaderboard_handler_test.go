@@ -6,19 +6,19 @@ import (
 	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"opentdmni/internal/interfaces/http/web"
 	"os"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/leaderboard"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
-	svgchartinfra "table-tennis-backend/internal/infrastructure/svgchart"
-	"table-tennis-backend/internal/interfaces/http/handler"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/application/leaderboard"
+	divisionDomain "opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
+	svgchartinfra "opentdmni/internal/infrastructure/svgchart"
+	"opentdmni/internal/interfaces/http/handler"
 )
 
 func createTestLeaderboardApp(t *testing.T) *web.App {

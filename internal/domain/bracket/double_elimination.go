@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math/bits"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 // buildLosersBracketRounds builds the double elimination losers bracket from

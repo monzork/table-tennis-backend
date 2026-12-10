@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 type mockMovePlayerRepository struct {

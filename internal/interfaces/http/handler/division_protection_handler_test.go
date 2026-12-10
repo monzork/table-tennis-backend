@@ -3,13 +3,13 @@ package handler_test
 import (
 	"context"
 	"net/http/httptest"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
-	application "table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/interfaces/http/handler"
+	application "opentdmni/internal/application/division"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/interfaces/http/handler"
 )
 
 type memoryHoldSettings struct{ s division.HoldSettings }

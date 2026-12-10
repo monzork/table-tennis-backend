@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 var (

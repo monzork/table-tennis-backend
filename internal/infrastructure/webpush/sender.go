@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"table-tennis-backend/internal/domain/notification"
+	"opentdmni/internal/domain/notification"
 
 	lib "github.com/SherClockHolmes/webpush-go"
 )

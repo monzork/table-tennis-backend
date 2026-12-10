@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 func TestSaveKnockoutSeedsUseCase_Execute(t *testing.T) {

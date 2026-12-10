@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/dashboard"
-	"table-tennis-backend/internal/domain/chart"
-	dashboardDomain "table-tennis-backend/internal/domain/dashboard"
+	"opentdmni/internal/application/dashboard"
+	"opentdmni/internal/domain/chart"
+	dashboardDomain "opentdmni/internal/domain/dashboard"
 )
 
 type fakeDashboardRepo struct {

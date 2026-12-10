@@ -3,13 +3,13 @@ package handler_test
 import (
 	"context"
 	"net"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
 	"sync"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/handler"
 
 	"github.com/gorilla/websocket"
 )

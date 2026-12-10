@@ -3,10 +3,10 @@ package middleware_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 	"testing"
 
-	"table-tennis-backend/internal/interfaces/http/middleware"
+	"opentdmni/internal/interfaces/http/middleware"
 )
 
 func TestAccountProtectedMiddleware(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 func groupMatch(winner string, forfeit bool, a, b *player.Player, sets []MatchSet) Match {

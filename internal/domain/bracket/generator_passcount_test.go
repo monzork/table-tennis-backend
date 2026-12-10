@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"testing"
 
-	"table-tennis-backend/internal/domain/bracket"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/bracket"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // passCountFixture builds an 8-player, 2-group, groups_elimination event whose

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // Regression: once round 1 was created, players with a bye disappeared and the

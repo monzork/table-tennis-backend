@@ -3,7 +3,7 @@ package admin_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/admin"
+	"opentdmni/internal/domain/admin"
 )
 
 func TestNewAdmin_Success(t *testing.T) {

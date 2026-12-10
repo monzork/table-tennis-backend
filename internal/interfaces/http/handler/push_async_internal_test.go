@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/notification"
-	domain "table-tennis-backend/internal/domain/notification"
-	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
+	"opentdmni/internal/application/notification"
+	domain "opentdmni/internal/domain/notification"
+	webpushInfra "opentdmni/internal/infrastructure/webpush"
 )
 
 type pushRepoStub struct {

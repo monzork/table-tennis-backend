@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"table-tennis-backend/internal/domain/errs"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/errs"
+	"opentdmni/internal/domain/player"
 )
 
 var ErrInvalidDates = errors.New("event end date must be after start date")

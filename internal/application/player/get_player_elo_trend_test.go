@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/player"
-	"table-tennis-backend/internal/domain/chart"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/player"
+	"opentdmni/internal/domain/chart"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/tournament"
 )
 
 type fakeChartGen struct {

@@ -3,7 +3,7 @@ package tournament
 import (
 	"slices"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 // AgeCategories lists the age brackets that have an event, youngest first as

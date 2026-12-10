@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 
 	"github.com/google/uuid"
 )

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/division"
-	domain "table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/infrastructure/identity"
+	"opentdmni/internal/application/division"
+	domain "opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/infrastructure/identity"
 )
 
 func init() {

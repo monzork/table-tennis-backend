@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/match"
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/application/match"
+	"opentdmni/internal/domain/event"
 )
 
 func TestDeclareWinnerNeedsASide(t *testing.T) {

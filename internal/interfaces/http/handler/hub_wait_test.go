@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/handler"
 )
 
 // waitForViewers blocks until the room has n registered viewers, so a test

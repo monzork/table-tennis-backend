@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	accountApp "table-tennis-backend/internal/application/account"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	accountApp "opentdmni/internal/application/account"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // ErrPlayerNotInMatch is returned when the proposing player isn't a

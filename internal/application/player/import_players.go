@@ -5,13 +5,13 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"opentdmni/internal/domain/idgen"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/domain/idgen"
 	"time"
 
-	playerDomain "table-tennis-backend/internal/domain/player"
+	playerDomain "opentdmni/internal/domain/player"
 )
 
 // ImportResult summarises the outcome of a bulk import.

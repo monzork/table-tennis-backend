@@ -3,16 +3,16 @@ package handler
 import (
 	"context"
 	"net/http/httptest"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/application/leaderboard"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
-	svgchartinfra "table-tennis-backend/internal/infrastructure/svgchart"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/application/leaderboard"
+	divisionDomain "opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
+	svgchartinfra "opentdmni/internal/infrastructure/svgchart"
 )
 
 var distUC = leaderboard.NewGetDivisionDistributionUseCase(svgchartinfra.NewSVGGenerator())

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 
 	"golang.org/x/crypto/bcrypt"
 )

@@ -7,15 +7,15 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	webpushInfra "opentdmni/internal/infrastructure/webpush"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	webpushInfra "table-tennis-backend/internal/infrastructure/webpush"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 
-	appNotification "table-tennis-backend/internal/application/notification"
-	"table-tennis-backend/internal/domain/notification"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
-	"table-tennis-backend/internal/interfaces/http/handler"
+	appNotification "opentdmni/internal/application/notification"
+	"opentdmni/internal/domain/notification"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/interfaces/http/handler"
 )
 
 type mockPushRepo struct {

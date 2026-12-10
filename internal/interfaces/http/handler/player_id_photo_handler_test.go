@@ -9,16 +9,16 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http/httptest"
+	pdfInfra "opentdmni/internal/infrastructure/pdf"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	pdfInfra "table-tennis-backend/internal/infrastructure/pdf"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"testing"
 	"time"
 
-	playerApp "table-tennis-backend/internal/application/player"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
-	"table-tennis-backend/internal/interfaces/http/handler"
+	playerApp "opentdmni/internal/application/player"
+	playerDomain "opentdmni/internal/domain/player"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/interfaces/http/handler"
 
 	"github.com/google/uuid"
 )

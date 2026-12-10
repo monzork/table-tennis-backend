@@ -3,7 +3,7 @@ package pin_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/pin"
+	"opentdmni/internal/domain/pin"
 )
 
 func TestUniqueInBatch(t *testing.T) {

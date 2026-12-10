@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // persistEventElo applies this event's changes to its players and entries, see

@@ -5,12 +5,12 @@ import (
 	"errors"
 	"html"
 	"log/slog"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/domain/errs"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/domain/errs"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/tournament"
 )
 
 // ErrorHandler maps domain and infrastructure errors to standard HTTP responses.

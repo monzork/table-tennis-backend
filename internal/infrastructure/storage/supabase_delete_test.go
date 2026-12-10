@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"table-tennis-backend/internal/infrastructure/storage"
+	"opentdmni/internal/infrastructure/storage"
 )
 
 func TestSupabaseStorageDelete(t *testing.T) {

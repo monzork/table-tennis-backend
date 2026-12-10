@@ -3,8 +3,8 @@ package event
 import (
 	"fmt"
 	"math"
+	"opentdmni/internal/domain/player"
 	"sort"
-	"table-tennis-backend/internal/domain/player"
 )
 
 type PlayerStanding struct {

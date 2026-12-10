@@ -6,10 +6,10 @@ import (
 	"strings"
 	"sync"
 
-	"table-tennis-backend/internal/application/division"
-	"table-tennis-backend/internal/domain/bracket"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/application/division"
+	"opentdmni/internal/domain/bracket"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 type PublicTVDashboardView struct {

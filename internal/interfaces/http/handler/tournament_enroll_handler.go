@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"html"
 	"log/slog"
+	"opentdmni/internal/domain/bracket"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/domain/bracket"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/interfaces/http/i18n"
 )
 
 func (h *TournamentHandler) WithAutoEnroll(uc *event.AutoEnrollUseCase) *TournamentHandler {

@@ -3,15 +3,15 @@ package tournament
 import (
 	"context"
 	"fmt"
+	eventdomain "opentdmni/internal/domain/event"
 	"sort"
 	"sync"
-	eventdomain "table-tennis-backend/internal/domain/event"
 	"time"
 
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/domain/bracket"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/domain/bracket"
+	divisionDomain "opentdmni/internal/domain/division"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 type GetBoardDataUseCase struct {

@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/application/tournament"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/application/tournament"
+	divisionDomain "opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 func TestCreateEventUseCase_Execute(t *testing.T) {

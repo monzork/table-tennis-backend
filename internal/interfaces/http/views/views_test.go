@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"table-tennis-backend/internal/interfaces/http/views"
+	"opentdmni/internal/interfaces/http/views"
 )
 
 func TestTemplatesDropIndentation(t *testing.T) {

@@ -1,10 +1,10 @@
 package handler
 
 import (
+	"opentdmni/internal/domain/qrcode"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/domain/qrcode"
-	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 // maxQRDataLen caps the text encoded into a QR code.

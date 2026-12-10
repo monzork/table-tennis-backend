@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 func TestRatePeriod_SinglesFromStartingRatings(t *testing.T) {

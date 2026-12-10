@@ -3,9 +3,9 @@ package player
 import (
 	"context"
 
-	appevent "table-tennis-backend/internal/application/event"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	appevent "opentdmni/internal/application/event"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 // GetPlayerPendingMatchesUseCase returns a flat list of a player's not-yet-

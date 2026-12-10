@@ -3,14 +3,14 @@ package handler
 import (
 	"database/sql"
 	"errors"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	matchApp "table-tennis-backend/internal/application/match"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	matchApp "opentdmni/internal/application/match"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/interfaces/http/i18n"
 
 	"github.com/google/uuid"
 )

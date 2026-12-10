@@ -2,11 +2,11 @@ package handler
 
 import (
 	"net/http/httptest"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 	"testing"
 
-	"table-tennis-backend/internal/application/leaderboard"
-	"table-tennis-backend/internal/domain/division"
+	"opentdmni/internal/application/leaderboard"
+	"opentdmni/internal/domain/division"
 )
 
 func TestPageRankingRepeatsNoDivisionHeader(t *testing.T) {

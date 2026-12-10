@@ -2,12 +2,12 @@ package tournament
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/inactivity"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	divisionDomain "opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/inactivity"
+	playerDomain "opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 // ApplyInactivityDecayUseCase penalizes players who stop enrolling in

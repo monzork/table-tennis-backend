@@ -3,7 +3,7 @@ package player_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 func TestUseEntryRatings(t *testing.T) {

@@ -1,11 +1,11 @@
 package handler
 
 import (
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"strings"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/division"
+	"opentdmni/internal/application/division"
 )
 
 type DivisionHandler struct {

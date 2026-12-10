@@ -2,7 +2,7 @@ package event
 
 import (
 	"context"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 type MovePlayerUseCase struct {

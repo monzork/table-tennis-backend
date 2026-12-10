@@ -1,4 +1,4 @@
-module table-tennis-backend
+module opentdmni
 
 go 1.26.11
 

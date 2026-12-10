@@ -2,11 +2,11 @@ package handler
 
 import (
 	"log/slog"
-	adminDomain "table-tennis-backend/internal/domain/admin"
-	"table-tennis-backend/internal/interfaces/http/web"
+	adminDomain "opentdmni/internal/domain/admin"
+	"opentdmni/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/domain/security"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	"opentdmni/internal/domain/security"
+	"opentdmni/internal/interfaces/http/i18n"
 )
 
 type AuthHandler struct {

@@ -2,11 +2,11 @@ package bun
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 	"time"
 
-	"table-tennis-backend/internal/domain/chart"
-	"table-tennis-backend/internal/domain/dashboard"
+	"opentdmni/internal/domain/chart"
+	"opentdmni/internal/domain/dashboard"
 
 	"github.com/uptrace/bun"
 	"golang.org/x/sync/errgroup"

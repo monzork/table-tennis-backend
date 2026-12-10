@@ -16,7 +16,7 @@ import (
 // layers around it, application only knows the domain, and neither the HTTP
 // layer nor infrastructure reaches into the other. cmd/server wires them.
 func TestLayers(t *testing.T) {
-	const module = "table-tennis-backend/internal/"
+	const module = "opentdmni/internal/"
 	forbidden := map[string][]string{
 		"domain":         {"application", "infrastructure", "interfaces"},
 		"application":    {"infrastructure", "interfaces"},
@@ -64,7 +64,7 @@ func TestLayers(t *testing.T) {
 // application/tournament) is always `tournamentdomain` / `apptournament` (or
 // plain `tournament`), so a name tells you which one you are holding.
 func TestDomainImportAliases(t *testing.T) {
-	const module = "table-tennis-backend/internal/"
+	const module = "opentdmni/internal/"
 	allowed := map[string][]string{
 		module + "domain/event":           {"eventdomain", "event"},
 		module + "domain/tournament":      {"tournamentdomain", "tournament"},

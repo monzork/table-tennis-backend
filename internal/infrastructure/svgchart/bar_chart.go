@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"table-tennis-backend/internal/domain/chart"
+	"opentdmni/internal/domain/chart"
 )
 
 const (

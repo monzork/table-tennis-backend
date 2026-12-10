@@ -4,9 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/pdf"
+	"opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/pdf"
 
 	"golang.org/x/sync/errgroup"
 )

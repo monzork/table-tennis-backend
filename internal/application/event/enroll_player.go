@@ -3,11 +3,11 @@ package event
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournaments"
+	eventdomain "opentdmni/internal/domain/event"
+	playerDomain "opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournaments"
 )
 
 // EnrollPlayerUseCase adds an existing player as a participant of a event,

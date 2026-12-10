@@ -2,7 +2,7 @@ package match
 
 import (
 	"math"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 // Standard Elo calculation constants.

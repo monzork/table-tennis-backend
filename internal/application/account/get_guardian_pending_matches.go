@@ -5,10 +5,10 @@ import (
 	"log/slog"
 	"sync"
 
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 
-	playerApp "table-tennis-backend/internal/application/player"
+	playerApp "opentdmni/internal/application/player"
 
 	"golang.org/x/sync/errgroup"
 )

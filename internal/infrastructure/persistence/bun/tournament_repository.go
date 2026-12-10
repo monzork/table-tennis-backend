@@ -3,9 +3,9 @@ package bun
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournament"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"

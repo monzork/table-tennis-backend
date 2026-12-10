@@ -1,6 +1,6 @@
 package handler
 
-import "table-tennis-backend/internal/interfaces/http/web"
+import "opentdmni/internal/interfaces/http/web"
 
 // formValues and queryValues return every value sent under a repeated name.
 func formValues(c *web.Ctx, key string) []string {

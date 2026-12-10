@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	bunRepo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	divisionDomain "opentdmni/internal/domain/division"
+	bunRepo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 func TestAdminHandler(t *testing.T) {

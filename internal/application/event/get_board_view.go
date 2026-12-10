@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"table-tennis-backend/internal/application/division"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/application/division"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 type BoardView struct {

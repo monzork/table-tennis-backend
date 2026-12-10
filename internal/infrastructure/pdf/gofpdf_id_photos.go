@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/sync/errgroup"

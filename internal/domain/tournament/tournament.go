@@ -3,7 +3,7 @@ package tournament
 import (
 	"context"
 	"errors"
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 	"time"
 )
 

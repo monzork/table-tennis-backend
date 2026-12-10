@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"opentdmni/internal/domain/player"
 	"strings"
-	"table-tennis-backend/internal/domain/player"
 	"unicode"
 
 	"github.com/google/uuid"

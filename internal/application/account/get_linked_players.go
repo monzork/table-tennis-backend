@@ -3,7 +3,7 @@ package account
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 // GetLinkedPlayersUseCase wraps player.Repository.GetByGuardianAccountID —

@@ -2,10 +2,10 @@ package handler
 
 import (
 	"fmt"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	"opentdmni/internal/interfaces/http/i18n"
 )
 
 // msg is the server message for key in the requester's language.

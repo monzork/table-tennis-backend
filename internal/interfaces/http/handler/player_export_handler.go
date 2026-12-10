@@ -2,10 +2,10 @@ package handler
 
 import (
 	"fmt"
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 	"time"
 
-	"table-tennis-backend/internal/application/player"
+	"opentdmni/internal/application/player"
 )
 
 // WithExportPlayersUseCase wires the player list download.

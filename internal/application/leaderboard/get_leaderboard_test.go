@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/application/leaderboard"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/leaderboard"
+	"opentdmni/internal/domain/player"
 )
 
 type mockPlayerRepo struct {

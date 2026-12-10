@@ -3,9 +3,9 @@ package handler
 import (
 	"encoding/json"
 	"maps"
+	"opentdmni/internal/application/event"
+	"opentdmni/internal/interfaces/http/web"
 	"sync"
-	"table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
 )
 

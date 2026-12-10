@@ -3,8 +3,8 @@ package event
 import (
 	"slices"
 
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
 )
 
 // Eligibility is who may enter one category of a tournament.

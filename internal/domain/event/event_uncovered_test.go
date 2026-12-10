@@ -1,7 +1,7 @@
 package event
 
 import (
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 	"testing"
 )
 

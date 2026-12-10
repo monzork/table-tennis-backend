@@ -5,10 +5,10 @@ import (
 	"errors"
 	"strings"
 
-	"table-tennis-backend/internal/domain/account"
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/account"
+	divisionDomain "opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
 )
 
 // ─── fake division.Repository ───────────────────────────────────────────────

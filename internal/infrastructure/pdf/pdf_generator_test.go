@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/player"
-	"table-tennis-backend/internal/domain/tournament"
-	"table-tennis-backend/internal/infrastructure/pdf"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/player"
+	"opentdmni/internal/domain/tournament"
+	"opentdmni/internal/infrastructure/pdf"
 )
 
 func TestGoFpdfGenerator_GenerateTournamentReport(t *testing.T) {

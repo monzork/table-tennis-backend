@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/player"
 )
 
 // CreateChildPlayerCommand is the guardian-facing "add a child" form. This is

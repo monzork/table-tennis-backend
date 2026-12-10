@@ -2,8 +2,8 @@ package event
 
 import (
 	"context"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
 )
 
 type CreateTeamUseCase struct {

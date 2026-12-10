@@ -1,8 +1,8 @@
 package event
 
 import (
-	"table-tennis-backend/internal/domain/match"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/match"
+	"opentdmni/internal/domain/player"
 )
 
 // PlayerEventStats is a player's full match record within a single event,

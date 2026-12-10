@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/joho/godotenv"
-	"table-tennis-backend/cmd/internal/migrate"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/cmd/internal/migrate"
+	"opentdmni/internal/infrastructure/persistence/bun"
 )
 
 // Apply only after confirming no matches violate the 083 rules; the pre-check

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	"table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/event"
 )
 
 type TeamMatchOrchestratorUseCase struct {

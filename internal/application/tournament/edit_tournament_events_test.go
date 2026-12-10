@@ -14,13 +14,13 @@ import (
 	"github.com/uptrace/bun/dialect/sqlitedialect"
 	_ "modernc.org/sqlite"
 
-	"table-tennis-backend/internal/application/tournament"
-	eventdomain "table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/idgen"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
-	"table-tennis-backend/internal/infrastructure/identity"
-	repo "table-tennis-backend/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/application/tournament"
+	eventdomain "opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/idgen"
+	playerDomain "opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
+	"opentdmni/internal/infrastructure/identity"
+	repo "opentdmni/internal/infrastructure/persistence/bun"
 )
 
 // failNth fails the n-th query after being armed.

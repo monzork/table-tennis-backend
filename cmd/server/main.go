@@ -3,19 +3,19 @@ package main
 import (
 	"context"
 	"log/slog"
+	"opentdmni/internal/interfaces/http/web"
 	"os"
 	"os/signal"
 	"strconv"
 	"strings"
 	"syscall"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
 
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/infrastructure/identity"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
-	"table-tennis-backend/internal/interfaces/http/i18n"
-	"table-tennis-backend/internal/interfaces/http/middleware"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/infrastructure/identity"
+	"opentdmni/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/interfaces/http/i18n"
+	"opentdmni/internal/interfaces/http/middleware"
 
 	"github.com/joho/godotenv"
 )

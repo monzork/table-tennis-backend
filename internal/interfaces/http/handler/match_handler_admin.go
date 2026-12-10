@@ -3,12 +3,12 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/notification"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/interfaces/http/i18n"
+	"opentdmni/internal/application/notification"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/interfaces/http/i18n"
 
 	"github.com/google/uuid"
 )

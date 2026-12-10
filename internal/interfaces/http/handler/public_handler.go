@@ -2,11 +2,11 @@ package handler
 
 import (
 	"fmt"
+	appevent "opentdmni/internal/application/event"
+	"opentdmni/internal/application/player"
+	"opentdmni/internal/interfaces/http/i18n"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	appevent "table-tennis-backend/internal/application/event"
-	"table-tennis-backend/internal/application/player"
-	"table-tennis-backend/internal/interfaces/http/i18n"
-	"table-tennis-backend/internal/interfaces/http/web"
 )
 
 type PublicHandler struct {

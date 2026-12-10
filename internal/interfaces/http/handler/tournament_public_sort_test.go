@@ -3,8 +3,8 @@ package handler
 import (
 	"testing"
 
-	"table-tennis-backend/internal/domain/division"
-	eventdomain "table-tennis-backend/internal/domain/event"
+	"opentdmni/internal/domain/division"
+	eventdomain "opentdmni/internal/domain/event"
 )
 
 func TestEventDivisionName(t *testing.T) {

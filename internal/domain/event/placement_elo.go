@@ -4,9 +4,9 @@ import (
 	"math"
 	"strings"
 
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/match"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/match"
+	"opentdmni/internal/domain/player"
 )
 
 // Flat Elo bonuses awarded on top of a player's normal match-based Elo swing

@@ -1,9 +1,9 @@
 package pdf
 
 import (
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/tournament"
 )
 
 type Generator interface {

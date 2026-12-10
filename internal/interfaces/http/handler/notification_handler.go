@@ -2,10 +2,10 @@ package handler
 
 import (
 	"log/slog"
-	appNotification "table-tennis-backend/internal/application/notification"
-	"table-tennis-backend/internal/domain/idgen"
-	"table-tennis-backend/internal/domain/notification"
-	"table-tennis-backend/internal/interfaces/http/web"
+	appNotification "opentdmni/internal/application/notification"
+	"opentdmni/internal/domain/idgen"
+	"opentdmni/internal/domain/notification"
+	"opentdmni/internal/interfaces/http/web"
 )
 
 type NotificationHandler struct {

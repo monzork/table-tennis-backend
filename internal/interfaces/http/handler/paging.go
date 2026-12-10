@@ -2,10 +2,10 @@ package handler
 
 import (
 	"net/url"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
-	"table-tennis-backend/internal/interfaces/http/web"
 
-	"table-tennis-backend/internal/application/leaderboard"
+	"opentdmni/internal/application/leaderboard"
 )
 
 // Long lists are sent a page at a time: the last row of a page fetches the next

@@ -2,11 +2,11 @@ package handler
 
 import (
 	"fmt"
+	matchApp "opentdmni/internal/application/match"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/interfaces/http/i18n"
+	"opentdmni/internal/interfaces/http/web"
 	"strconv"
-	matchApp "table-tennis-backend/internal/application/match"
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/interfaces/http/i18n"
-	"table-tennis-backend/internal/interfaces/http/web"
 
 	"github.com/google/uuid"
 )

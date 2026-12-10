@@ -3,9 +3,9 @@ package tournament
 import (
 	"context"
 
-	divisionDomain "table-tennis-backend/internal/domain/division"
-	playerDomain "table-tennis-backend/internal/domain/player"
-	tournamentdomain "table-tennis-backend/internal/domain/tournament"
+	divisionDomain "opentdmni/internal/domain/division"
+	playerDomain "opentdmni/internal/domain/player"
+	tournamentdomain "opentdmni/internal/domain/tournament"
 )
 
 // WithDivisionHolds makes a concluded tournament also update which division

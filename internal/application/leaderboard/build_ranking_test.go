@@ -3,9 +3,9 @@ package leaderboard_test
 import (
 	"testing"
 
-	"table-tennis-backend/internal/application/leaderboard"
-	"table-tennis-backend/internal/domain/division"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/application/leaderboard"
+	"opentdmni/internal/domain/division"
+	"opentdmni/internal/domain/player"
 )
 
 func eloPtr(v int16) *int16 { return &v }

@@ -19,7 +19,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"table-tennis-backend/internal/interfaces/http/web"
+	"opentdmni/internal/interfaces/http/web"
 
 	"github.com/gorilla/websocket"
 )

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 // extraTestGroups builds n groups; in each, the player right after the

@@ -2,7 +2,7 @@ package player
 
 import (
 	"context"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 )
 
 // GetPlayerRankUseCase reports a player's position within the overall

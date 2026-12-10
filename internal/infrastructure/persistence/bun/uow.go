@@ -3,7 +3,7 @@ package bun
 import (
 	"context"
 	"database/sql"
-	"table-tennis-backend/internal/domain/uow"
+	"opentdmni/internal/domain/uow"
 
 	"github.com/uptrace/bun"
 )

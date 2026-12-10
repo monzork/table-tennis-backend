@@ -3,10 +3,10 @@ package match
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/errs"
+	"opentdmni/internal/domain/errs"
 
-	"table-tennis-backend/internal/domain/event"
-	"table-tennis-backend/internal/domain/tournament"
+	"opentdmni/internal/domain/event"
+	"opentdmni/internal/domain/tournament"
 )
 
 type StartMatchUseCase struct {

@@ -3,7 +3,7 @@ package player
 import (
 	"context"
 	"log/slog"
-	"table-tennis-backend/internal/domain/player"
+	"opentdmni/internal/domain/player"
 	"time"
 )
 

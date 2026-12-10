@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"table-tennis-backend/internal/domain/account"
+	"opentdmni/internal/domain/account"
 )
 
 func TestNewAccount(t *testing.T) {

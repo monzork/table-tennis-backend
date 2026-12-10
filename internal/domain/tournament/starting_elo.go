@@ -1,6 +1,6 @@
 package tournament
 
-import "table-tennis-backend/internal/domain/player"
+import "opentdmni/internal/domain/player"
 
 // OpenSinglesStartingElo is, for everyone who played rated open singles in the
 // tournament, the lowest rating they started one of those events with. The

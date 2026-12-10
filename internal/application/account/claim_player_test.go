@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	accountApp "table-tennis-backend/internal/application/account"
-	"table-tennis-backend/internal/domain/player"
+	accountApp "opentdmni/internal/application/account"
+	"opentdmni/internal/domain/player"
 )
 
 func TestClaimPlayerUseCase(t *testing.T) {

@@ -1,6 +1,6 @@
 package bracket
 
-import "table-tennis-backend/internal/domain/event"
+import "opentdmni/internal/domain/event"
 
 // IsStale reports whether any saved knockout match is not one of the pairings
 // the division's draw now opens with. teams are the event's doubles or team

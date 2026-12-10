@@ -3,7 +3,7 @@ package dashboard
 import (
 	"context"
 
-	"table-tennis-backend/internal/domain/chart"
+	"opentdmni/internal/domain/chart"
 )
 
 // Stats holds the headline counts shown on the public dashboard.

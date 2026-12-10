@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
+	"opentdmni/internal/infrastructure/persistence/bun"
+	"opentdmni/internal/interfaces/http/handler"
+	"opentdmni/internal/interfaces/http/middleware"
+	"opentdmni/internal/interfaces/http/web"
 	"strings"
-	"table-tennis-backend/internal/infrastructure/persistence/bun"
-	"table-tennis-backend/internal/interfaces/http/handler"
-	"table-tennis-backend/internal/interfaces/http/middleware"
-	"table-tennis-backend/internal/interfaces/http/web"
 	"time"
 )
 

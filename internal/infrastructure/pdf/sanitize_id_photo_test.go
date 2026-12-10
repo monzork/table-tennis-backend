@@ -9,7 +9,7 @@ import (
 	"image/png"
 	"testing"
 
-	"table-tennis-backend/internal/infrastructure/pdf"
+	"opentdmni/internal/infrastructure/pdf"
 )
 
 func TestSanitizeIDPhoto(t *testing.T) {
