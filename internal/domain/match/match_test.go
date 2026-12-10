@@ -161,3 +161,41 @@ func TestCalculateAndApplyElo_LargeGapsAndDebutants(t *testing.T) {
 		t.Error("an undecided match must not move ratings")
 	}
 }
+
+func TestCalculateAndApplyEloGuards(t *testing.T) {
+	mk := func(elo int16) *player.Player { return &player.Player{SinglesElo: elo, DoublesElo: elo} }
+	t.Run("doubles with wrong team size leaves singles untouched", func(t *testing.T) {
+		a, b := mk(1500), mk(1500)
+		matchDomain.CalculateAndApplyElo("doubles", []*player.Player{a}, []*player.Player{b}, "A")
+		if a.SinglesElo != 1500 || b.SinglesElo != 1500 || a.DoublesElo != 1500 {
+			t.Errorf("nothing should change: %+v %+v", a, b)
+		}
+	})
+	for name, c := range map[string]struct{ a, b []*player.Player }{
+		"nil slices":     {nil, nil},
+		"empty slices":   {[]*player.Player{}, []*player.Player{}},
+		"nil player":     {[]*player.Player{nil}, []*player.Player{mk(1500)}},
+		"nil doubles":    {[]*player.Player{mk(1), nil}, []*player.Player{mk(1), mk(1)}},
+		"doubles 3 vs 2": {[]*player.Player{mk(1), mk(1), mk(1)}, []*player.Player{mk(1), mk(1)}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			matchDomain.CalculateAndApplyElo("singles", c.a, c.b, "A")
+			matchDomain.CalculateAndApplyElo("doubles", c.a, c.b, "A")
+		})
+	}
+	t.Run("rounds once from the raw delta", func(t *testing.T) {
+		// 1511 vs 1500: raw delta 15.49. Rounding to 15.5 first would give 16.
+		a, b := mk(1511), mk(1500)
+		matchDomain.CalculateAndApplyElo("singles", []*player.Player{a}, []*player.Player{b}, "A")
+		if a.SinglesElo != 1526 || b.SinglesElo != 1485 {
+			t.Errorf("got %d/%d, want 1526/1485", a.SinglesElo, b.SinglesElo)
+		}
+	})
+	t.Run("no winner is a no-op", func(t *testing.T) {
+		a, b := mk(1500), mk(1400)
+		matchDomain.CalculateAndApplyElo("singles", []*player.Player{a}, []*player.Player{b}, "")
+		if a.SinglesElo != 1500 || b.SinglesElo != 1400 {
+			t.Error("changed")
+		}
+	})
+}

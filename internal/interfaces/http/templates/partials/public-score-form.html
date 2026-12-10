@@ -1,0 +1,80 @@
+{{- /* Public score entry shared by the modal (Modal=true) and the standalone page. Params: V (match view), Modal. */ -}}
+{{$v := .V}}
+<h2 class="text-xl font-extrabold uppercase mb-1 tracking-tighter">{{t $v.T "score_pub.title"}} <span class="text-white">{{t $v.T "score_pub.score"}}</span></h2>
+<p class="text-xs text-gray-500 mb-4 font-mono">
+    {{$v.PlayerA}} <span class="text-white/40">(A)</span> vs {{$v.PlayerB}} <span class="text-white/40">(B)</span> · Bo{{$v.BestOf}}
+    {{if $v.IsDoubles}}
+    <br/>
+    <span class="text-gray-400 font-sans mt-1.5 block leading-relaxed">
+        <span class="text-white/60">{{t $v.T "score_pub.players"}}</span> {{$v.PlayerANames}} <span class="text-white/30">vs</span> {{$v.PlayerBNames}}
+    </span>
+    {{end}}
+</p>
+
+<form
+    id="public-score-form"
+    data-player-a="{{$v.PlayerA}}"
+    data-player-b="{{$v.PlayerB}}"
+    data-points-to-win="{{$v.PointsToWin}}"
+    data-points-margin="{{$v.PointsMargin}}"
+    data-invalid-set="{{t $v.T "score_pub.invalid_set"}}"
+    data-sure="{{t $v.T "confirm.js_sure"}}"
+    data-wins="{{t $v.T "confirm.js_wins"}}"
+    data-over="{{t $v.T "confirm.js_over"}}"
+    data-tie="{{t $v.T "confirm.js_tie"}}"
+    hx-post="/public/matches/score/update"
+    hx-trigger="confirmed"
+    hx-target="#public-score-result"
+    hx-swap="innerHTML"
+    hx-disable="find button[type='submit']"
+    class="space-y-3 mb-4">
+
+    <input type="hidden" name="tournamentId" value="{{$v.EventID}}">
+    <input type="hidden" name="stage" value="{{$v.Stage}}">
+    <input type="hidden" name="matchId" value="{{$v.MatchID}}">
+    <input type="hidden" name="p1Id" value="{{$v.P1Id}}">
+    <input type="hidden" name="p2Id" value="{{$v.P2Id}}">
+    {{if $.Modal}}<input type="hidden" name="pin" value="{{$v.Pin}}">{{end}}
+
+    <!-- Sets Scores -->
+    <div class="space-y-2 mb-4" id="public-score-sets">
+        {{template "partials/score-sets" (dict "T" $v.T "Sets" $v.Sets "Large" true)}}
+    </div>
+
+    <div id="public-score-set-error" role="alert" class="hidden text-xs text-red-400 mb-2 font-mono text-center"></div>
+    <div id="public-score-result" role="alert" class="empty:hidden text-sm text-red-400 mb-2 font-mono text-center"></div>
+
+    {{if $.Modal}}
+    <div class="flex gap-2">
+        <button type="button" onclick="applyPublicForfeit('A')" class="btn-forfeit">{{t $v.T "score_form.forfeit"}} A</button>
+        <button type="button" onclick="applyPublicForfeit('B')" class="btn-forfeit">{{t $v.T "score_form.forfeit"}} B</button>
+    </div>
+    {{end}}
+
+    <div class="flex gap-3">
+        {{if $.Modal}}
+        <button type="button"
+            onclick="document.getElementById('public-score-modal').close()"
+            class="flex-1 min-h-11 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-400 hover:text-white font-bold py-4 rounded-2xl transition-all uppercase tracking-widest text-xs">
+            {{t $v.T "score_pub.cancel"}}
+        </button>
+        {{end}}
+        <button type="submit" id="public-score-submit-btn"
+            class="{{if $.Modal}}flex-2{{else}}w-full{{end}} min-h-11 bg-white hover:bg-gray-100 text-black font-black py-4 rounded-2xl transition-all uppercase tracking-widest shadow-lg text-xs disabled:opacity-50 disabled:cursor-not-allowed">
+            {{t $v.T "score_pub.submit"}}
+        </button>
+    </div>
+</form>
+
+<!-- Custom CSS Confirmation Modal -->
+<dialog id="custom-confirm-modal" class="modal bg-black/80 backdrop-blur-md" aria-labelledby="custom-confirm-modal-title">
+    <div class="bg-[#111] p-8 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full mx-4 transform transition-all text-center relative overflow-hidden">
+        <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
+        <h3 id="custom-confirm-modal-title" class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t $v.T "confirm.title"}}</h3>
+        <p id="custom-confirm-msg" class="text-sm text-gray-400 font-mono mb-8 whitespace-pre-wrap leading-relaxed"></p>
+        <div class="flex gap-4 relative z-10">
+            <button type="button" onclick="document.getElementById('custom-confirm-modal').close()" class="flex-1 min-h-11 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">{{t $v.T "score_pub.cancel"}}</button>
+            <button type="button" onclick="document.getElementById('custom-confirm-modal').close(); htmx.trigger('#public-score-form', 'confirmed');" class="flex-1 min-h-11 bg-green-500 hover:bg-green-400 text-black font-black py-3 rounded-xl uppercase tracking-widest text-xs transition-colors shadow-[0_0_15px_rgba(34,197,94,0.3)]">{{t $v.T "confirm.confirm_btn"}}</button>
+        </div>
+    </div>
+</dialog>

@@ -80,13 +80,55 @@ func (r *MatchRepository) lockModelByID(ctx context.Context, tx bun.Tx, id uuid.
 	// rubber would let two of them each read the other as unfinished and
 	// leave the tie undecided. Locking the tie row too makes the second
 	// rubber wait, then read the first one's committed result.
-	if m.TeamMatchID != nil && r.db.Dialect().Name() == dialect.PG {
-		var tieID uuid.UUID
-		if err := tx.NewSelect().Table("matches").Column("id").Where("id = ?", *m.TeamMatchID).For("UPDATE").Scan(ctx, &tieID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if m.TeamMatchID != nil {
+		if err := r.lockTie(ctx, tx, *m.TeamMatchID); err != nil {
 			return nil, err
 		}
 	}
 	return m, nil
+}
+
+// lockTie locks a team tie's row (PostgreSQL only, see lockModelByID).
+func (r *MatchRepository) lockTie(ctx context.Context, tx bun.Tx, tieID uuid.UUID) error {
+	if r.db.Dialect().Name() != dialect.PG {
+		return nil
+	}
+	var id uuid.UUID
+	err := tx.NewSelect().Table("matches").Column("id").Where("id = ?", tieID).For("UPDATE").Scan(ctx, &id)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	return nil
+}
+
+// guardLaterRounds refuses to change a decided knockout result when a later
+// round match involving either player has already started. The bracket links
+// (next_match_id) are not populated: later rounds are created from the played
+// results, so the later match is found by player and creation order instead (>= because current_timestamp is per-transaction).
+// Group matches and team rubbers are exempt (their ties are recomputed).
+func (r *MatchRepository) guardLaterRounds(ctx context.Context, tx bun.Tx, m *MatchModel, newWinner string) error {
+	if m.Stage == "group" || m.TeamMatchID != nil || m.Status != event.StatusFinished || m.WinnerTeam == nil || *m.WinnerTeam == newWinner {
+		return nil
+	}
+	players := []uuid.UUID{m.TeamAPlayer1ID, m.TeamBPlayer1ID}
+	if m.TeamAPlayer2ID != nil {
+		players = append(players, *m.TeamAPlayer2ID)
+	}
+	if m.TeamBPlayer2ID != nil {
+		players = append(players, *m.TeamBPlayer2ID)
+	}
+	n, err := countRows(ctx, tx.NewSelect().TableExpr("matches").
+		Where("event_id = ? AND id != ? AND stage NOT IN ('group', ?) AND team_match_id IS NULL AND status != ? AND created_at >= (SELECT created_at FROM matches WHERE id = ?)",
+			m.EventID, m.ID, m.Stage, event.StatusScheduled, m.ID).
+		Where("(team_a_player_1_id IN (?) OR team_a_player_2_id IN (?) OR team_b_player_1_id IN (?) OR team_b_player_2_id IN (?))",
+			bun.List(players), bun.List(players), bun.List(players), bun.List(players)))
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		return event.ErrNextMatchStarted
+	}
+	return nil
 }
 
 // UpdateScore replaces all set scores and records the result they give (see
@@ -100,6 +142,11 @@ func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
 		m, err := r.lockModelByID(ctx, tx, id)
 		if err != nil {
+			return err
+		}
+
+		outcome := stageRule.Outcome(sets)
+		if err := r.guardLaterRounds(ctx, tx, m, outcome.Winner); err != nil {
 			return err
 		}
 
@@ -129,7 +176,7 @@ func (r *MatchRepository) UpdateScore(ctx context.Context, idStr string, sets []
 		}
 
 		store := resultStore{tx: tx, matchID: m.ID.String(), forfeit: &isForfeit}
-		return event.RecordResult(ctx, store, matchLinks(m), stageRule.Outcome(sets))
+		return event.RecordResult(ctx, store, matchLinks(m), outcome)
 	})
 }
 
@@ -155,12 +202,14 @@ func (r *MatchRepository) DoubleForfeit(ctx context.Context, idStr string) error
 			return err
 		}
 
-		m.Status = event.StatusDoubleForfeit
-		m.WinnerTeam = nil
-		now := time.Now()
-		m.UpdatedAt = &now
-		_, err = tx.NewUpdate().Model(m).WherePK().Column("status", "winner_team", "updated_at").Exec(ctx)
-		return err
+		if err := r.guardLaterRounds(ctx, tx, m, ""); err != nil {
+			return err
+		}
+		// A dead rubber counts for neither side; the tie is re-evaluated (see
+		// event.TieOutcome) so it can't be left undecidable.
+		forfeit := false
+		store := resultStore{tx: tx, matchID: m.ID.String(), forfeit: &forfeit}
+		return event.RecordResult(ctx, store, matchLinks(m), event.Outcome{Status: event.StatusDoubleForfeit})
 	})
 }
 
@@ -231,26 +280,39 @@ func (r *MatchRepository) UpdateMetadata(ctx context.Context, matchID string, re
 	return err
 }
 
-// ResetMatch reverts a match back to "scheduled", clearing its sets, winner, and table
-// assignment, atomically.
+// ResetMatch reverts a match back to "scheduled", atomically: sets, winner,
+// forfeit flag, Elo deltas, staged score proposal and table assignment are
+// cleared, and the parent team tie is re-evaluated.
 func (r *MatchRepository) ResetMatch(ctx context.Context, matchID string) error {
 	mUUID, err := uuid.Parse(matchID)
 	if err != nil {
 		return err
 	}
-	now := time.Now()
 
 	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		m, err := r.lockModelByID(ctx, tx, mUUID)
+		if err != nil {
+			return err
+		}
+		if err := r.guardLaterRounds(ctx, tx, m, ""); err != nil {
+			return err
+		}
 		if _, err := tx.NewDelete().TableExpr("match_sets").Where("match_id = ?", mUUID).Exec(ctx); err != nil {
 			return err
 		}
-		_, err := tx.NewUpdate().Model((*MatchModel)(nil)).
-			Set("status = ?", event.StatusScheduled).
-			Set("winner_team = NULL").
+		if _, err := tx.NewUpdate().Model((*MatchModel)(nil)).
 			Set("table_number = NULL").
-			Set("updated_at = ?", now).
+			Set("elo_delta_a = NULL").
+			Set("elo_delta_b = NULL").
+			Set("proposed_sets = NULL").
+			Set("proposed_by_player_id = NULL").
+			Set("proposed_at = NULL").
 			Where("id = ?", mUUID).
-			Exec(ctx)
-		return err
+			Exec(ctx); err != nil {
+			return err
+		}
+		forfeit := false
+		store := resultStore{tx: tx, matchID: m.ID.String(), forfeit: &forfeit}
+		return event.RecordResult(ctx, store, matchLinks(m), event.Outcome{Status: event.StatusScheduled})
 	})
 }

@@ -180,15 +180,13 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          # Diff against what production actually runs, so a superseded or
-          # skipped run can't lose its migrations. Fall back to the push's parent.
+          # Diff against what production actually runs. If that ref cannot be
+          # resolved, fail: guessing (e.g. GITHUB_SHA^) could skip migrations.
+          git fetch origin production
           before=$(git rev-parse --verify -q origin/production || echo "")
           if [ -z "$before" ]; then
-            before=$(git rev-parse "${GITHUB_SHA}^" 2>/dev/null || echo "")
-          fi
-          if [ -z "$before" ]; then
-            echo "No previous commit to diff against; skipping."
-            exit 0
+            echo "::error::origin/production not found; cannot determine which migrations are new."
+            exit 1
           fi
 
           added=$(git diff --name-status --diff-filter=A "$before" "${GITHUB_SHA}" -- 'cmd/migrate_*.go' | cut -f2 | sort)

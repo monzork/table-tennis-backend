@@ -1,6 +1,8 @@
 package middleware_test
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"table-tennis-backend/internal/interfaces/http/web"
@@ -125,4 +127,76 @@ func TestProtectedMiddleware(t *testing.T) {
 			t.Errorf("expected status %d, got %d", http.StatusFound, respProtected.StatusCode)
 		}
 	})
+}
+
+func TestProtectedVerified(t *testing.T) {
+	store := web.NewSessionStore(web.SessionConfig{})
+	hash := "hash-1"
+	app := web.New()
+	app.Post("/login", func(c *web.Ctx) error {
+		sess, _ := store.Get(c)
+		sess.Set("authenticated", true)
+		sess.Set("admin_username", "admin")
+		if c.Query("pwv") != "none" {
+			sess.Set("admin_pwv", middleware.PasswordVersion("hash-1"))
+		}
+		return sess.Save()
+	})
+	lookup := func(_ context.Context, name string) (string, error) {
+		if name != "admin" {
+			return "", errors.New("gone")
+		}
+		return hash, nil
+	}
+	app.Get("/p", middleware.ProtectedVerified(store, lookup), func(c *web.Ctx) error { return c.SendString("ok") })
+
+	login := func(q string) *http.Cookie {
+		resp, _ := app.Test(httptest.NewRequest(http.MethodPost, "/login"+q, nil))
+		return resp.Cookies()[0]
+	}
+	get := func(ck *http.Cookie) int {
+		req := httptest.NewRequest(http.MethodGet, "/p", nil)
+		req.AddCookie(ck)
+		resp, _ := app.Test(req)
+		return resp.StatusCode
+	}
+	ck := login("")
+	if got := get(ck); got != http.StatusOK {
+		t.Fatalf("valid session: %d", got)
+	}
+	hash = "hash-2" // password changed
+	if got := get(ck); got != http.StatusFound {
+		t.Errorf("after password change: %d", got)
+	}
+	hash = "hash-1"
+	if got := get(ck); got != http.StatusFound {
+		t.Errorf("destroyed session came back: %d", got)
+	}
+	if got := get(login("?pwv=none")); got != http.StatusFound {
+		t.Errorf("session without version: %d", got)
+	}
+}
+
+func TestSharedSecret(t *testing.T) {
+	for _, tc := range []struct {
+		secret, hdr, val string
+		want             int
+	}{
+		{"s", "X-Health-Token", "s", 200},
+		{"s", "Authorization", "Bearer s", 200},
+		{"s", "X-Health-Token", "bad", 403},
+		{"s", "", "", 403},
+		{"", "", "", 403},
+		{"", "X-Health-Token", "", 403},
+	} {
+		app := web.New()
+		app.Get("/", middleware.SharedSecret(tc.secret), func(c *web.Ctx) error { return c.SendString("ok") })
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		if tc.hdr != "" {
+			req.Header.Set(tc.hdr, tc.val)
+		}
+		if resp, _ := app.Test(req); resp.StatusCode != tc.want {
+			t.Errorf("%+v: %d", tc, resp.StatusCode)
+		}
+	}
 }

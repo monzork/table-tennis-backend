@@ -52,7 +52,20 @@ func NewFinishEventUseCase(
 	}
 }
 
+// Execute finishes the event. With transactions wired, the whole check-rate-save
+// sequence runs in one, and the event is read inside it with its row locked
+// (see EventRepository.GetByID), so two concurrent finishes can't both pass
+// the "already finished" check and apply Elo twice.
 func (uc *FinishEventUseCase) Execute(ctx context.Context, tournamentID string) error {
+	if uc.tx == nil {
+		return uc.finish(ctx, tournamentID)
+	}
+	return uc.tx.RunInTransaction(ctx, func(ctx context.Context) error {
+		return uc.finish(ctx, tournamentID)
+	})
+}
+
+func (uc *FinishEventUseCase) finish(ctx context.Context, tournamentID string) error {
 	t, err := uc.tournamentRepo.GetByID(ctx, tournamentID)
 	if err != nil {
 		return err
@@ -96,12 +109,7 @@ func (uc *FinishEventUseCase) Execute(ctx context.Context, tournamentID string) 
 		}
 	}
 
-	if uc.tx == nil {
-		return uc.rateAndFinish(ctx, t, tournamentID)
-	}
-	return uc.tx.RunInTransaction(ctx, func(ctx context.Context) error {
-		return uc.rateAndFinish(ctx, t, tournamentID)
-	})
+	return uc.rateAndFinish(ctx, t, tournamentID)
 }
 
 // rateAndFinish rates the event, saves the resulting Elo and marks it finished.

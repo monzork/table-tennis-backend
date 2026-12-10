@@ -5,8 +5,8 @@
               class="space-y-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.name_label"}}</label>
-                    <input type="text" name="name" placeholder="{{t .T "admin.tournaments.name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+                    <label for="tournament-create-form-name" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.name_label"}}</label>
+                    <input id="tournament-create-form-name" type="text" name="name" placeholder="{{t .T "admin.tournaments.name_ph"}}" required class="field p-4 transition-all">
                 </div>
                 <div class="space-y-2" id="division-select-container">
                     {{template "admin/partials/division-select-options" dict "Divisions" .Divisions}}
@@ -15,12 +15,12 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.col_start_date"}}</label>
-                    <input type="date" name="startDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
+                    <label for="tournament-create-form-startDate" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.col_start_date"}}</label>
+                    <input id="tournament-create-form-startDate" type="date" name="startDate" required class="field p-4 transition-all scheme-dark">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.col_end_date"}}</label>
-                    <input type="date" name="endDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
+                    <label for="tournament-create-form-endDate" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.col_end_date"}}</label>
+                    <input id="tournament-create-form-endDate" type="date" name="endDate" required class="field p-4 transition-all scheme-dark">
                 </div>
             </div>
 
@@ -39,7 +39,7 @@
             </div>
 
             <div class="space-y-2">
-                <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.auto_provision_label"}}</label>
+                <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.auto_provision_label"}}</p>
                 <fieldset class="p-4 rounded-xl border border-white/10 bg-black/20 space-y-2">
                     <legend class="px-1 text-xs font-bold text-white">{{t .T "admin.tournaments.youth_label"}}</legend>
                     <div class="flex flex-wrap gap-4">
@@ -68,7 +68,7 @@
 
             <div class="space-y-2 pt-4 border-t border-white/5">
                 <div class="flex items-center justify-between">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.custom_singles_label"}}</label>
+                    <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.custom_singles_label"}}</p>
                     <button type="button" onclick="addCustomSinglesEvent()" class="text-[10px] font-bold uppercase tracking-widest text-white/80 hover:text-white border border-white/10 hover:border-white/30 px-3 py-1.5 rounded-lg transition-all">{{t .T "admin.tournaments.custom_singles_add_btn"}}</button>
                 </div>
                 <p class="text-[10px] text-gray-500">{{t .T "admin.tournaments.custom_singles_hint"}}</p>
@@ -92,16 +92,16 @@
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div class="space-y-1">
-                            <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
-                            <select name="customEventFormat___INDEX__" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
+                            <label for="tournament-create-form-customEventFormat___INDEX__" class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.format_label"}}</label>
+                            <select id="tournament-create-form-customEventFormat___INDEX__" name="customEventFormat___INDEX__" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none cursor-pointer">
                                 <option value="groups_elimination" selected>{{t $.T "admin.tournaments.fmt_group_ko"}}</option>
                                 <option value="elimination">{{t $.T "admin.tournaments.fmt_elimination"}}</option>
                                 <option value="round_robin">{{t $.T "admin.tournaments.fmt_round_robin"}}</option>
                             </select>
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
-                            <input type="number" name="customEventPassCount___INDEX__" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+                            <label for="tournament-create-form-customEventPassCount___INDEX__" class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.pass_count_label"}}</label>
+                            <input id="tournament-create-form-customEventPassCount___INDEX__" type="number" name="customEventPassCount___INDEX__" value="2" min="1" class="w-full bg-black/40 border border-white/10 rounded-lg py-1 px-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
                         </div>
                     </div>
                     <div class="grid grid-cols-3 gap-2">
@@ -123,8 +123,8 @@
                         </div>
                     </div>
                     <div class="space-y-1">
-                        <label class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
-                        <select name="customEventParticipants___INDEX__[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+                        <label for="tournament-create-form-customEventParticipants___INDEX__" class="text-[8px] uppercase tracking-wider text-gray-500 font-bold">{{t $.T "admin.tournaments.player_pool_label"}}</label>
+                        <select id="tournament-create-form-customEventParticipants___INDEX__" name="customEventParticipants___INDEX__[]" multiple class="w-full bg-black/40 border border-white/10 rounded-lg p-2 text-[10px] text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
                             {{range $.Players}}
                             <option value="{{.ID}}" class="py-1 px-2 hover:bg-white/10 rounded-sm cursor-pointer">{{.FirstNameWithSecond}} {{.LastNameWithSecond}} ({{.Gender}}, Elo: {{.SinglesElo}})</option>
                             {{end}}
@@ -134,8 +134,8 @@
             </template>
 
             <div class="space-y-2 pt-4 border-t border-white/5">
-                <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.link_existing_label"}}</label>
-                <select name="existingTournamentIds[]" multiple class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-sm text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-32 custom-scrollbar">
+                <label for="tournament-create-form-existingTournamentIds" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.link_existing_label"}}</label>
+                <select id="tournament-create-form-existingTournamentIds" name="existingTournamentIds[]" multiple class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-sm text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-32 custom-scrollbar">
                     {{range $.Standalone}}
                     <option value="{{.ID}}" class="py-2 px-3 hover:bg-white/10 rounded-sm cursor-pointer mb-1">{{tn $.T .Name}} ({{tn $.T .Format}})</option>
                     {{else}}

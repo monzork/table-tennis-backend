@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -93,5 +94,58 @@ func TestDomainImportAliases(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestMigrationScriptsPair checks every cmd/migrations/NNN_*.sql has a
+// cmd/migrate_NNN.go runner and vice versa. Numbers are not contiguous (085,
+// 055 and 043 jumps were never used or were removed), which is fine: only
+// pairing is enforced, never contiguity.
+func TestMigrationScriptsPair(t *testing.T) {
+	// SQL files predating the migrate_NNN.go convention (applied by hand);
+	// 043 has SQL only. Do not add to this list: new migrations need both files.
+	sqlOnly := map[string]bool{
+		"001": true, "002": true, "003": true, "004": true, "005": true,
+		"006": true, "007": true, "008": true, "009": true, "043": true,
+	}
+	// Go-only scripts: inline-SQL migrations that never had a .sql file.
+	goOnly := map[string]bool{}
+	for _, n := range []string{"012", "013", "014", "015", "016", "017", "018", "019", "020", "021", "022", "023", "026", "027", "028", "029", "030", "039"} {
+		goOnly[n] = true
+	}
+
+	sqls, _ := filepath.Glob("../cmd/migrations/[0-9][0-9][0-9]_*.sql")
+	gos, _ := filepath.Glob("../cmd/migrate_[0-9][0-9][0-9].go")
+	if len(sqls) == 0 || len(gos) == 0 {
+		t.Fatalf("found %d sql and %d go migration files; glob is wrong", len(sqls), len(gos))
+	}
+	sqlN, goN := map[string]bool{}, map[string]bool{}
+	for _, p := range sqls {
+		sqlN[filepath.Base(p)[:3]] = true
+	}
+	for _, p := range gos {
+		goN[strings.TrimSuffix(filepath.Base(p), ".go")[len("migrate_"):]] = true
+	}
+	for n := range sqlN {
+		if !goN[n] && !sqlOnly[n] {
+			t.Errorf("migration %s has SQL but no cmd/migrate_%s.go", n, n)
+		}
+	}
+	for n := range goN {
+		if !sqlN[n] && !goOnly[n] {
+			t.Errorf("cmd/migrate_%s.go has no cmd/migrations/%s_*.sql", n, n)
+		}
+	}
+}
+
+// TestInitSQLHasSchemaMigrations keeps the fresh-install baseline in step with
+// cmd/internal/migrate, which depends on the schema_migrations table.
+func TestInitSQLHasSchemaMigrations(t *testing.T) {
+	b, err := os.ReadFile("../cmd/migrations/postgresql_init.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "schema_migrations") {
+		t.Error("postgresql_init.sql must create schema_migrations")
 	}
 }

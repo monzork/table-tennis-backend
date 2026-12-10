@@ -282,14 +282,24 @@ func (r *MatchRepository) findOrCreate(ctx context.Context, tUUID, p1UUID, p2UUI
 	// Not found. Team matches are keyed by a member player's ID (matches.team_*_player_1_id
 	// references players), so resolve the incoming team IDs to one.
 	if matchType == "teams" {
-		for _, id := range []*uuid.UUID{&p1UUID, &p2UUID} {
-			var tp TeamPlayerModel
-			err := db.NewSelect().Model(&tp).Where("team_id = ?", *id).OrderExpr("player_id").Limit(1).Scan(ctx)
-			if err == nil {
-				*id = tp.PlayerID
-			} else if !errors.Is(err, sql.ErrNoRows) {
-				return "", err
+		// One query for both teams; the smallest player_id per team wins.
+		var tps []TeamPlayerModel
+		if err := db.NewSelect().Model(&tps).
+			Where("team_id IN (?)", bun.In([]uuid.UUID{p1UUID, p2UUID})).
+			OrderExpr("player_id").Scan(ctx); err != nil {
+			return "", err
+		}
+		first := map[uuid.UUID]uuid.UUID{}
+		for _, tp := range tps {
+			if _, ok := first[tp.TeamID]; !ok {
+				first[tp.TeamID] = tp.PlayerID
 			}
+		}
+		if id, ok := first[p1UUID]; ok {
+			p1UUID = id
+		}
+		if id, ok := first[p2UUID]; ok {
+			p2UUID = id
 		}
 	}
 

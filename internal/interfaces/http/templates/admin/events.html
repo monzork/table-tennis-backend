@@ -17,11 +17,11 @@
         <table class="w-full text-left border-collapse block sm:table sm:whitespace-nowrap">
             <thead class="hidden sm:table-header-group">
                 <tr class="bg-black/40 border-b border-white/10">
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.events.col_name"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.events.col_type"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.event_form.start_date"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.event_form.end_date"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.events.col_actions"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.events.col_name"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.events.col_type"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.event_form.start_date"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.event_form.end_date"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.events.col_actions"}}</th>
                 </tr>
             </thead>
             <tbody id="event-list" class="divide-y divide-white/10 block sm:table-row-group">
@@ -50,12 +50,12 @@
             <div id="selected-participants-hidden"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
-                    <input type="text" name="name" placeholder="{{t .T "admin.events.name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+                    <label for="events-name" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
+                    <input id="events-name" type="text" name="name" placeholder="{{t .T "admin.events.name_ph"}}" required class="field p-4 transition-all">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.game_type_label"}}</label>
-                    <select name="type" onchange="this.value === 'teams' ? document.getElementById('new-team-format-container').classList.remove('hidden') : document.getElementById('new-team-format-container').classList.add('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none" required>
+                    <label for="events-type" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.game_type_label"}}</label>
+                    <select id="events-type" name="type" onchange="this.value === 'teams' ? document.getElementById('new-team-format-container').classList.remove('hidden') : document.getElementById('new-team-format-container').classList.add('hidden')" class="field p-4 transition-all appearance-none" required>
                         <option value="singles">{{t .T "admin.event_form.singles"}}</option>
                         <option value="doubles">{{t .T "admin.event_form.doubles"}}</option>
                         <option value="teams">{{t .T "admin.event_form.teams"}}</option>
@@ -64,8 +64,8 @@
             </div>
 
             <div id="new-team-format-container" class="hidden space-y-2">
-                <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.team_format_label"}}</label>
-                <select name="teamFormat" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all appearance-none">
+                <label for="events-teamFormat" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.team_format_label"}}</label>
+                <select id="events-teamFormat" name="teamFormat" class="field p-4 transition-all appearance-none">
                     <option value="olympic">{{t .T "admin.event_form.format_olympic"}}</option>
                     <option value="swaythling">{{t .T "admin.event_form.format_swaythling"}}</option>
                     <option value="corbillon">{{t .T "admin.event_form.format_corbillon"}}</option>
@@ -73,7 +73,7 @@
             </div>
 
             <div class="space-y-2">
-                <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.category_label"}}</label>
+                <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.category_label"}}</p>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <label class="cursor-pointer group">
                         <input type="radio" id="category-open" name="eventCategory" value="open" checked
@@ -131,7 +131,7 @@
             </div>
 
             <div class="space-y-2">
-                <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.comp_format_label"}}</label>
+                <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.comp_format_label"}}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <label class="cursor-pointer group">
                         <input type="radio" name="format" value="elimination" checked class="hidden peer format-radio">
@@ -166,12 +166,12 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.start_date"}}</label>
-                    <input type="date" name="startDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
+                    <label for="events-startDate" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.start_date"}}</label>
+                    <input id="events-startDate" type="date" name="startDate" required class="field p-4 transition-all scheme-dark">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.end_date"}}</label>
-                    <input type="date" name="endDate" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all scheme-dark">
+                    <label for="events-endDate" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.end_date"}}</label>
+                    <input id="events-endDate" type="date" name="endDate" required class="field p-4 transition-all scheme-dark">
                 </div>
             </div>
 
@@ -193,18 +193,18 @@
 
             <div id="group-pass-count-container" class="grid grid-cols-3 gap-4">
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.group_count_label"}}</label>
-                    <input type="number" name="groupCount" value="0" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+                    <label for="events-groupCount" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.group_count_label"}}</label>
+                    <input id="events-groupCount" type="number" name="groupCount" value="0" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" class="field p-4 transition-all">
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.group_count_desc"}}</p>
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.knockout_pass_label"}}</label>
-                    <input type="number" name="groupPassCount" value="2" min="1" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+                    <label for="events-groupPassCount" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.knockout_pass_label"}}</label>
+                    <input id="events-groupPassCount" type="number" name="groupPassCount" value="2" min="1" class="field p-4 transition-all">
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.knockout_pass_desc"}}</p>
                 </div>
                 <div class="space-y-2">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.loser_pass_label"}}</label>
-                    <input type="number" name="losersGroupPassCount" value="0" min="0" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+                    <label for="events-losersGroupPassCount" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.loser_pass_label"}}</label>
+                    <input id="events-losersGroupPassCount" type="number" name="losersGroupPassCount" value="0" min="0" class="field p-4 transition-all">
                     <p class="text-[10px] text-gray-500">{{t .T "admin.events.loser_pass_desc"}}</p>
                 </div>
                 <label class="flex items-start gap-3 cursor-pointer">
@@ -224,7 +224,7 @@
 
             <div class="space-y-4 pt-4 border-t border-white/5">
                 <div class="flex justify-between items-center">
-                    <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.participants_label"}}</label>
+                    <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.participants_label"}}</p>
                     <button type="button"
                         hx-get="/admin/player-field"
                         hx-target="#new-players-list"

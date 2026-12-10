@@ -21,13 +21,13 @@
         <table class="w-full text-left border-collapse block sm:table sm:whitespace-nowrap">
             <thead class="hidden sm:table-header-group">
                 <tr class="bg-black/40 border-b border-white/10">
-                    <th class="p-4 w-12"><input type="checkbox" id="select-all-tournaments" hx-on:change="document.querySelectorAll('.tournament-checkbox').forEach(cb => cb.checked = this.checked)" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer"></th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_name"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_division"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_categories"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_start_date"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_end_date"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_actions"}}</th>
+                    <th scope="col" class="p-4 w-12"><input type="checkbox" id="select-all-tournaments" hx-on:change="document.querySelectorAll('.tournament-checkbox').forEach(cb => cb.checked = this.checked)" class="accent-white h-4 w-4 bg-black/40 border border-white/10 rounded-sm cursor-pointer"></th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_name"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_division"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_categories"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_start_date"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_end_date"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.tournaments.col_actions"}}</th>
                 </tr>
             </thead>
             <tbody id="tournament-list" class="divide-y divide-white/10 block sm:table-row-group">

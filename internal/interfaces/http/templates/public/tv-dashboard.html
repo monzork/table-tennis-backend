@@ -13,7 +13,7 @@
     <link href="{{asset "dist/tailwind.css"}}" rel="stylesheet">
     {{template "layouts/htmx-head"}}
     <script defer src="{{asset "js/push.js"}}"></script>
-    <script defer src="{{asset "js/live.js"}}"></script>
+    {{template "layouts/live-script" .}}
     <style>
         @layer base { body {
             background-color: #000;

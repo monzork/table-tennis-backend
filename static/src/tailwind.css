@@ -99,3 +99,19 @@ dialog.modal:focus-visible,
 main:focus-visible {
   outline: none;
 }
+
+/* Repeated form-control and score-entry styles. */
+@layer components {
+  .field {
+    @apply w-full bg-black/40 border border-white/5 rounded-xl text-white focus:outline-hidden focus:ring-1 focus:ring-white;
+  }
+  .score-input {
+    @apply flex-1 w-full min-h-11 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-center text-lg font-bold focus:outline-hidden focus:ring-1 focus:ring-white;
+  }
+  .score-input-lg {
+    @apply bg-white/4 p-4 text-2xl font-black focus:ring-0 focus:border-white/30 transition-colors shadow-inner;
+  }
+  .btn-forfeit {
+    @apply flex-1 min-h-11 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 font-bold py-2 rounded-xl transition-all uppercase tracking-widest text-xs;
+  }
+}

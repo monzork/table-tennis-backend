@@ -1,3 +1,7 @@
+-- NOTE (already applied in production, left as is): these are plain CREATE INDEX,
+-- which block writes to the table while building. Future index migrations must
+-- use CREATE INDEX CONCURRENTLY via migrate.ApplyConcurrently (see
+-- cmd/internal/migrate and CLAUDE.md).
 -- Indexes for the hot read paths. All IF NOT EXISTS, additive only: old code
 -- keeps working and a re-run is a no-op.
 --

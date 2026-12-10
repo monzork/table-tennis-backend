@@ -171,17 +171,20 @@ func TestRequestAccessors(t *testing.T) {
 	}
 
 	// Behind a proxy.
+	web.SetTrustProxy(true)
+	t.Cleanup(func() { web.SetTrustProxy(false) })
 	app2 := web.New()
 	app2.Get("/", func(c *web.Ctx) error { return c.SendString(c.BaseURL() + " " + c.IP()) })
 	for hdr, want := range map[string]string{"X-Forwarded-Proto": "https://h.test", "X-Forwarded-Ssl": "https://h.test", "X-Url-Scheme": "ftp://h.test"} {
 		req := httptest.NewRequest("GET", "http://h.test/", nil)
-		req.Header.Set(hdr, map[string]string{"X-Forwarded-Proto": "https, http", "X-Forwarded-Ssl": "on", "X-Url-Scheme": "ftp"}[hdr])
+		req.Header.Set(hdr, map[string]string{"X-Forwarded-Proto": "http, https", "X-Forwarded-Ssl": "on", "X-Url-Scheme": "ftp"}[hdr])
 		req.RemoteAddr = "noport"
 		_, body := do(t, app2, req)
 		if body != want+" noport" {
 			t.Errorf("%s: %q, want %q", hdr, body, want)
 		}
 	}
+	web.SetTrustProxy(false)
 	// X-Forwarded-For is only believed when the proxy is trusted, and then the
 	// rightmost entry (appended by the proxy) wins.
 	xff := func() string {
@@ -199,11 +202,54 @@ func TestRequestAccessors(t *testing.T) {
 		t.Errorf("trusted proxy: %q", got)
 	}
 	web.SetTrustProxy(false)
+	hostReq := func() *http.Request {
+		req := httptest.NewRequest("GET", "http://internal/", nil)
+		req.Header.Set("X-Forwarded-Host", "evil.example, public.example")
+		req.Header.Set("X-Forwarded-Proto", "https")
+		return req
+	}
+	// Untrusted: forwarded host/proto are attacker-controlled and ignored.
+	if _, body := do(t, app2, hostReq()); !strings.HasPrefix(body, "http://internal ") {
+		t.Errorf("untrusted forwarded host: %q", body)
+	}
+	// Trusted: the rightmost entry (the proxy's) wins.
+	web.SetTrustProxy(true)
+	if _, body := do(t, app2, hostReq()); !strings.HasPrefix(body, "https://public.example ") {
+		t.Errorf("trusted forwarded host: %q", body)
+	}
+	web.SetTrustProxy(false)
 	req = httptest.NewRequest("GET", "http://internal/", nil)
-	req.Header.Set("X-Forwarded-Host", "public.example, other")
 	req.TLS = &tls.ConnectionState{}
-	if _, body := do(t, app2, req); !strings.HasPrefix(body, "https://public.example ") {
-		t.Errorf("forwarded host/tls: %q", body)
+	if _, body := do(t, app2, req); !strings.HasPrefix(body, "https://internal ") {
+		t.Errorf("tls: %q", body)
+	}
+}
+
+func TestSafeRedirectPath(t *testing.T) {
+	for in, want := range map[string]string{
+		"/rankings?x=1":             "/rankings?x=1",
+		"":                          "/",
+		"rankings":                  "/",
+		"//evil.com":                "/",
+		"/\\evil.com":               "/",
+		"///evil.com":               "/",
+		"https://evil.com/x":        "/",
+		"javascript:alert(1)":       "/",
+		"http:/evil.com":            "/",
+		"/ok\r\nSet-Cookie: a=b":    "/",
+		"/\tx":                      "/",
+		"http://me.test/a?b=1":      "/a?b=1",
+		"https://me.test":           "/",
+		"http://me.test.evil.com/a": "/",
+		"ftp://me.test/a":           "/",
+		"http://[::1":               "/",
+	} {
+		if got := web.SafeRedirectPath(in, "me.test"); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+	if got := web.SafeRedirectPath("http://me.test/a", ""); got != "/" {
+		t.Errorf("empty host: %q", got)
 	}
 }
 
@@ -771,7 +817,7 @@ func TestHelmetAndCORS(t *testing.T) {
 	app.Get("/", func(c *web.Ctx) error { return c.SendString("hi") })
 
 	resp, _ := get(t, app, "/")
-	for k, v := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Cross-Origin-Embedder-Policy": "require-corp", "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin", "Content-Security-Policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'", "Strict-Transport-Security": "max-age=15552000; includeSubDomains"} {
+	for k, v := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN", "Cross-Origin-Embedder-Policy": "require-corp", "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin", "Content-Security-Policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()", "Strict-Transport-Security": "max-age=15552000; includeSubDomains"} {
 		if resp.Header.Get(k) != v {
 			t.Errorf("helmet %s = %q, want %q", k, resp.Header.Get(k), v)
 		}

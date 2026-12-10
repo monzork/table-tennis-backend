@@ -58,6 +58,7 @@ var spanishPatterns = []struct {
 // codeNames maps the stored stage, type and format codes to their labels.
 var codeNames = map[string][2]string{
 	"group":        {"Group", "Grupo"},
+	"r128":         {"Round of 128", "Ronda de 128"},
 	"r64":          {"Round of 64", "Ronda de 64"},
 	"r32":          {"Round of 32", "Dieciseisavos de Final"},
 	"r16":          {"Round of 16", "Octavos de Final"},

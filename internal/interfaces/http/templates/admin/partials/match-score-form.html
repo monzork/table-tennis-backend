@@ -21,7 +21,7 @@
         hx-post="/matches/{{.MatchID}}/confirm-proposal"
         hx-target="#score-modal-body"
         hx-swap="innerHTML"
-        class="shrink-0 bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold py-2 px-4 rounded-xl transition-all uppercase tracking-widest text-[10px]">
+        class="shrink-0 bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold py-2 px-4 rounded-xl transition-all uppercase tracking-widest text-xs">
         {{t .T "score_form.proposal_confirm_btn"}}
     </button>
 </div>
@@ -50,20 +50,13 @@
     <input type="hidden" name="p2Id" value="{{.P2Id}}">
 
     <div class="space-y-3 mb-6">
-        {{range .Sets}}
-        <div class="flex items-center gap-3">
-            <span class="text-xs text-gray-500 w-8 text-right">{{t $.T "score_form.set"}} {{.Number}}</span>
-            <input name="scores[]_a" type="number" min="0" max="99" placeholder="A" value="{{.ScoreA}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-center text-lg font-bold focus:outline-hidden focus:ring-1 focus:ring-white">
-            <span class="text-gray-600 font-bold">–</span>
-            <input name="scores[]_b" type="number" min="0" max="99" placeholder="B" value="{{.ScoreB}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-center text-lg font-bold focus:outline-hidden focus:ring-1 focus:ring-white">
-        </div>
-        {{end}}
+        {{template "partials/score-sets" (dict "T" .T "Sets" .Sets "Large" false)}}
     </div>
 
     <!-- Referee (Optional) -->
     <div class="space-y-1">
-        <label class="text-[10px] font-bold uppercase tracking-widest text-gray-500 block font-mono">{{t .T "score_form.referee_label"}}</label>
-        <select name="refereeId" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
+        <label for="match-score-form-refereeId" class="text-xs font-bold uppercase tracking-widest text-gray-500 block font-mono">{{t .T "score_form.referee_label"}}</label>
+        <select id="match-score-form-refereeId" name="refereeId" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
             <option value="">{{t .T "score_form.no_referee"}}</option>
             {{range .Participants}}
             <option value="{{.ID}}" {{if $.RefereeID}}{{if eq $.RefereeID .ID}}selected{{end}}{{end}}>
@@ -75,9 +68,9 @@
 
     <!-- Table Number -->
     <div class="space-y-1">
-        <label class="text-[10px] font-bold uppercase tracking-widest text-gray-500 block font-mono">{{t .T "score_form.table_number"}}</label>
+        <label for="match-score-form-tableNumber" class="text-xs font-bold uppercase tracking-widest text-gray-500 block font-mono">{{t .T "score_form.table_number"}}</label>
         {{if .Tables}}
-        <select name="tableNumber" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
+        <select id="match-score-form-tableNumber" name="tableNumber" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
             <option value="">{{t .T "score_form.auto_no_table"}}</option>
             {{range .Tables}}
                 <option value="{{.Number}}" {{if .IsUsed}}disabled class="text-gray-500 bg-black"{{else}}class="text-white bg-black"{{end}} {{if eq $.TableNumberVal .Number}}selected{{end}}>
@@ -86,26 +79,26 @@
             {{end}}
         </select>
         {{else}}
-        <input name="tableNumber" type="number" min="1" max="50" placeholder="e.g. 1" value="{{if .TableNumber}}{{.TableNumber}}{{end}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
+        <input id="match-score-form-tableNumber" name="tableNumber" type="number" min="1" max="50" placeholder="e.g. 1" value="{{if .TableNumber}}{{.TableNumber}}{{end}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
         {{end}}
     </div>
 
-    <div id="score-error" class="hidden text-sm text-red-400 mb-4 font-mono"></div>
+    <div id="score-error" role="alert" class="hidden text-sm text-red-400 mb-4 font-mono"></div>
 
     <div class="flex gap-2 mb-4">
         <button type="submit" name="walkover" value="A" formnovalidate
-            class="flex-1 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 font-bold py-2 rounded-xl transition-all uppercase tracking-widest text-[10px]">
+            class="btn-forfeit">
             {{t $.T "score_form.forfeit"}} A
         </button>
         <button type="submit" name="walkover" value="B" formnovalidate
-            class="flex-1 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 font-bold py-2 rounded-xl transition-all uppercase tracking-widest text-[10px]">
+            class="btn-forfeit">
             {{t $.T "score_form.forfeit"}} B
         </button>
     </div>
 
     {{if .MatchID}}
     <button type="submit" name="doubleForfeit" value="true" formnovalidate
-        class="w-full mb-4 bg-red-500/5 hover:bg-red-500/15 border border-red-500/10 text-red-400/80 font-bold py-2 rounded-xl transition-all uppercase tracking-widest text-[10px]">
+        class="w-full min-h-11 mb-4 bg-red-500/5 hover:bg-red-500/15 border border-red-500/10 text-red-400/80 font-bold py-2 rounded-xl transition-all uppercase tracking-widest text-xs">
         {{t $.T "score_form.forfeit_both"}}
     </button>
     {{end}}
@@ -128,7 +121,7 @@
     hx-post="/matches/{{.MatchID}}/reset"
     hx-swap="none"
     hx-on::after:request="document.getElementById('score-modal').close()"
-    class="w-full text-[10px] font-bold uppercase tracking-widest text-red-400 border border-red-500/20 hover:border-red-500/40 bg-red-500/5 hover:bg-red-500/10 rounded-xl py-2.5 transition-all mt-2">
+    class="w-full text-xs font-bold uppercase tracking-widest text-red-400 border border-red-500/20 hover:border-red-500/40 bg-red-500/5 hover:bg-red-500/10 rounded-xl py-2.5 transition-all mt-2">
     {{t .T "score_form.reset"}}
 </button>
 {{end}}

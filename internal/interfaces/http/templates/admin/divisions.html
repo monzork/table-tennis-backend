@@ -20,12 +20,12 @@
         <table class="w-full text-left border-collapse block sm:table sm:whitespace-nowrap">
             <thead class="hidden sm:table-header-group">
                 <tr class="bg-black/60 border-b border-white/10">
-                    <th class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.divisions.col_order"}}</th>
-                    <th class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.divisions.col_name"}}</th>
-                    <th class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.divisions.col_elo_range"}}</th>
-                    <th class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.division_form.gender_label"}}</th>
-                    <th class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest text-center">{{t .T "admin.divisions.col_color"}}</th>
-                    <th class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest text-right">{{t .T "pub_detail.col_actions"}}</th>
+                    <th scope="col" class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.divisions.col_order"}}</th>
+                    <th scope="col" class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.divisions.col_name"}}</th>
+                    <th scope="col" class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.divisions.col_elo_range"}}</th>
+                    <th scope="col" class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest">{{t .T "admin.division_form.gender_label"}}</th>
+                    <th scope="col" class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest text-center">{{t .T "admin.divisions.col_color"}}</th>
+                    <th scope="col" class="py-4 px-6 text-gray-400 font-bold uppercase text-xs tracking-widest text-right">{{t .T "pub_detail.col_actions"}}</th>
                 </tr>
             </thead>
             <tbody id="division-list" class="divide-y divide-white/5 block sm:table-row-group">

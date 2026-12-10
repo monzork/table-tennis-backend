@@ -25,6 +25,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
     ./cmd/server
 
 # ── Final stage ───────────────────────────────────────────────────────────────
+# TODO: pin both base images by digest (FROM image:tag@sha256:...) once resolved
+# with network access; tags are mutable.
 FROM alpine:3.22
 
 # Runtime dependencies: timezone data + CA certificates (for HTTPS outbound calls)
@@ -59,6 +61,10 @@ USER appuser
 # Note: for SQLite persistence mount a volume at /app:
 #   docker run -v ./data:/app -p 8080:8080 <image-name>
 EXPOSE 8080
+
+# /health is the same path render.yaml uses. busybox wget ships with alpine.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+    CMD wget -qO- "http://127.0.0.1:${PORT:-8080}/health" >/dev/null || exit 1
 
 # Use ENTRYPOINT so Docker properly forwards SIGTERM for graceful shutdown
 ENTRYPOINT ["./server"]

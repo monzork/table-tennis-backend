@@ -10,15 +10,20 @@ const (
 	DefaultKFactor = 32.0
 )
 
-// StandardEloPoints calculates the rating change using the standard logistic Elo formula.
-// Suitable for any pool size (e.g. ~150 players in Nicaragua).
-func StandardEloPoints(rA, rB int, wonMatch bool, kFactor float64) float64 {
-	expectedA := 1.0 / (1.0 + math.Pow(10.0, float64(rB-rA)/400.0))
+// eloDelta is the unrounded Elo change for side A: K * (actual - expected).
+func eloDelta(rA, rB float64, wonMatch bool, kFactor float64) float64 {
+	expectedA := 1.0 / (1.0 + math.Pow(10.0, (rB-rA)/400.0))
 	actualA := 0.0
 	if wonMatch {
 		actualA = 1.0
 	}
-	return math.Round(kFactor*(actualA-expectedA)*10) / 10
+	return kFactor * (actualA - expectedA)
+}
+
+// StandardEloPoints calculates the rating change using the standard logistic Elo formula,
+// rounded to one decimal. Suitable for any pool size (e.g. ~150 players in Nicaragua).
+func StandardEloPoints(rA, rB int, wonMatch bool, kFactor float64) float64 {
+	return math.Round(eloDelta(float64(rA), float64(rB), wonMatch, kFactor)*10) / 10
 }
 
 // FFTTTier represents one row in the FFTT official point table (French System).
@@ -76,17 +81,6 @@ func FFTTPoints(rA, rB int, wonMatch bool, coeff float64) float64 {
 	return math.Round(raw*coeff*10) / 10
 }
 
-// standardEloPointsF is StandardEloPoints for fractional ratings (a pair's
-// average is not always a whole number).
-func standardEloPointsF(rA, rB float64, wonMatch bool, kFactor float64) float64 {
-	expectedA := 1.0 / (1.0 + math.Pow(10.0, (rB-rA)/400.0))
-	actualA := 0.0
-	if wonMatch {
-		actualA = 1.0
-	}
-	return math.Round(kFactor*(actualA-expectedA)*10) / 10
-}
-
 // CalculateAndApplyElo computes and applies rating adjustments after a match.
 // By default, it uses the standard internationally recognized Elo rating system (K-factor = 32),
 // which is highly recommended for standard player pools like Nicaragua.
@@ -96,32 +90,45 @@ func standardEloPointsF(rA, rB float64, wonMatch bool, kFactor float64) float64 
 // never mint or destroy rating points. A pair's rating is the exact (not
 // truncated) average of its members, and both members move by the same amount.
 func CalculateAndApplyElo(matchType string, teamA, teamB []*player.Player, winnerTeam string) {
-	if len(teamA) == 0 || len(teamB) == 0 {
-		return
-	}
-
 	wonA := winnerTeam == "A"
-	wonB := winnerTeam == "B"
-	if !wonA && !wonB {
+	if !wonA && winnerTeam != "B" {
 		return
 	}
 
-	kFactor := DefaultKFactor
-
-	if matchType == "doubles" && len(teamA) == 2 && len(teamB) == 2 {
+	// The change is rounded once, to whole points, straight from the formula.
+	if matchType == "doubles" {
+		if len(teamA) != 2 || len(teamB) != 2 || !validSide(teamA, 2) || !validSide(teamB, 2) {
+			return
+		}
 		rA := (float64(teamA[0].DoublesElo) + float64(teamA[1].DoublesElo)) / 2
 		rB := (float64(teamB[0].DoublesElo) + float64(teamB[1].DoublesElo)) / 2
+		d := int16(math.Round(eloDelta(rA, rB, wonA, DefaultKFactor)))
 
-		d := int(math.Round(standardEloPointsF(rA, rB, wonA, kFactor)))
-
-		teamA[0].UpdateDoublesElo(teamA[0].DoublesElo + int16(d))
-		teamA[1].UpdateDoublesElo(teamA[1].DoublesElo + int16(d))
-		teamB[0].UpdateDoublesElo(teamB[0].DoublesElo - int16(d))
-		teamB[1].UpdateDoublesElo(teamB[1].DoublesElo - int16(d))
-	} else {
-		d := int(math.Round(StandardEloPoints(int(teamA[0].SinglesElo), int(teamB[0].SinglesElo), wonA, kFactor)))
-
-		teamA[0].UpdateSinglesElo(teamA[0].SinglesElo + int16(d))
-		teamB[0].UpdateSinglesElo(teamB[0].SinglesElo - int16(d))
+		teamA[0].UpdateDoublesElo(teamA[0].DoublesElo + d)
+		teamA[1].UpdateDoublesElo(teamA[1].DoublesElo + d)
+		teamB[0].UpdateDoublesElo(teamB[0].DoublesElo - d)
+		teamB[1].UpdateDoublesElo(teamB[1].DoublesElo - d)
+		return
 	}
+
+	if !validSide(teamA, 1) || !validSide(teamB, 1) {
+		return
+	}
+	d := int16(math.Round(eloDelta(float64(teamA[0].SinglesElo), float64(teamB[0].SinglesElo), wonA, DefaultKFactor)))
+	teamA[0].UpdateSinglesElo(teamA[0].SinglesElo + d)
+	teamB[0].UpdateSinglesElo(teamB[0].SinglesElo - d)
+}
+
+// validSide reports whether the side has at least n players and the first n
+// are all real.
+func validSide(team []*player.Player, n int) bool {
+	if len(team) < n {
+		return false
+	}
+	for _, p := range team[:n] {
+		if p == nil {
+			return false
+		}
+	}
+	return true
 }

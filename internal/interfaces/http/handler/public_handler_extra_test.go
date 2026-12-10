@@ -374,3 +374,37 @@ func TestPublicHandler_RegisterToTournament_Honeypot(t *testing.T) {
 		}
 	})
 }
+
+func TestPublicHandler_SetLang_RejectsOffSiteRedirects(t *testing.T) {
+	app, _, _, err := SetupTestApp()
+	if err != nil {
+		t.Fatalf("failed to setup test app: %v", err)
+	}
+	for _, tc := range []struct{ query, header, value, want string }{
+		{"returnTo=//evil.com", "", "", "/"},
+		{"returnTo=https://evil.com/x", "", "", "/"},
+		{"returnTo=/%5Cevil.com", "", "", "/"},
+		{"returnTo=/ok", "", "", "/ok"},
+		{"", "Referer", "https://evil.com/x", "/"},
+		{"", "HX-Current-URL", "//evil.com", "/"},
+		{"", "Referer", "http://example.com/page?a=1", "/page?a=1"},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/lang/es?"+tc.query, nil)
+		if tc.header != "" {
+			req.Header.Set(tc.header, tc.value)
+		}
+		resp, err := app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if loc := resp.Header.Get("Location"); loc != tc.want {
+			t.Errorf("%+v: location %q, want %q", tc, loc, tc.want)
+		}
+	}
+	req := httptest.NewRequest(http.MethodGet, "/lang/es?returnTo=//evil.com", nil)
+	req.Header.Set("HX-Request", "true")
+	resp, _ := app.Test(req)
+	if got := resp.Header.Get("HX-Redirect"); got != "/" {
+		t.Errorf("HX-Redirect %q, want /", got)
+	}
+}

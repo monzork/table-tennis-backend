@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"os"
 	"strings"
 	"table-tennis-backend/internal/infrastructure/persistence/bun"
 	"table-tennis-backend/internal/interfaces/http/handler"
@@ -34,7 +35,7 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 
 	// Called on a schedule (e.g. daily by a Raspberry Pi) so the free Supabase project isn't paused;
 	// the keep-alive decides when a ping is actually due.
-	app.Get("/health/storage", web.Limiter(web.LimiterConfig{Max: 6, Expiration: time.Minute}), func(ctx *web.Ctx) error {
+	app.Get("/health/storage", web.Limiter(web.LimiterConfig{Max: 6, Expiration: time.Minute}), middleware.SharedSecret(os.Getenv("HEALTH_TOKEN")), func(ctx *web.Ctx) error {
 		if c.StorageKeepAlive == nil {
 			return ctx.Status(web.StatusNotFound).JSON(web.Map{"status": "storage not configured"})
 		}
@@ -160,13 +161,13 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 			return ctx.Status(web.StatusTooManyRequests).SendString("Too many login attempts. Please wait a minute.")
 		},
 	})
-	// Also throttle per username, so a botnet cannot guess one account's
-	// password from many addresses.
+	// Also throttle per username and address, so one client cannot hammer an
+	// account, yet an attacker cannot lock the real admin out from elsewhere.
 	userLimiter := web.Limiter(web.LimiterConfig{
 		Max:        20,
 		Expiration: 5 * time.Minute,
 		KeyGenerator: func(ctx *web.Ctx) string {
-			return "user|" + strings.ToLower(strings.TrimSpace(ctx.FormValue("username")))
+			return loginUserKey(ctx.FormValue("username"), ctx.IP())
 		},
 		LimitReached: func(ctx *web.Ctx) error {
 			return ctx.Status(web.StatusTooManyRequests).SendString("Too many login attempts. Please wait a few minutes.")
@@ -310,4 +311,9 @@ func SetupRoutes(app *web.App, c *Container, authMiddleware web.Handler, account
 	admin.Post("/notifications/test", c.NotificationHandler.TestBroadcast)
 	admin.Get("/qr", c.MatchHandler.QRModal)
 	admin.Get("/qr/print", c.MatchHandler.QRPrint)
+}
+
+// loginUserKey keys the per-username limiter on username and client address.
+func loginUserKey(username, ip string) string {
+	return "user|" + strings.ToLower(strings.TrimSpace(username)) + "|" + ip
 }

@@ -289,18 +289,29 @@ func (c *Ctx) IP() string {
 	return host
 }
 
-// Protocol is "https" for a TLS request or one a proxy says was.
+// lastForwarded is the rightmost entry of a comma-separated forwarded header,
+// the one the trusted proxy appended and a client cannot forge. Empty when the
+// proxy is not trusted: then the header is attacker-controlled and ignored.
+func (c *Ctx) lastForwarded(name string) string {
+	if !trustProxy.Load() {
+		return ""
+	}
+	v := c.r.Header.Get(name)
+	return strings.TrimSpace(v[strings.LastIndex(v, ",")+1:])
+}
+
+// Protocol is "https" for a TLS request or one a trusted proxy says was.
 func (c *Ctx) Protocol() string {
 	if c.r.TLS != nil {
 		return "https"
 	}
-	if v := c.r.Header.Get("X-Forwarded-Proto"); v != "" {
-		return strings.TrimSpace(strings.Split(v, ",")[0])
+	if v := c.lastForwarded("X-Forwarded-Proto"); v != "" {
+		return v
 	}
-	if strings.EqualFold(c.r.Header.Get("X-Forwarded-Ssl"), "on") {
+	if strings.EqualFold(c.lastForwarded("X-Forwarded-Ssl"), "on") {
 		return "https"
 	}
-	if v := c.r.Header.Get("X-Url-Scheme"); v != "" {
+	if v := c.lastForwarded("X-Url-Scheme"); v != "" {
 		return v
 	}
 	return "http"
@@ -308,8 +319,8 @@ func (c *Ctx) Protocol() string {
 
 // Hostname is the host the client asked for.
 func (c *Ctx) Hostname() string {
-	if v := c.r.Header.Get("X-Forwarded-Host"); v != "" {
-		return strings.TrimSpace(strings.Split(v, ",")[0])
+	if v := c.lastForwarded("X-Forwarded-Host"); v != "" {
+		return v
 	}
 	return c.r.Host
 }
@@ -541,4 +552,32 @@ func (c *Ctx) RenderBytes(name string, bind any, layouts ...string) ([]byte, err
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// SafeRedirectPath turns a user-supplied redirect target into a same-site path,
+// or "/" when it is anything else (other host, scheme, "//host", "/\\host",
+// control characters). An absolute URL is accepted only for the given host
+// (e.g. a Referer) and reduced to its path and query.
+func SafeRedirectPath(raw, host string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "/"
+	}
+	if u.Host != "" {
+		if host == "" || u.Host != host || (u.Scheme != "http" && u.Scheme != "https") {
+			return "/"
+		}
+		raw = u.RequestURI()
+	} else if u.Scheme != "" {
+		return "/"
+	}
+	if !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") || strings.ContainsAny(raw, "\\") {
+		return "/"
+	}
+	for _, r := range raw {
+		if r < 0x20 || r == 0x7f {
+			return "/"
+		}
+	}
+	return raw
 }

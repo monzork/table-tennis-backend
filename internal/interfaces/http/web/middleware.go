@@ -22,7 +22,8 @@ func Helmet(embedderPolicy string) Handler {
 		// ponytail: no script-src yet - the pages use inline scripts and htmx hx-on
 		// handlers, so a strict one would break them. Add one (with nonces) once
 		// those are moved out; until then this only stops framing and <base>/<object> tricks.
-		c.Set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+		c.Set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'")
+		c.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
 		// Browsers ignore this over plain HTTP, so it only takes effect behind TLS.
 		c.Set("Strict-Transport-Security", "max-age=15552000; includeSubDomains")
 		c.Set("X-XSS-Protection", "0")

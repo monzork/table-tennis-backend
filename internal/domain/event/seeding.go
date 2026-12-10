@@ -13,7 +13,11 @@ type SeedingStrategy interface {
 	AssignGroups(t *Event) error
 }
 
-type OpenBracketSnakeSeeder struct{}
+// OpenBracketSnakeSeeder seeds groups by Elo. Rand, when set, drives the pot
+// draw so a test can reproduce it; nil draws from fresh random state.
+type OpenBracketSnakeSeeder struct {
+	Rand *rand.Rand
+}
 
 func (s *OpenBracketSnakeSeeder) AssignGroups(t *Event) error {
 	if t.Format != "groups_elimination" && t.Format != "round_robin" && t.Format != "elimination" && t.Format != "single_division_multiple_brackets" {
@@ -43,12 +47,19 @@ func (s *OpenBracketSnakeSeeder) AssignGroups(t *Event) error {
 		return nil
 	}
 
-	// Sort participants/teams by Elo (descending)
-	sort.Slice(units, func(i, j int) bool {
+	// Strongest first; equal ratings fall back to ID so the order (and so the
+	// seeds) never depends on the input order.
+	elo := func(p *player.Player) int16 {
 		if t.Type == "doubles" || t.Type == "mixed_doubles" {
-			return units[i].DoublesElo > units[j].DoublesElo
+			return p.DoublesElo
 		}
-		return units[i].SinglesElo > units[j].SinglesElo
+		return p.SinglesElo
+	}
+	sort.SliceStable(units, func(i, j int) bool {
+		if ei, ej := elo(units[i]), elo(units[j]); ei != ej {
+			return ei > ej
+		}
+		return units[i].ID < units[j].ID
 	})
 
 	if t.Format == "round_robin" {
@@ -111,11 +122,18 @@ func (s *OpenBracketSnakeSeeder) AssignGroups(t *Event) error {
 		}
 	}
 
-	for i, players := range drawGroups(units, departments, numGroups) {
+	for i, players := range drawGroups(s.rng(), units, departments, numGroups) {
 		t.Groups[i].Players = players
 	}
 
 	return nil
+}
+
+func (s *OpenBracketSnakeSeeder) rng() *rand.Rand {
+	if s.Rand != nil {
+		return s.Rand
+	}
+	return rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
 }
 
 // drawAttempts bounds the search for a draw with no department clash.
@@ -127,11 +145,12 @@ const drawAttempts = 1000
 // department are kept apart, which outranks the pots: if no pot draw is
 // clash-free, non-heads are swapped across pots wherever that removes a clash.
 // When a clash is unavoidable (a department with more entries than there are
-// groups) the draw with the fewest clashes wins.
+// groups) the draw with the fewest clashes wins; the search is bounded by
+// drawAttempts, so an infeasible layout still returns its best draw.
 //
 // ponytail: random retries plus pairwise swaps, not a solver; swap in
 // backtracking if an avoidable clash ever shows up.
-func drawGroups(units []*player.Player, departments map[string][]string, numGroups int) [][]*player.Player {
+func drawGroups(rng *rand.Rand, units []*player.Player, departments map[string][]string, numGroups int) [][]*player.Player {
 	var best [][]*player.Player
 	bestClashes := -1
 
@@ -144,9 +163,9 @@ func drawGroups(units []*player.Player, departments map[string][]string, numGrou
 		total := 0
 		for start := numGroups; start < len(units); start += numGroups {
 			pot := append([]*player.Player{}, units[start:min(start+numGroups, len(units))]...)
-			rand.Shuffle(len(pot), func(i, j int) { pot[i], pot[j] = pot[j], pot[i] })
+			rng.Shuffle(len(pot), func(i, j int) { pot[i], pot[j] = pot[j], pot[i] })
 
-			free := rand.Perm(numGroups)
+			free := rng.Perm(numGroups)
 			for _, p := range pot {
 				pick, fewest := 0, -1
 				for i, g := range free {

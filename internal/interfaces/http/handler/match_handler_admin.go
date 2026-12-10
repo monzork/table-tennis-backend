@@ -646,6 +646,8 @@ func (h *MatchHandler) Reset(c *web.Ctx) error {
 		return ErrorHandler(err)
 	}
 
+	h.updateScoreUC.GroupResultChanged(c.Context(), m.EventID, m.Stage)
+
 	h.broadcastToTournamentOrEvent(c, m.EventID, map[string]string{
 		"tournament":   "score_updated",
 		"tournamentId": m.EventID,

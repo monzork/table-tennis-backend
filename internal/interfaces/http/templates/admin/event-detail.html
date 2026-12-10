@@ -146,13 +146,13 @@
       <table class="w-full text-sm" id="participants-table">
         <thead>
           <tr class="border-b border-white/10 bg-white/3">
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 w-10">#</th>
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "admin.event_detail.col_player"}}</th>
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "admin.event_detail.col_division"}}</th>
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden md:table-cell">{{t .T "admin.event_detail.col_group"}}</th>
-            <th class="text-right px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "bracket.elo"}}</th>
-            <th class="text-center px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "admin.event_detail.col_pin"}}</th>
-            <th class="text-right px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "pub_detail.col_actions"}}</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 w-10">#</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "admin.event_detail.col_player"}}</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "admin.event_detail.col_division"}}</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden md:table-cell">{{t .T "admin.event_detail.col_group"}}</th>
+            <th scope="col" class="text-right px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "bracket.elo"}}</th>
+            <th scope="col" class="text-center px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "admin.event_detail.col_pin"}}</th>
+            <th scope="col" class="text-right px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "pub_detail.col_actions"}}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-white/5" id="participants-tbody">
@@ -404,8 +404,8 @@
       <h3 id="add-team-modal-title" class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.create_team_modal_title"}}</h3>
       <form hx-post="/admin/events/{{.Event.ID}}/teams" class="space-y-4" hx-on:submit="document.getElementById('add-team-modal').close()">
         <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.team_name_label"}}</label>
-          <input type="text" name="name" placeholder="{{t .T "admin.event_detail.team_name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-3 text-white text-xs focus:outline-hidden focus:ring-1 focus:ring-white">
+          <label for="event-detail-name" class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.team_name_label"}}</label>
+          <input id="event-detail-name" type="text" name="name" placeholder="{{t .T "admin.event_detail.team_name_ph"}}" required class="field p-3 text-xs">
         </div>
         <button type="submit" class="w-full bg-white hover:bg-gray-200 text-black font-extrabold py-3 rounded-xl transition-all uppercase tracking-widest text-[10px]">
           {{t .T "admin.event_detail.create_team_btn"}}
@@ -424,8 +424,8 @@
       <h3 id="add-official-modal-title" class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.add_official_modal_title"}}</h3>
       <form hx-post="/admin/events/{{.Event.ID}}/officials" class="space-y-4" hx-on:submit="document.getElementById('add-official-modal').close()">
         <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.select_player_label"}}</label>
-          <select name="playerId" required hx-get="/admin/players/options" hx-trigger="intersect once" hx-target="this" hx-swap="beforeend" class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
+          <label for="event-detail-playerId" class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.select_player_label"}}</label>
+          <select id="event-detail-playerId" name="playerId" required hx-get="/admin/players/options" hx-trigger="intersect once" hx-target="this" hx-swap="beforeend" class="field px-3 py-3 text-xs appearance-none">
             <option value="" disabled selected hidden>{{t .T "admin.event_detail.choose_official_ph"}}</option>
           </select>
         </div>
@@ -451,12 +451,12 @@
         class="space-y-4">
         <input type="hidden" id="elo-edit-player-id" name="playerId" value="">
         <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.common.singles_elo"}}</label>
-          <input id="elo-edit-singles" name="singlesElo" type="number" required class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+          <label for="elo-edit-singles" class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.common.singles_elo"}}</label>
+          <input id="elo-edit-singles" name="singlesElo" type="number" required class="field px-3 py-3 text-xs">
         </div>
         <div class="space-y-2">
-          <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.common.doubles_elo"}}</label>
-          <input id="elo-edit-doubles" name="doublesElo" type="number" required class="w-full bg-black/40 border border-white/5 rounded-xl px-3 py-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+          <label for="elo-edit-doubles" class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.common.doubles_elo"}}</label>
+          <input id="elo-edit-doubles" name="doublesElo" type="number" required class="field px-3 py-3 text-xs">
         </div>
         <button type="submit" class="w-full bg-white hover:bg-gray-200 text-black font-extrabold py-3 rounded-xl transition-all uppercase tracking-widest text-[10px]">
           {{t .T "admin.event_detail.save_regen_btn"}}

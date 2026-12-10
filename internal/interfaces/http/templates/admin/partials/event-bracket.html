@@ -83,14 +83,14 @@
           <table class="proj-table w-full text-left text-sm font-bold tracking-tight min-w-[600px]">
             <thead>
               <tr class="bg-white/5 text-gray-500 uppercase tracking-[0.2em] text-[11px] border-b border-white/10">
-                <th class="px-2 py-3 sm:p-4 w-16 text-center">{{t $.T "bracket.rank"}}</th>
-                <th class="px-2 py-3 sm:p-4">{{t $.T "bracket.player"}}</th>
-                <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.played"}}</th>
-                <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.wins"}}</th>
-                <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.losses"}}</th>
-                <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.sets_wl"}}</th>
-                <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.points_wl"}}</th>
-                <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.win_pct"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 w-16 text-center">{{t $.T "bracket.rank"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4">{{t $.T "bracket.player"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.played"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.wins"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.losses"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.sets_wl"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.points_wl"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.win_pct"}}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/5">
@@ -201,13 +201,13 @@
                 <table class="w-full text-left text-sm font-bold tracking-tight min-w-[500px]">
                   <thead>
                     <tr class="bg-white/5 text-gray-500 uppercase tracking-[0.2em] text-[11px] border-b border-white/10">
-                      <th class="px-2 py-3 sm:p-4 w-16 text-center">{{t $.T "bracket.rank"}}</th>
-                      <th class="px-2 py-3 sm:p-4">{{t $.T "bracket.player"}}</th>
-                      <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.played"}}</th>
-                      <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.wins"}}</th>
-                      <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.losses"}}</th>
-                      <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.sets_wl"}}</th>
-                      <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.points_wl"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 w-16 text-center">{{t $.T "bracket.rank"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4">{{t $.T "bracket.player"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.played"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.wins"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.losses"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.sets_wl"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.points_wl"}}</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-white/5">
@@ -295,15 +295,15 @@
                 <p class="text-[10px] text-gray-400 uppercase tracking-widest">{{len .Advancing}} {{t $.T "bracket.players_advancing"}}</p>
               </div>
               <div class="glass border border-white/5 rounded-2xl overflow-hidden shadow-2xl relative">
-                <div class="absolute inset-0 bg-linear-to-br from-white/2 to-transparent pointer-tournaments-none"></div>
+                <div class="absolute inset-0 bg-linear-to-br from-white/2 to-transparent pointer-events-none"></div>
                 <div class="overflow-x-auto relative">
                 <table class="w-full text-left border-collapse">
                   <thead>
                     <tr class="bg-white/5 text-gray-500 uppercase tracking-[0.2em] text-[11px] border-b border-white/10">
-                      <th class="px-2 py-3 sm:p-4 w-16 text-center">{{t $.T "bracket.seed"}}</th>
-                      <th class="px-2 py-3 sm:p-4">{{t $.T "bracket.player"}}</th>
-                      <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.elo"}}</th>
-                      <th class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.placement"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 w-16 text-center">{{t $.T "bracket.seed"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4">{{t $.T "bracket.player"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.elo"}}</th>
+                      <th scope="col" class="px-2 py-3 sm:p-4 text-center">{{t $.T "bracket.placement"}}</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-white/5">
@@ -700,9 +700,9 @@
           <table class="w-full text-left text-sm font-bold tracking-tight">
             <thead>
               <tr class="bg-white/2 text-gray-500 uppercase tracking-[0.2em] text-[11px] border-b border-white/5">
-                <th class="px-2 py-3 sm:p-4 w-12 text-center">{{t $.T "bracket.seed"}}</th>
-                <th class="px-2 py-3 sm:p-4">{{t $.T "bracket.participant"}}</th>
-                <th class="px-2 py-3 sm:p-4 text-right">{{t $.T "bracket.rating"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 w-12 text-center">{{t $.T "bracket.seed"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4">{{t $.T "bracket.participant"}}</th>
+                <th scope="col" class="px-2 py-3 sm:p-4 text-right">{{t $.T "bracket.rating"}}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/5">

@@ -158,3 +158,25 @@ func TestRubberWins(t *testing.T) {
 		}
 	}
 }
+
+func TestTieOutcomeDeadRubbers(t *testing.T) {
+	r := func(s event.Status, w string) event.Rubber {
+		return event.Rubber{Outcome: event.Outcome{Status: s, Winner: w}}
+	}
+	dead := r(event.StatusDoubleForfeit, "")
+	cases := []struct {
+		name    string
+		rubbers []event.Rubber
+		want    event.Outcome
+	}{
+		{"open rubber keeps it going", []event.Rubber{r(event.StatusFinished, "A"), r(event.StatusFinished, "A"), r(event.StatusScheduled, ""), dead, dead}, event.Outcome{Status: event.StatusInProgress}},
+		{"majority wins", []event.Rubber{r(event.StatusFinished, "B"), r(event.StatusFinished, "B"), r(event.StatusFinished, "B"), r(event.StatusScheduled, ""), r(event.StatusScheduled, "")}, event.Outcome{Status: event.StatusFinished, Winner: "B"}},
+		{"all settled, leader wins", []event.Rubber{r(event.StatusFinished, "A"), r(event.StatusFinished, "A"), r(event.StatusFinished, "B"), dead, dead}, event.Outcome{Status: event.StatusFinished, Winner: "A"}},
+		{"all settled, even split stays open", []event.Rubber{r(event.StatusFinished, "A"), r(event.StatusFinished, "A"), r(event.StatusFinished, "B"), r(event.StatusFinished, "B"), dead}, event.Outcome{Status: event.StatusInProgress}},
+	}
+	for _, c := range cases {
+		if got := event.TieOutcome(c.rubbers); got != c.want {
+			t.Errorf("%s: got %+v want %+v", c.name, got, c.want)
+		}
+	}
+}

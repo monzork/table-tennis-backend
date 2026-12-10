@@ -340,7 +340,6 @@ CREATE INDEX IF NOT EXISTS idx_group_participants_group_id ON group_participants
 CREATE INDEX IF NOT EXISTS idx_group_participants_player_id ON group_participants (player_id);
 CREATE INDEX IF NOT EXISTS idx_groups_event_id ON groups (event_id);
 CREATE INDEX IF NOT EXISTS idx_match_sets_match_id ON match_sets (match_id);
-CREATE INDEX IF NOT EXISTS idx_matches_event_id ON matches (event_id);
 CREATE INDEX IF NOT EXISTS idx_matches_pin ON matches (pin);
 CREATE INDEX IF NOT EXISTS idx_matches_referee_id ON matches (referee_id);
 CREATE INDEX IF NOT EXISTS idx_matches_status ON matches (status);
@@ -379,3 +378,18 @@ CREATE INDEX IF NOT EXISTS idx_players_claimed_not_null ON players (claimed_by_a
 -- 086: validate the 083 constraints (a fresh install has no rows, so this is trivially true)
 ALTER TABLE matches VALIDATE CONSTRAINT matches_status_check;
 ALTER TABLE matches VALIDATE CONSTRAINT matches_winner_team_check;
+
+-- 089: idx_matches_event_id / idx_matches_tourn_id dropped (covered by idx_matches_event_status_stage)
+DROP INDEX IF EXISTS idx_matches_event_id;
+DROP INDEX IF EXISTS idx_matches_tourn_id;
+
+-- Applied-migration ledger used by cmd/internal/migrate (086 and later).
+-- A fresh install is at the latest schema, so record what this file includes.
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    name       text PRIMARY KEY,
+    applied_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO schema_migrations (name) VALUES
+    ('086_validate_match_checks'),
+    ('089_drop_redundant_match_indexes')
+ON CONFLICT DO NOTHING;

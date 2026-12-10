@@ -32,9 +32,9 @@ func TestPublicCannotReopenFinishedMatch(t *testing.T) {
 		body, _ := io.ReadAll(resp.Body)
 		return resp.StatusCode, string(body)
 	}
-	// Four straight sets, as the score form sends them.
+	// Three straight sets: the most a best-of-five allows once clinched.
 	sets := func(a, b string) url.Values {
-		return url.Values{"matchId": {matchID}, "scores[]_a": {a, a, a, a}, "scores[]_b": {b, b, b, b}}
+		return url.Values{"matchId": {matchID}, "scores[]_a": {a, a, a}, "scores[]_b": {b, b, b}}
 	}
 	winner := func() string {
 		t.Helper()

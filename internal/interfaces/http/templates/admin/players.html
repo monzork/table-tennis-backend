@@ -37,14 +37,14 @@
         <table class="w-full text-left border-collapse block sm:table sm:whitespace-nowrap">
             <thead class="hidden sm:table-header-group">
                 <tr class="bg-black/40 border-b border-white/10">
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "tourneys.col_name"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.players.col_national_id"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.players.col_nationality"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "tourney_reg.department"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "register.gender"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.common.singles_elo"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.common.doubles_elo"}}</th>
-                    <th class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "pub_detail.col_actions"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "tourneys.col_name"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.players.col_national_id"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.players.col_nationality"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "tourney_reg.department"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "register.gender"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.common.singles_elo"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "admin.common.doubles_elo"}}</th>
+                    <th scope="col" class="p-4 font-semibold text-gray-400 uppercase text-xs tracking-wider">{{t .T "pub_detail.col_actions"}}</th>
                 </tr>
             </thead>
             <tbody id="player-list" class="divide-y divide-white/10 block sm:table-row-group">
@@ -75,7 +75,7 @@
             </button>
         </form>
 
-        <div id="import-result" class="mt-5 text-sm"></div>
+        <div id="import-result" role="status" class="mt-5 text-sm"></div>
     </div>
 </dialog>
 

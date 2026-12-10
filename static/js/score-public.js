@@ -47,7 +47,12 @@ function updatePublicSetVisibility() {
         const a = parseInt(inputA.value);
         const b = parseInt(inputB.value);
         const valid = isValidPublicSet(a, b, pointsToWin, margin);
-        inputs.forEach(input => input.classList.toggle('border-red-500', valid === false));
+        inputs.forEach(input => {
+            input.classList.toggle('border-red-500', valid === false);
+            input.setAttribute('aria-invalid', valid === false);
+            if (valid === false) input.setAttribute('aria-describedby', 'public-score-set-error');
+            else input.removeAttribute('aria-describedby');
+        });
 
         if (valid === true) {
             if (a > b) winsA++;
@@ -102,7 +107,10 @@ updatePublicSetVisibility();
 
 document.getElementById('public-score-form').addEventListener('submit', function(e) {
     e.preventDefault();
-    if (!updatePublicSetVisibility()) return;
+    if (!updatePublicSetVisibility()) {
+        this.querySelector('[aria-invalid="true"]')?.focus();
+        return;
+    }
 
     let setsA = 0, setsB = 0, hasScores = false;
     this.querySelectorAll('.set-row').forEach(row => {

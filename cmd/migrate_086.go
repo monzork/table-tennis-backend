@@ -19,7 +19,7 @@ import (
 // below enforces that and aborts (rolling back, nothing recorded) otherwise.
 func main() {
 	godotenv.Load()
-	bun.Connect()
+	bun.ConnectMigration()
 	ctx := context.Background()
 
 	sqlText, err := os.ReadFile("cmd/migrations/086_validate_match_checks.sql")

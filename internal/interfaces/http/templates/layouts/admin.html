@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/png" href="/static/icon-48.png">
     {{template "layouts/htmx-head"}}
-    <script defer src="{{asset "js/live.js"}}"></script>
+    {{template "layouts/live-script" .}}
     <link href="{{asset "dist/tailwind.css"}}" rel="stylesheet">
     <link href="{{asset "dist/light-theme.css"}}" rel="stylesheet">
     <link href="{{asset "css/a11y.css"}}" rel="stylesheet">
@@ -30,7 +30,7 @@
     </script>
     
 </head>
-<body class="min-h-screen flex flex-col" hx-boost="true">
+<body class="min-h-screen flex flex-col" hx-boost="true" data-request-failed="{{t .T "common.request_failed"}}">
     <a href="#main-content" class="skip-link">{{t .T "a11y.skip_to_content"}}</a>
     <!-- Global HTMX Spinner Overlay -->
     <div id="global-spinner" class="htmx-indicator fixed inset-0 z-9999 items-center justify-center bg-black/40 backdrop-blur-xs transition-opacity">
@@ -46,7 +46,7 @@
         <div class="container mx-auto px-4 sm:px-6 h-auto sm:h-16 py-3 sm:py-0 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0">
             <a href="/admin" class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-sm flex items-center justify-center overflow-hidden">
-                    <img src="/static/logo-96.jpg" width="48" height="48" alt="Logo" class="w-full h-full object-cover">
+                    <img src="/static/logo-96.jpg" width="48" height="48" alt="{{t .T "a11y.logo"}}" class="w-full h-full object-cover">
                 </div>
                 <div class="flex flex-col">
                     <span class="text-lg font-extrabold uppercase tracking-widest text-white/90 leading-none">Open TDM Nicaragua</span>
@@ -116,12 +116,12 @@
     </main>
 
     <!-- Global Toast Container -->
-    <div id="toast-container" popover="manual" class="fixed inset-auto top-6 right-6 overflow-visible bg-transparent text-inherit space-y-3 pointer-tournaments-none"></div>
+    <div id="toast-container" popover="manual" class="fixed inset-auto top-6 right-6 overflow-visible bg-transparent text-inherit space-y-3 pointer-events-none"></div>
 
     <!-- Global Styled Confirm Modal (replaces native browser confirm() for hx-confirm) -->
     <dialog id="global-confirm-modal" aria-labelledby="global-confirm-title" class="modal bg-black/80 backdrop-blur-md">
         <div class="bg-club-panel p-8 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full mx-4 text-center relative overflow-hidden">
-            <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-tournaments-none"></div>
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
             <h3 id="global-confirm-title" class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t .T "admin.confirm.title"}}</h3>
             <p id="global-confirm-msg" class="text-sm text-gray-400 font-mono mb-8 whitespace-pre-wrap leading-relaxed"></p>
             <form method="dialog" class="flex gap-4 relative z-10">
@@ -142,7 +142,7 @@
     </dialog>
 
     <!-- External admin JS (cacheable) -->
-    <script src="{{asset "js/admin.js"}}"></script>
-    <script src="{{asset "js/bracket-fit.js"}}"></script>
+    <script defer src="{{asset "js/admin.js"}}"></script>
+    <script defer src="{{asset "js/bracket-fit.js"}}"></script>
 </body>
 </html>

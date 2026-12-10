@@ -15,26 +15,26 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="sm:col-span-2">
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.name_label"}}</label>
-        <input type="text" name="name" value="{{.Tournament.Name}}" required
+        <label for="tournament-edit-form-name" class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.name_label"}}</label>
+        <input id="tournament-edit-form-name" type="text" name="name" value="{{.Tournament.Name}}" required
                class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
       <div>
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.start_date_label"}}</label>
-        <input type="date" name="startDate" value="{{.Tournament.StartDate.Format "2006-01-02"}}"
+        <label for="tournament-edit-form-startDate" class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.start_date_label"}}</label>
+        <input id="tournament-edit-form-startDate" type="date" name="startDate" value="{{.Tournament.StartDate.Format "2006-01-02"}}"
                class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
       <div>
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.end_date_label"}}</label>
-        <input type="date" name="endDate" value="{{.Tournament.EndDate.Format "2006-01-02"}}"
+        <label for="tournament-edit-form-endDate" class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.end_date_label"}}</label>
+        <input id="tournament-edit-form-endDate" type="date" name="endDate" value="{{.Tournament.EndDate.Format "2006-01-02"}}"
                class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
       <div>
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.num_tables_label"}}</label>
-        <input type="number" name="numTables" value="{{.Tournament.NumTables}}" min="1" max="50"
+        <label for="tournament-edit-form-numTables" class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1">{{t .T "admin.tournament_edit_form.num_tables_label"}}</label>
+        <input id="tournament-edit-form-numTables" type="number" name="numTables" value="{{.Tournament.NumTables}}" min="1" max="50"
                class="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-hidden focus:border-white/30 transition-colors">
       </div>
 
@@ -54,7 +54,7 @@
         <label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="skipElo" value="on" {{if .Tournament.SkipElo}}checked{{end}} class="accent-white h-4 w-4 cursor-pointer"
                onchange="this.closest('form').querySelector('[data-divisions]').hidden = this.checked">{{t .T "admin.tournaments.skip_elo_label"}}</label>
         <div data-divisions {{if .Tournament.SkipElo}}hidden{{end}}>
-          <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.division_select.label"}}</label>
+          <p class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.division_select.label"}}</p>
           <div class="flex flex-wrap gap-2">
             {{range .Divisions}}<label class="cursor-pointer"><input type="checkbox" name="divisionIds[]" value="{{.ID}}" {{if index $.Selected .ID}}checked{{end}} class="peer hidden"><span class="block px-3 py-1.5 rounded-full border border-white/10 text-xs text-gray-400 peer-checked:bg-white peer-checked:text-black peer-checked:font-bold hover:border-white/30 transition-all">{{tn $.T .Name}}</span></label>{{end}}
           </div>
@@ -62,7 +62,7 @@
       </div>
 
       <div class="sm:col-span-2">
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournaments.youth_label"}}</label>
+        <p class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournaments.youth_label"}}</p>
         <div class="flex flex-wrap gap-4">
           {{range .YouthAges}}<label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="youthCategories[]" value="{{.}}" {{if index $.Youth .}}checked{{end}} class="accent-white h-4 w-4 cursor-pointer"><span class="uppercase">{{.}}</span></label>{{end}}
         </div>
@@ -70,7 +70,7 @@
 
       {{if .Tournament.Events}}
       <div class="sm:col-span-2">
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.events_label"}}</label>
+        <p class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.events_label"}}</p>
         <div class="space-y-3">
           {{range .Tournament.Events}}
           <div class="space-y-2 p-3 rounded-xl border border-white/5 bg-black/20">
@@ -94,7 +94,7 @@
 
       {{if .Missing}}
       <div class="sm:col-span-2">
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.add_categories"}}</label>
+        <p class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.add_categories"}}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {{range .Missing}}<label class="flex items-center gap-2 text-xs text-white/70 cursor-pointer"><input type="checkbox" name="addCategories[]" value="{{.Key}}" class="accent-white h-4 w-4 cursor-pointer">{{.Label}}</label>{{end}}
         </div>
@@ -102,7 +102,7 @@
       {{end}}
 
       <div class="sm:col-span-2">
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.priorities_label"}}</label>
+        <p class="block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 mt-2 border-b border-white/10 pb-1">{{t .T "admin.tournament_edit_form.priorities_label"}}</p>
         <div class="space-y-2">
           {{range .DivPriorities}}
           <div class="flex items-center justify-between">

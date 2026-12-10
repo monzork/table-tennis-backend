@@ -35,16 +35,6 @@ func (r *MatchRepository) CreateSubMatches(ctx context.Context, cmd event.Create
 		return err
 	}
 
-	// Idempotency: if subs already exist, do nothing
-	var count int
-	count, err = countRows(ctx, ExtractDB(ctx, r.db).NewSelect().Model((*MatchModel)(nil)).Where("team_match_id = ?", parentUUID))
-	if err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
-
 	if len(cmd.TeamAPlayers) == 0 || len(cmd.TeamBPlayers) == 0 {
 		return fmt.Errorf("both teams must have players to create sub-matches")
 	}
@@ -52,26 +42,36 @@ func (r *MatchRepository) CreateSubMatches(ctx context.Context, cmd event.Create
 	p1A, _ := uuid.Parse(cmd.TeamAPlayers[0])
 	p1B, _ := uuid.Parse(cmd.TeamBPlayers[0])
 
-	models := make([]MatchModel, event.RubbersPerTie)
-	for order := 1; order <= event.RubbersPerTie; order++ {
-		matchType := event.RubberType(cmd.TeamFormat, order)
-		pin := r.GenerateUniquePin(ctx)
-		models[order-1] = MatchModel{
-			ID:             uuid.New(),
-			EventID:        tUUID,
-			MatchType:      matchType,
-			TeamAPlayer1ID: p1A,
-			TeamBPlayer1ID: p1B,
-			Status:         event.StatusScheduled,
-			Stage:          cmd.Stage,
-			RoundNumber:    order,
-			TeamMatchID:    &parentUUID,
-			Pin:            pin,
+	return RunInTx(ctx, r.db, func(ctx context.Context, tx bun.Tx) error {
+		// Lock the tie so two concurrent requests can't both see "no rubbers
+		// yet" and each insert a set of five.
+		if err := r.lockTie(ctx, tx, parentUUID); err != nil {
+			return err
 		}
-	}
+		// Idempotency: if subs already exist, do nothing
+		count, err := countRows(ctx, tx.NewSelect().Model((*MatchModel)(nil)).Where("team_match_id = ?", parentUUID))
+		if err != nil || count > 0 {
+			return err
+		}
 
-	_, err = ExtractDB(ctx, r.db).NewInsert().Model(&models).Exec(ctx)
-	return err
+		models := make([]MatchModel, event.RubbersPerTie)
+		for order := 1; order <= event.RubbersPerTie; order++ {
+			models[order-1] = MatchModel{
+				ID:             uuid.New(),
+				EventID:        tUUID,
+				MatchType:      event.RubberType(cmd.TeamFormat, order),
+				TeamAPlayer1ID: p1A,
+				TeamBPlayer1ID: p1B,
+				Status:         event.StatusScheduled,
+				Stage:          cmd.Stage,
+				RoundNumber:    order,
+				TeamMatchID:    &parentUUID,
+				Pin:            r.GenerateUniquePin(ctx),
+			}
+		}
+		_, err = tx.NewInsert().Model(&models).Exec(ctx)
+		return err
+	})
 }
 
 // UpdateSubMatchSquads bulk-updates player assignments for all sub-matches of a team match.

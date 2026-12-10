@@ -11,6 +11,8 @@ import (
 	"table-tennis-backend/internal/infrastructure/persistence/bun"
 )
 
+// Already applied in production. Its indexes were built without CONCURRENTLY;
+// new index migrations must use migrate.ApplyConcurrently instead.
 func main() {
 	godotenv.Load()
 	bun.Connect()

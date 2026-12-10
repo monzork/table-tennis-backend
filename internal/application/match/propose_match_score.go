@@ -3,8 +3,10 @@ package match
 import (
 	"context"
 	"errors"
+	"slices"
 
 	accountApp "table-tennis-backend/internal/application/account"
+	"table-tennis-backend/internal/domain/errs"
 	"table-tennis-backend/internal/domain/event"
 	"table-tennis-backend/internal/domain/player"
 )
@@ -69,6 +71,9 @@ func (uc *ProposeMatchScoreUseCase) Execute(ctx context.Context, cmd ProposeMatc
 		if cmd.EventID == "" || cmd.OpponentID == "" || cmd.Stage == "" {
 			return ErrMissingVirtualMatchFields
 		}
+		if err := uc.checkVirtualMatch(ctx, cmd); err != nil {
+			return err
+		}
 		matchID, err = uc.matchRepo.FindOrCreateMatch(ctx, cmd.EventID, cmd.ProposedByPlayerID, cmd.OpponentID, cmd.Stage, "singles")
 		if err != nil {
 			return err
@@ -87,7 +92,45 @@ func (uc *ProposeMatchScoreUseCase) Execute(ctx context.Context, cmd ProposeMatc
 	if err != nil {
 		return err
 	}
+	if t.Status == event.StatusFinished {
+		return errs.Invalid("cannot propose a score in a finished event")
+	}
+	if m.Status == event.StatusFinished || m.Status == event.StatusDoubleForfeit {
+		return errs.Invalid("this match is already finished")
+	}
 	stageRule := t.GetEffectiveStageRule(m.Stage)
+	if err := stageRule.ValidateSets(cmd.Sets); err != nil {
+		return err
+	}
 
 	return uc.matchRepo.ProposeScore(ctx, matchID, cmd.Sets, cmd.ProposedByPlayerID, stageRule)
+}
+
+// checkVirtualMatch stops a player from inventing a pairing: the event must be
+// open, and the stage must be one the players already meet in. A knockout
+// match has to exist in the bracket; a group match needs both players entered.
+func (uc *ProposeMatchScoreUseCase) checkVirtualMatch(ctx context.Context, cmd ProposeMatchScoreCommand) error {
+	t, err := uc.tournamentRepo.GetByIDLite(ctx, cmd.EventID)
+	if err != nil {
+		return err
+	}
+	if t.Status == event.StatusFinished {
+		return errs.Invalid("cannot propose a score in a finished event")
+	}
+	if cmd.OpponentID == cmd.ProposedByPlayerID {
+		return errs.Invalid("a player cannot play themselves")
+	}
+	if cmd.Stage != "group" {
+		if m, err := uc.matchRepo.GetMatchByParticipants(ctx, cmd.EventID, cmd.ProposedByPlayerID, cmd.OpponentID, cmd.Stage); err != nil || m == nil {
+			return errs.Invalid("no %s match exists between these players", cmd.Stage)
+		}
+		return nil
+	}
+	entered := func(id string) bool {
+		return slices.ContainsFunc(t.Participants, func(p *player.Player) bool { return p.ID == id })
+	}
+	if !entered(cmd.ProposedByPlayerID) || !entered(cmd.OpponentID) {
+		return errs.Invalid("both players must be entered in the event")
+	}
+	return nil
 }

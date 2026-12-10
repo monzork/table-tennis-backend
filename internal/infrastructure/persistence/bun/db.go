@@ -1,6 +1,7 @@
 package bun
 
 import (
+	"context"
 	"database/sql"
 	"log/slog"
 	"net/url"
@@ -59,7 +60,15 @@ func warnIfTLSUnverified(dsn string) {
 	slog.Warn("database TLS certificate is not verified; use sslmode=verify-full to verify it", "sslmode", q.Get("sslmode"))
 }
 
-func Connect() {
+// Connect opens the application's database with 30s read/write timeouts.
+func Connect() { connect(30 * time.Second) }
+
+// ConnectMigration opens the database for one-off migration scripts: no
+// read/write timeout, so DDL and VALIDATE CONSTRAINT scans are not killed
+// mid-statement. migrate.Apply bounds them with lock_timeout/statement_timeout.
+func ConnectMigration() { connect(0) }
+
+func connect(rwTimeout time.Duration) {
 	var sqldb *sql.DB
 	var bunDB *bun.DB
 
@@ -81,8 +90,8 @@ func Connect() {
 		// left entirely to the DSN's sslmode.
 		sqldb = sql.OpenDB(pgdriver.NewConnector(
 			pgdriver.WithDialTimeout(5*time.Second),
-			pgdriver.WithReadTimeout(30*time.Second),
-			pgdriver.WithWriteTimeout(30*time.Second),
+			pgdriver.WithReadTimeout(rwTimeout),
+			pgdriver.WithWriteTimeout(rwTimeout),
 			pgdriver.WithDSN(dsn),
 		))
 
@@ -103,6 +112,14 @@ func Connect() {
 		}
 		sqldb.SetMaxOpenConns(1) // SQLite works best with 1 connection when using modernc.org/sqlite
 		bunDB = bun.NewDB(sqldb, sqlitedialect.New())
+	}
+
+	// Fail at startup, with a clear message, instead of on the first request.
+	pingCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := sqldb.PingContext(pingCtx); err != nil {
+		slog.Error("Failed to reach the database", "err", err)
+		os.Exit(1)
 	}
 
 	DB = bunDB

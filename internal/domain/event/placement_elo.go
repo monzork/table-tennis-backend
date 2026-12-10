@@ -222,7 +222,7 @@ func PlacementEloBonus(t *Event, divisions []*division.Division) map[string]floa
 // just applied to the player's rating.
 func PlacementResults(t *Event, divisions []*division.Division) map[string]PlacementDetail {
 	switch t.Format {
-	case "elimination", "groups_elimination":
+	case "elimination", "groups_elimination", "double_elimination":
 		return knockoutPlacementDetails(t, divisions)
 	case "round_robin":
 		return roundRobinPlacementDetails(t, divisions)
@@ -258,7 +258,8 @@ func resolveTeamSlot(t *Event, slot []*player.Player) []*player.Player {
 	return resolved
 }
 
-// knockoutPlacementDetails walks every finished final/semifinal, keyed by
+// knockoutPlacementDetails walks every finished final/semifinal (or a double
+// elimination's grand_final, which has no semifinals and so no 3rd place; consolation tierN_ stages decide lower places and pay no podium bonus), keyed by
 // its own DivisionID -- an event split into multiple divisions runs one
 // independent bracket (and podium) per division, so each division's final
 // and semifinals are scored with that division's own bonus multiplier.
@@ -267,7 +268,7 @@ func knockoutPlacementDetails(t *Event, divisions []*division.Division) map[stri
 
 	for i := range t.Matches {
 		m := &t.Matches[i]
-		if m.Stage != "final" || m.Status != StatusFinished || m.TeamMatchID != nil || m.WinnerTeam == "" {
+		if (m.Stage != "final" && m.Stage != "grand_final") || m.Status != StatusFinished || m.TeamMatchID != nil || m.WinnerTeam == "" {
 			continue
 		}
 		divID := resolveDivisionID(t, divisions, m.DivisionID, firstPlayer(m.TeamA))
