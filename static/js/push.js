@@ -87,7 +87,7 @@ window.addEventListener('load', () => {
                     if (!sub) subscribeToPush(reg);
                 });
             }
-        }).catch(err => console.log('SW registration failed:', err));
+        }).catch(err => console.error('Service worker registration failed (push notifications and offline cache unavailable):', err));
     }
 
     if (localStorage.getItem('pushPromptDismissed')) return;

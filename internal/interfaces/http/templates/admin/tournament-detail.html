@@ -200,13 +200,13 @@
 </div>
 
 {{/* ── Edit Tournament Modal ── */}}
-<dialog id="edit-tournament-modal" class="modal bg-black/80 backdrop-blur-md">
+<dialog id="edit-tournament-modal" class="modal bg-black/80 backdrop-blur-md" aria-labelledby="edit-tournament-modal-title">
   <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-2xl w-full mx-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
     <button onclick="document.getElementById('edit-tournament-modal').close()"
             class="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
-    <h3 class="text-sm font-black uppercase tracking-widest text-white mb-6">{{t .T "admin.tournament_detail.edit_modal_title"}}</h3>
+    <h3 id="edit-tournament-modal-title" class="text-sm font-black uppercase tracking-widest text-white mb-6">{{t .T "admin.tournament_detail.edit_modal_title"}}</h3>
     <div id="edit-tournament-modal-body"
          hx-get="/admin/tournaments/{{.Tournament.ID}}/edit"
          hx-trigger="openEditModal once"
@@ -218,13 +218,13 @@
   </div>
 </dialog>
 {{/* ── Add Singles Event Modal ── */}}
-<dialog id="add-event-to-tournament-modal" class="modal bg-black/80 backdrop-blur-md">
+<dialog id="add-event-to-tournament-modal" class="modal bg-black/80 backdrop-blur-md" aria-labelledby="add-event-to-tournament-modal-title">
   <div class="bg-[#111] border border-white/10 rounded-3xl p-8 max-w-lg w-full mx-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
     <button onclick="document.getElementById('add-event-to-tournament-modal').close()"
             class="absolute top-5 right-5 text-gray-400 hover:text-white transition-colors">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
-    <h3 class="text-sm font-black uppercase tracking-widest text-white mb-6">{{t .T "admin.tournament_detail.add_event_modal_title"}}</h3>
+    <h3 id="add-event-to-tournament-modal-title" class="text-sm font-black uppercase tracking-widest text-white mb-6">{{t .T "admin.tournament_detail.add_event_modal_title"}}</h3>
     <form hx-post="/events" hx-swap="none"
           hx-on::after:request="if(event.target === this && event.detail.ctx.response.raw.ok) { location.reload(); }"
           class="space-y-4">

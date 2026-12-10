@@ -42,7 +42,7 @@
 </div>
 
 <!-- Add Modal -->
-<dialog id="add-tournament-modal" class="modal bg-black/80 backdrop-blur-md">
+<dialog id="add-tournament-modal" class="modal bg-black/80 backdrop-blur-md" aria-label="{{t .T "a11y.dialog"}}">
     <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-2xl w-full relative shadow-2xl overflow-y-auto max-h-[90vh]">
         <button hx-on:click="document.getElementById('add-tournament-modal').close()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>

@@ -1,32 +1,30 @@
-const CACHE_NAME = 'open-tdm-v2';
+const CACHE_NAME = 'open-tdm-v3';
+// Only files that exist at fixed URLs. Stylesheets and scripts carry a ?v= hash
+// that changes with the file, so they are cached the first time they are fetched.
 const ASSETS_TO_CACHE = [
-  '/static/dist/tailwind.css?v=5',
-  '/static/js/vendor/htmx.min.js?v=2.0.11',
-  '/static/js/vendor/htmx-ext-ws.min.js?v=2.0.4',
   '/static/fonts/outfit.css',
   '/open_tdm.jpeg',
   '/favicon.ico',
   '/static/manifest.json'
 ];
 
-self.addEventListener('install', tournament => {
-  tournament.waitUntil(
+self.addEventListener('install', event => {
+  event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS_TO_CACHE))
+      // One missing file must not fail the whole install, as cache.addAll would.
+      .then(cache => Promise.allSettled(ASSETS_TO_CACHE.map(url => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', tournament => {
-  tournament.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(
-        keys.filter(key => key !== CACHE_NAME)
-            .map(key => caches.delete(key))
-      );
-    })
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', tournament => {
@@ -40,10 +38,10 @@ self.addEventListener('fetch', tournament => {
     tournament.respondWith(
       caches.match(tournament.request).then(cachedResponse => {
         return cachedResponse || fetch(tournament.request).then(response => {
-          return caches.open(CACHE_NAME).then(cache => {
-            cache.put(tournament.request, response.clone());
-            return response;
-          });
+          if (!response || !response.ok) return response;
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(tournament.request, copy)).catch(() => {});
+          return response;
         });
       })
     );

@@ -7,9 +7,11 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/png" href="/static/icon-48.png">
     {{template "layouts/htmx-head"}}
-    <script src="{{asset "js/live.js"}}"></script>
+    <script defer src="{{asset "js/live.js"}}"></script>
     <link href="{{asset "dist/tailwind.css"}}" rel="stylesheet">
     <link href="{{asset "dist/light-theme.css"}}" rel="stylesheet">
+    <link href="{{asset "css/a11y.css"}}" rel="stylesheet">
+    <link href="{{asset "css/admin.css"}}" rel="stylesheet">
     <link id="font-outfit" href="/static/fonts/outfit.css" rel="stylesheet" hx-preserve="true">
     <script>
       // Apply theme early to prevent flash
@@ -27,181 +29,9 @@
       }
     </script>
     
-    <style>
-        /* ── Base (Admin / Dark) Theme ───────────────────────────── */
-        @layer base { body { background-color: #0a0a0a; color: #fff; transition: background .25s, color .25s; } }
-        .glass { background: rgba(18,18,18,.80); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.07); }
-
-        /* ── Projector Theme ─────────────────────────────────────── */
-        body.proj { background-color: #ffffff !important; color: #000 !important; }
-        body.proj .glass {
-            background: #f5f5f5 !important;
-            backdrop-filter: none !important;
-            border: 2px solid #ccc !important;
-        }
-        /* Nav stays dark so the logo stays readable */
-        body.proj nav { background: #111 !important; border-bottom: 3px solid #333 !important; }
-        body.proj nav, body.proj nav * { color: #ffffff !important; }
-
-        /* Hide admin-only controls */
-        body.proj .proj-hide { display: none !important; }
-
-        /* Columns scroll on their own on a screen; on the projector they simply grow */
-        body.proj [data-col] { max-height: none !important; overflow: visible !important; }
-        body.proj .bg-black\/60 { background: rgba(255, 255, 255, .92) !important; }
-
-        /* Tables view on the projector: one big tile per table, readable from the back of the hall */
-        body.proj .proj-tile { background: #fff !important; border: 2px solid #ccc !important; }
-        body.proj .proj-tile > div:first-child span:first-child { font-size: 4rem !important; line-height: 1 !important; }
-        body.proj .proj-tile .text-xs { font-size: 1.4rem !important; line-height: 1.2 !important; }
-        body.proj .proj-tile .text-lg { font-size: 2.2rem !important; }
-
-        /* ---- Typography ---- */
-        body.proj .text-white,
-        body.proj .text-white\/90 { color: #111 !important; }
-        body.proj .text-gray-400,
-        body.proj .text-gray-500,
-        body.proj .text-gray-600 { color: #555 !important; }
-        body.proj .opacity-40 { opacity: .65 !important; }
-        body.proj .opacity-60 { opacity: .75 !important; }
-
-        /* ---- Borders & Backgrounds ---- */
-        body.proj .border-white\/10,
-        body.proj .border-white\/5 { border-color: #ccc !important; }
-        body.proj .bg-black\/20,
-        body.proj .bg-black\/40 { background: #f5f5f5 !important; }
-        body.proj .bg-white\/5,
-        body.proj .bg-white\/3 { background: #fafafa !important; }
-        body.proj .divide-y > * { border-color: #ddd !important; }
-
-        /* ---- Match cards ---- */
-        body.proj .proj-match-card {
-            border: 3px solid #222 !important;
-            border-radius: 14px !important;
-            background: #fff !important;
-        }
-        /* Player slot rows inside match cards */
-        body.proj .proj-player-slot {
-            border: 2px solid #bbb !important;
-            border-radius: 10px !important;
-            background: #f8f8f8 !important;
-            padding: 10px 14px !important;
-        }
-        body.proj .proj-player-slot.proj-winner-slot {
-            background: #f0fdf4 !important;
-            border-color: #16a34a !important;
-        }
-        /* Name text */
-        body.proj .proj-player-name {
-            font-size: 1.25rem !important;
-            font-weight: 900 !important;
-            color: #000 !important;
-            letter-spacing: -.01em !important;
-        }
-        /* Score digit */
-        body.proj .proj-score {
-            font-size: 2.5rem !important;
-            font-weight: 900 !important;
-            line-height: 1 !important;
-            color: #000 !important;
-            min-width: 2ch !important;
-            text-align: right !important;
-        }
-        body.proj .proj-score.proj-winner-score { color: #15803d !important; }
-        /* Elo is noise on projector */
-        body.proj .proj-elo { display: none !important; }
-
-        /* ---- Standings table ---- */
-        body.proj .proj-table th {
-            font-size: .95rem !important;
-            background: #eee !important;
-            color: #333 !important;
-            padding: 14px 18px !important;
-        }
-        body.proj .proj-table td {
-            font-size: 1.2rem !important;
-            font-weight: 700 !important;
-            color: #000 !important;
-            padding: 12px 18px !important;
-        }
-        body.proj .proj-table tbody tr:nth-child(odd) { background: #fafafa !important; }
-
-        /* ---- Section / round labels ---- */
-        body.proj .proj-section-title {
-            font-size: 1.5rem !important;
-            font-weight: 900 !important;
-            color: #000 !important;
-        }
-        body.proj .proj-round-label {
-            font-size: 1rem !important;
-            font-weight: 900 !important;
-            color: #333 !important;
-        }
-
-        /* ---- Winner chip ---- */
-        body.proj .text-green-400 { color: #15803d !important; }
-        body.proj .bg-green-400\/10 { background: #dcfce7 !important; }
-        body.proj .border-green-400\/20 { border-color: #86efac !important; }
-
-        /* ---- Bracket box wider for big text ---- */
-        body.proj .bracket-match { width: 17rem !important; }
-
-        /* ---- Group cards ---- */
-        body.proj [class*="group-card"],
-        body.proj [class*="bg-black"] { background: #fff !important; }
-
-        /* ── Custom HTMX Transitions & CSS Helpers ── */
-        @keyframes toast-lifecycle {
-            0% { transform: translateX(100%); opacity: 0; }
-            8% { transform: translateX(0); opacity: 1; }
-            92% { transform: translateX(0); opacity: 1; }
-            100% { transform: translateX(100%); opacity: 0; display: none; }
-        }
-        .toast-slide-in {
-            animation: toast-lifecycle 4.5s forwards ease-in-out;
-        }
-        body:has(.tournament-checkbox:checked) #bulk-delete-btn {
-            display: inline-flex !important;
-        }
-        body:has(#match-type-selector option[value="doubles"]:checked) #teamA-player2,
-        body:has(#match-type-selector option[value="doubles"]:checked) #teamB-player2 {
-            display: block !important;
-        }
-        
-        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
-
-        /* ── HTMX Loading Indicator ──────────────────────────────────────── */
-        #htmx-loading {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 3px;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
-            background-size: 200% 100%;
-            animation: htmx-loading-bar 1.2s ease-in-out infinite;
-            z-index: 9999;
-        }
-        @keyframes htmx-loading-bar {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-        }
-        .htmx-request #htmx-loading,
-        .htmx-request#htmx-loading { display: block; }
-
-        /* Spinner for buttons / cards during HTMX requests */
-        .htmx-indicator { display: none; }
-        .htmx-request .htmx-indicator,
-        .htmx-request.htmx-indicator { display: inline-block; }
-        
-        #global-spinner.htmx-indicator { display: none; }
-        .htmx-request #global-spinner.htmx-indicator,
-        #global-spinner.htmx-indicator.htmx-request { display: flex; }
-    </style>
 </head>
 <body class="min-h-screen flex flex-col" hx-boost="true">
+    <a href="#main-content" class="skip-link">{{t .T "a11y.skip_to_content"}}</a>
     <!-- Global HTMX Spinner Overlay -->
     <div id="global-spinner" class="htmx-indicator fixed inset-0 z-9999 items-center justify-center bg-black/40 backdrop-blur-xs transition-opacity">
         <div class="bg-black/60 p-6 rounded-3xl border border-white/20 shadow-2xl flex flex-col items-center gap-4">
@@ -212,7 +42,7 @@
             <span class="text-white font-bold tracking-widest text-xs uppercase">{{if eq .Lang "es"}}Procesando...{{else}}Processing...{{end}}</span>
         </div>
     </div>
-    <nav class="glass border-b border-white/10 sticky top-0 z-50">
+    <nav aria-label="{{t .T "a11y.nav_main"}}" class="glass border-b border-white/10 sticky top-0 z-50">
         <div class="container mx-auto px-4 sm:px-6 h-auto sm:h-16 py-3 sm:py-0 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-0">
             <a href="/admin" class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-sm flex items-center justify-center overflow-hidden">
@@ -281,7 +111,7 @@
     <!-- Screen-reader announcement region -->
     <div id="sr-announcements" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
-    <main class="grow container has-[.knockout-bracket]:max-w-none mx-auto px-6 py-10">
+    <main id="main-content" tabindex="-1" class="grow container has-[.knockout-bracket]:max-w-none mx-auto px-6 py-10">
         {{embed}}
     </main>
 
@@ -289,10 +119,10 @@
     <div id="toast-container" popover="manual" class="fixed inset-auto top-6 right-6 overflow-visible bg-transparent text-inherit space-y-3 pointer-tournaments-none"></div>
 
     <!-- Global Styled Confirm Modal (replaces native browser confirm() for hx-confirm) -->
-    <dialog id="global-confirm-modal" class="modal bg-black/80 backdrop-blur-md">
+    <dialog id="global-confirm-modal" aria-labelledby="global-confirm-title" class="modal bg-black/80 backdrop-blur-md">
         <div class="bg-club-panel p-8 rounded-3xl border border-white/10 shadow-2xl max-w-sm w-full mx-4 text-center relative overflow-hidden">
             <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-3xl pointer-tournaments-none"></div>
-            <h3 class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t .T "admin.confirm.title"}}</h3>
+            <h3 id="global-confirm-title" class="text-xl font-black uppercase tracking-widest text-white mb-4">{{t .T "admin.confirm.title"}}</h3>
             <p id="global-confirm-msg" class="text-sm text-gray-400 font-mono mb-8 whitespace-pre-wrap leading-relaxed"></p>
             <form method="dialog" class="flex gap-4 relative z-10">
                 <button value="cancel" class="flex-1 bg-white/5 hover:bg-white/10 text-white font-bold py-3 rounded-xl uppercase tracking-widest text-xs transition-colors border border-white/10">{{t .T "admin.confirm.cancel"}}</button>

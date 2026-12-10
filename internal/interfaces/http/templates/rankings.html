@@ -131,12 +131,12 @@
 </div>
 
 <!-- Rules Modal -->
-<dialog id="rules-modal" class="modal bg-black/80 backdrop-blur-md">
+<dialog id="rules-modal" class="modal bg-black/80 backdrop-blur-md" aria-labelledby="rules-modal-title">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-lg w-full relative shadow-2xl">
     <button onclick="document.getElementById('rules-modal').close()" class="absolute top-6 right-6 text-gray-400 hover:text-white transition-colors">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
     </button>
-    <h3 class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-6">{{t .T "rankings.div_rules_modal_title"}}</h3>
+    <h3 id="rules-modal-title" class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-6">{{t .T "rankings.div_rules_modal_title"}}</h3>
     
     <div class="space-y-4">
       {{if gt (len .Divisions) 0}}

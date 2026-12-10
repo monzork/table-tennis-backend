@@ -396,12 +396,12 @@
   </section>
 
   <!-- Add Team Modal -->
-  <dialog id="add-team-modal" class="modal bg-black/80 backdrop-blur-xs">
+  <dialog id="add-team-modal" class="modal bg-black/80 backdrop-blur-xs" aria-labelledby="add-team-modal-title">
     <div class="bg-club-panel border border-white/10 p-6 rounded-2xl max-w-sm w-full relative shadow-2xl">
       <button hx-on:click="document.getElementById('add-team-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
-      <h3 class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.create_team_modal_title"}}</h3>
+      <h3 id="add-team-modal-title" class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.create_team_modal_title"}}</h3>
       <form hx-post="/admin/events/{{.Event.ID}}/teams" class="space-y-4" hx-on:submit="document.getElementById('add-team-modal').close()">
         <div class="space-y-2">
           <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.team_name_label"}}</label>
@@ -416,12 +416,12 @@
   {{end}}
 
   <!-- Add Official Modal -->
-  <dialog id="add-official-modal" class="modal bg-black/80 backdrop-blur-xs">
+  <dialog id="add-official-modal" class="modal bg-black/80 backdrop-blur-xs" aria-labelledby="add-official-modal-title">
     <div class="bg-club-panel border border-white/10 p-6 rounded-2xl max-w-sm w-full relative shadow-2xl">
       <button hx-on:click="document.getElementById('add-official-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
-      <h3 class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.add_official_modal_title"}}</h3>
+      <h3 id="add-official-modal-title" class="text-xl font-extrabold uppercase mb-4 tracking-tighter">{{t .T "admin.event_detail.add_official_modal_title"}}</h3>
       <form hx-post="/admin/events/{{.Event.ID}}/officials" class="space-y-4" hx-on:submit="document.getElementById('add-official-modal').close()">
         <div class="space-y-2">
           <label class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_detail.select_player_label"}}</label>
@@ -437,12 +437,12 @@
   </dialog>
 
   <!-- Edit Seeded Elo Modal -->
-  <dialog id="edit-elo-modal" class="modal bg-black/80 backdrop-blur-xs">
+  <dialog id="edit-elo-modal" class="modal bg-black/80 backdrop-blur-xs" aria-labelledby="edit-elo-modal-title">
     <div class="bg-club-panel border border-white/10 p-6 rounded-2xl max-w-sm w-full relative shadow-2xl">
       <button hx-on:click="document.getElementById('edit-elo-modal').close()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
-      <h3 class="text-xl font-extrabold uppercase mb-1 tracking-tighter">{{t .T "admin.event_detail.correct_elo_title"}}</h3>
+      <h3 id="edit-elo-modal-title" class="text-xl font-extrabold uppercase mb-1 tracking-tighter">{{t .T "admin.event_detail.correct_elo_title"}}</h3>
       <p id="elo-edit-name" class="text-xs text-gray-500 mb-4"></p>
       <form hx-post="/admin/events/{{.Event.ID}}/participants/elo-before"
         hx-swap="none"
@@ -520,7 +520,7 @@
 
 
 {{/* ── Score Entry Modal ── */}}
-<dialog id="score-modal" class="modal bg-black/80 backdrop-blur-md">
+<dialog id="score-modal" class="modal bg-black/80 backdrop-blur-md" aria-label="{{t .T "a11y.dialog"}}">
   <div class="bg-club-panel border border-white/10 rounded-3xl max-w-md w-full relative shadow-2xl" id="score-modal-content">
     <div class="flex items-center justify-between px-8 pt-7 pb-0">
       <span class="text-[10px] font-bold uppercase tracking-widest text-gray-500">{{t .T "board.score_entry"}}</span>
@@ -537,7 +537,7 @@
 </dialog>
 
 {{/* ── Edit Modal ── */}}
-<dialog id="edit-modal" class="modal bg-black/80 backdrop-blur-md">
+<dialog id="edit-modal" class="modal bg-black/80 backdrop-blur-md" aria-label="{{t .T "a11y.dialog"}}">
   <div class="bg-club-panel border border-white/10 p-8 rounded-3xl max-w-2xl w-full relative shadow-2xl overflow-y-auto max-h-[90vh]" id="edit-modal-content">
     <button onclick="document.getElementById('edit-modal').close()" class="absolute top-6 right-6 text-gray-400 hover:text-white">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>

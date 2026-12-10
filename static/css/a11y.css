@@ -1,0 +1,55 @@
+/*
+  Accessibility layer, loaded after dist/tailwind.css (a prebuilt file) and
+  dist/light-theme.css by the public and admin layouts. Mirrors the focus rule
+  in src/tailwind.css, so a rebuild of the Tailwind bundle keeps it.
+*/
+
+/* Keyboard focus indicator. Unlayered, so it also beats focus:outline-hidden
+   on the many buttons and links that otherwise show nothing. */
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+html[data-theme='light'] :focus-visible {
+  outline-color: #1d4ed8;
+}
+dialog.modal:focus-visible,
+main:focus-visible {
+  outline: none;
+}
+
+/* Skip link: off screen until it receives keyboard focus. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 10000;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* Text never smaller than 12px, and greys readable on the dark backgrounds
+   (gray-500/600 are 4.0:1 and 2.4:1 on #0a0a0a). Inside the utilities layer
+   with :where(), so hover:text-* utilities still win. */
+@layer utilities {
+  .text-\[7px\],
+  .text-\[8px\],
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 12px;
+  }
+  :where(html:not([data-theme='light'])) .text-gray-500 {
+    color: #9ca3af;
+  }
+  :where(html:not([data-theme='light'])) .text-gray-600 {
+    color: #8b93a1;
+  }
+}
