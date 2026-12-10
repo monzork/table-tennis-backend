@@ -285,7 +285,7 @@ func (r *MatchRepository) findOrCreate(ctx context.Context, tUUID, p1UUID, p2UUI
 		// One query for both teams; the smallest player_id per team wins.
 		var tps []TeamPlayerModel
 		if err := db.NewSelect().Model(&tps).
-			Where("team_id IN (?)", bun.In([]uuid.UUID{p1UUID, p2UUID})).
+			Where("team_id IN (?)", bun.List([]uuid.UUID{p1UUID, p2UUID})).
 			OrderExpr("player_id").Scan(ctx); err != nil {
 			return "", err
 		}
