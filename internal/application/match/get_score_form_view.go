@@ -88,7 +88,7 @@ func (uc *GetScoreFormViewUseCase) Execute(
 	var tourney *event.Event
 	var found *event.Match
 	var wg sync.WaitGroup
-	if isValidID(matchID) {
+	if IsValidMatchID(matchID) {
 		wg.Go(func() { found, _ = uc.matchRepo.GetByID(ctx, matchID) })
 	}
 	if tID != "" {
@@ -122,7 +122,7 @@ func (uc *GetScoreFormViewUseCase) Execute(
 			// Ensure parent match & sub-matches exist. p1Id/p2Id are team IDs here;
 			// CreateMatchUseCase resolves team-based matches by team ID via its own
 			// teamPlayersMap, so it must receive the team IDs directly, not their players' IDs.
-			if !isValidID(matchID) && tourney != nil {
+			if !IsValidMatchID(matchID) && tourney != nil {
 				var teamAExists, teamBExists bool
 				for _, team := range tourney.Teams {
 					if team.ID == p1Id {
@@ -142,7 +142,7 @@ func (uc *GetScoreFormViewUseCase) Execute(
 					}
 				}
 			}
-			if isValidID(matchID) {
+			if IsValidMatchID(matchID) {
 				var teamA, teamB *event.Team
 				for _, team := range tourney.Teams {
 					if team.ID == p1Id {
@@ -344,6 +344,8 @@ func (uc *GetScoreFormViewUseCase) Execute(
 	}, nil
 }
 
-func isValidID(id string) bool {
+// IsValidMatchID is false for an empty id and for the literals a client sends
+// when it has no match yet.
+func IsValidMatchID(id string) bool {
 	return id != "" && id != "nil" && id != "null" && id != "undefined"
 }

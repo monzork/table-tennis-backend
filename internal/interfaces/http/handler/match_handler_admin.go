@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	matchApp "table-tennis-backend/internal/application/match"
 	"table-tennis-backend/internal/interfaces/http/web"
 
 	"table-tennis-backend/internal/application/notification"
@@ -93,7 +94,7 @@ func (h *MatchHandler) Finish(c *web.Ctx) error {
 		return web.NewError(web.StatusNotFound, "match not found")
 	}
 
-	t, err := h.tournamentRepo.GetByID(c.Context(), mModel.EventID)
+	t, err := h.eventRepo.GetByID(c.Context(), mModel.EventID)
 	if err != nil {
 		return ErrorHandler(err)
 	}
@@ -133,7 +134,7 @@ func (h *MatchHandler) Finish(c *web.Ctx) error {
 	})
 
 	// Re-fetch event to render updated row
-	t, err = h.tournamentRepo.GetByID(c.Context(), mModel.EventID)
+	t, err = h.eventRepo.GetByID(c.Context(), mModel.EventID)
 	if err != nil {
 		return ErrorHandler(err)
 	}
@@ -163,30 +164,20 @@ func (h *MatchHandler) UpdateScore(c *web.Ctx) error {
 		if matchID == "" {
 			matchID = c.FormValue("matchId")
 		}
-
-		parent, err := h.matchRepo.GetByID(c.Context(), matchID)
-		if err != nil {
-			return web.NewError(web.StatusNotFound, "parent match not found: "+err.Error())
-		}
-
-		t, err := h.tournamentRepo.GetMeta(c.Context(), parent.EventID)
-		if err != nil {
-			return web.NewError(web.StatusInternalServerError, "event not found: "+err.Error())
-		}
-
-		teamFormat := t.TeamFormat
-		if teamFormat == "" {
-			teamFormat = "olympic"
-		}
-
-		squadA, okA := squadFromForm(c, "a", teamFormat)
-		squadB, okB := squadFromForm(c, "b", teamFormat)
-		if !okA || !okB {
+		res, err := h.updateSquadsUC.Execute(c.Context(), matchApp.UpdateSquadsCommand{
+			MatchID: matchID,
+			SquadA:  squadFromForm(c, "a"),
+			SquadB:  squadFromForm(c, "b"),
+		})
+		var step *matchApp.StepError
+		switch {
+		case errors.Is(err, matchApp.ErrSquadIncomplete):
 			return web.NewError(web.StatusBadRequest, "All required players must be selected for each team")
-		}
-
-		err = h.teamMatchUC.UpdateTeamSquads(c.Context(), matchID, squadA, squadB, teamFormat, parent.Stage)
-		if err != nil {
+		case errors.As(err, &step) && step.Step == matchApp.StepMatch:
+			return web.NewError(web.StatusNotFound, "parent match not found: "+err.Error())
+		case errors.As(err, &step) && step.Step == matchApp.StepEvent:
+			return web.NewError(web.StatusInternalServerError, "event not found: "+err.Error())
+		case err != nil:
 			return web.NewError(web.StatusInternalServerError, err.Error())
 		}
 
@@ -198,7 +189,7 @@ func (h *MatchHandler) UpdateScore(c *web.Ctx) error {
 		})
 
 		// Re-render the team matchup form in-place
-		return h.renderTeamMatchForm(c, matchID, c.FormValue("tournamentId"), parent.Stage)
+		return h.renderTeamMatchForm(c, matchID, c.FormValue("tournamentId"), res.Stage)
 	}
 
 	if side := c.FormValue("walkover"); side != "" {
@@ -280,94 +271,43 @@ func (h *MatchHandler) UpdateScore(c *web.Ctx) error {
 		matchID = body.MatchID
 	}
 
-	// If still no matchID, look for existing match first, then create on the fly
-	if matchID == "" && body.P1Id != "" && body.P2Id != "" {
-		// Try to find existing match for these players
-		existing, err := h.matchRepo.GetMatchByParticipants(c.Context(), body.EventID, body.P1Id, body.P2Id, body.Stage)
-		if err == nil && existing != nil {
-			matchID = existing.ID
-		}
-
-		if matchID == "" {
-			matchType := "singles"
-			if t, err := h.tournamentRepo.GetMeta(c.Context(), body.EventID); err == nil {
-				matchType = t.MatchType()
-			}
-
-			m, err := h.createUC.Execute(c.Context(), body.EventID, matchType, []string{body.P1Id}, []string{body.P2Id}, body.Stage)
-			if err == nil {
-				matchID = m.ID
-			} else {
-				return web.NewError(web.StatusInternalServerError, "Failed to create match: "+err.Error())
-			}
-		}
-	}
 	// Also accept form multi-values
 	if len(body.Scores) == 0 {
 		for _, s := range c.Request().PostArgs().PeekMulti("scores[]") {
 			body.Scores = append(body.Scores, string(s))
 		}
 	}
-
-	// Support split A/B scores from HTMX form
 	if len(body.Scores) == 0 {
-		as := c.Request().PostArgs().PeekMulti("scores[]_a")
-		bs := c.Request().PostArgs().PeekMulti("scores[]_b")
-		for i := 0; i < len(as) && i < len(bs); i++ {
-			aStr := string(as[i])
-			bStr := string(bs[i])
-			if aStr != "" && bStr != "" {
-				body.Scores = append(body.Scores, aStr+"-"+bStr)
-			}
-		}
-	}
-	if body.Stage == "" {
-		body.Stage = "group"
+		body.Scores = scoresFromPairs(c)
 	}
 
-	// Update referee and table number metadata if provided
-	refereeIDStr := c.FormValue("refereeId")
-	tableNumberStr := c.FormValue("tableNumber")
-	if matchID != "" && matchID != "nil" && matchID != "null" && matchID != "undefined" {
-		var refereePtr *string
-		if refereeIDStr != "" {
-			refereePtr = &refereeIDStr
-		}
-
-		var tableNumPtr *int
-		if tableNumberStr != "" {
-			if tNum, err := strconv.Atoi(tableNumberStr); err == nil {
-				if h.updateScoreUC.TableTaken(c.Context(), body.EventID, matchID, tNum) {
-					c.Set("HX-Trigger", toastTrigger(msg(c, "msg.table_occupied"), "error"))
-					return web.NewError(web.StatusBadRequest, "Table is occupied")
-				}
-				tableNumPtr = &tNum
-			}
-		}
-
-		_ = h.matchRepo.UpdateMetadata(c.Context(), matchID, refereePtr, tableNumPtr)
-	}
-
-	var prevStatus event.Status
-	if mUUID, err := uuid.Parse(matchID); err == nil {
-		if prevMatch, err := h.matchRepo.GetState(c.Context(), mUUID.String()); err == nil {
-			prevStatus = prevMatch.Status
-		}
-	}
-
-	isForfeit := c.FormValue("forfeit") == "true"
-	if err := h.updateScoreUC.Execute(c.Context(), matchID, body.Scores, body.EventID, body.Stage, isForfeit); err != nil {
+	res, err := h.submitScoreUC.SubmitAdmin(c.Context(), matchApp.SubmitScoreCommand{
+		MatchID:     matchID,
+		EventID:     body.EventID,
+		Stage:       body.Stage,
+		P1ID:        body.P1Id,
+		P2ID:        body.P2Id,
+		Scores:      body.Scores,
+		RefereeID:   c.FormValue("refereeId"),
+		TableNumber: formTable(c),
+		Forfeit:     c.FormValue("forfeit") == "true",
+	})
+	var step *matchApp.StepError
+	switch {
+	case errors.Is(err, matchApp.ErrTableTaken):
+		c.Set("HX-Trigger", toastTrigger(msg(c, "msg.table_occupied"), "error"))
+		return web.NewError(web.StatusBadRequest, "Table is occupied")
+	case errors.As(err, &step) && step.Step == matchApp.StepCreate:
+		return web.NewError(web.StatusInternalServerError, "Failed to create match: "+err.Error())
+	case err != nil:
 		return ErrorHandler(err)
 	}
+	matchID, body.Stage = res.MatchID, res.Stage
+	prevStatus, scored := res.PrevStatus, res.After
 
 	// Broadcast real-time update to all bracket viewers for this event
 	var nameA, nameB string
-	var scored *event.Match
-	if mUUID, err := uuid.Parse(matchID); err == nil {
-		scored, _ = h.matchRepo.GetState(c.Context(), mUUID.String())
-	}
-
-	if t, err := h.tournamentRepo.GetByID(c.Context(), body.EventID); err == nil {
+	if t, err := h.eventRepo.GetByID(c.Context(), body.EventID); err == nil {
 		for i := range t.Matches {
 			if t.Matches[i].ID == matchID {
 				matched := &t.Matches[i]
@@ -398,8 +338,7 @@ func (h *MatchHandler) UpdateScore(c *web.Ctx) error {
 	}
 
 	// If this was a sub-match, return to the team matchup form instead of refreshing
-	mUUID, _ := uuid.Parse(matchID)
-	if scored, err := h.matchRepo.GetState(c.Context(), mUUID.String()); err == nil && scored.TeamMatchID != nil {
+	if scored != nil && scored.TeamMatchID != nil {
 		return h.renderTeamMatchForm(c, *scored.TeamMatchID, body.EventID, body.Stage)
 	}
 
@@ -463,11 +402,11 @@ func (h *MatchHandler) Start(c *web.Ctx) error {
 	var t *event.Event
 	var err error
 
-	if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
+	if !matchApp.IsValidMatchID(matchID) {
 		// Try to create from tournamentId, p1Id, p2Id, stage
 		if tID != "" && p1Id != "" && p2Id != "" {
 			matchType := "singles"
-			if t, err = h.tournamentRepo.GetByID(c.Context(), tID); err == nil {
+			if t, err = h.eventRepo.GetByID(c.Context(), tID); err == nil {
 				matchType = t.MatchType()
 			}
 			newID, err := h.matchRepo.FindOrCreateMatch(c.Context(), tID, p1Id, p2Id, stage, matchType)
@@ -486,12 +425,12 @@ func (h *MatchHandler) Start(c *web.Ctx) error {
 		}
 	}
 
-	if matchID == "" || matchID == "nil" || matchID == "null" || matchID == "undefined" {
+	if !matchApp.IsValidMatchID(matchID) {
 		return web.NewError(web.StatusNotFound, "Match not found")
 	}
 
 	if t == nil && tID != "" {
-		t, err = h.tournamentRepo.GetByID(c.Context(), tID)
+		t, err = h.eventRepo.GetByID(c.Context(), tID)
 		if err != nil {
 			return ErrorHandler(err)
 		}
@@ -527,13 +466,7 @@ func (h *MatchHandler) Start(c *web.Ctx) error {
 		}
 	}
 
-	var tableNumber *int
-	manualTableStr := c.FormValue("tableNumber")
-	if manualTableStr != "" {
-		if tNum, err := strconv.Atoi(manualTableStr); err == nil {
-			tableNumber = &tNum
-		}
-	}
+	tableNumber := formTable(c)
 
 	cmd := event.StartMatchCommand{
 		MatchID:     matchID,
@@ -612,7 +545,7 @@ func (h *MatchHandler) Start(c *web.Ctx) error {
 			strconv.QuoteToASCII(res.PlayerAName), strconv.QuoteToASCII(res.PlayerBName), strconv.QuoteToASCII(tblNum), strconv.QuoteToASCII(stage), strconv.QuoteToASCII(divisionName)))
 	}
 
-	t, err = h.tournamentRepo.GetByID(c.Context(), tID)
+	t, err = h.eventRepo.GetByID(c.Context(), tID)
 	if err != nil {
 		return ErrorHandler(err)
 	}

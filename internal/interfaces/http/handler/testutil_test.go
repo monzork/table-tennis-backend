@@ -198,7 +198,7 @@ func SetupTestApp() (*web.App, *bun.DB, *web.SessionStore, error) {
 	startMatchUC := match.NewStartMatchUseCase(matchRepo, tournamentRepo, eventRepo, createMatchUC)
 	pushSubRepo := bunRepo.NewPushSubscriptionRepository(db)
 	broadcastPushUC := notification.NewBroadcastPushNotificationUseCase(pushSubRepo, webpushInfra.NewSender("test-pubkey", "test-privkey"))
-	matchHandler := handler.NewMatchHandler(createMatchUC, updateScoreUC, playerRepo, matchRepo, tournamentRepo, eventRepo, finishTournamentUC, broadcastPushUC, teamMatchUC, startMatchUC, divisionRepo)
+	matchHandler := handler.NewMatchHandler(createMatchUC, updateScoreUC, playerRepo, matchRepo, tournamentRepo, finishTournamentUC, broadcastPushUC, teamMatchUC, startMatchUC, divisionRepo)
 
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(svgchartinfra.NewSVGGenerator())
 	rankMovementUC := leaderboard.NewGetRankMovementUseCase(tournamentRepo)
