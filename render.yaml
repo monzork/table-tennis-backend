@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: table-tennis-backend
+    name: opentdmni
     env: docker
     plan: free # Can be 'free' because we use external Postgres
     region: ohio
