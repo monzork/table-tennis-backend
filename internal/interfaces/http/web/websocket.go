@@ -12,6 +12,9 @@ type Conn = websocket.Conn
 // TextMessage is the type of a text frame.
 const TextMessage = websocket.TextMessage
 
+// PingMessage is the type of a ping control frame.
+const PingMessage = websocket.PingMessage
+
 // WebSocket upgrades the request and runs fn on the connection until it
 // returns. fn reads the route parameters through c; the response is not
 // buffered once the connection is taken over. Origins are not checked here:
