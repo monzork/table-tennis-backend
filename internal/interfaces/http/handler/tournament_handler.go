@@ -443,7 +443,7 @@ func (h *TournamentHandler) Update(c *web.Ctx) error {
 			})
 		}
 		if err := h.editEvents.Execute(c.Context(), cmd); err != nil {
-			for _, known := range []error{tournament.ErrEventNotEmpty, tournament.ErrEventHasPlay, tournament.ErrRankingHasPlay, tournament.ErrInvalidDivision} {
+			for _, known := range []error{tournament.ErrEventNotEmpty, tournament.ErrEventHasPlay, tournament.ErrRankingHasPlay} {
 				if errors.Is(err, known) {
 					return web.NewError(web.StatusBadRequest, err.Error())
 				}

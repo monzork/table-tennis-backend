@@ -81,11 +81,14 @@ func TestEditTournamentEvents(t *testing.T) {
 		t.Fatalf("changed: %d %+v", len(got), b)
 	}
 
-	// Turning ranking on needs a division, and nothing is applied without one.
+	// Turning ranking on with no division is allowed: Elo counts, no division split.
 	form = base()
 	form.Del("skipElo")
-	if code, body := s.do("PUT", url_, form); code != 400 || !strings.Contains(body, "division") {
-		t.Errorf("no division: %d %s", code, body)
+	if code, body := s.do("PUT", url_, form); code != 302 {
+		t.Fatalf("no division: %d %s", code, body)
+	}
+	if p, _ := parents.GetByID(ctx, parent.ID); p.SkipElo || len(p.DivisionIDs) != 1 || p.DivisionIDs[0] != "none" {
+		t.Errorf("no division not stored as none: %+v", p)
 	}
 	form["divisionIds[]"] = []string{uuid.NewString()}
 	form["youthCategories[]"] = []string{"u13"}

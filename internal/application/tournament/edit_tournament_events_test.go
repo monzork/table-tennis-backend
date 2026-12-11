@@ -150,7 +150,6 @@ func TestEditTournamentEventsUseCase(t *testing.T) {
 
 	for want, bad := range map[error]func(*tournament.EditEventsCommand){
 		tournament.ErrEventNotEmpty:                func(c *tournament.EditEventsCommand) { c.Youth = nil },
-		tournament.ErrInvalidDivision:              func(c *tournament.EditEventsCommand) { c.SkipElo = false },
 		tournamentdomain.ErrInvalidTournamentDates: func(c *tournament.EditEventsCommand) { c.StartDate, c.EndDate = "2026-12-09", "2026-12-01" },
 	} {
 		c := keep
