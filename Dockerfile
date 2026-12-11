@@ -9,7 +9,7 @@ WORKDIR /app
 
 # Leverage Docker layer caching: download deps before copying source
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 # Copy the rest of the application source code
 COPY . .
@@ -18,7 +18,11 @@ COPY . .
 # - CGO_ENABLED=0: safe because modernc.org/sqlite is a pure-Go driver
 # - trimpath: strips local file paths from the binary (security + reproducibility)
 # - -s -w: strip debug info and DWARF tables → ~30% smaller binary
-RUN CGO_ENABLED=0 GOOS=linux go build \
+# The cache mounts keep Go's module and compile caches between builds, so a code
+# change recompiles only the packages it touched instead of everything.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build \
     -trimpath \
     -ldflags="-s -w" \
     -o server \

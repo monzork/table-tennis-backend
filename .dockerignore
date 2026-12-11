@@ -3,6 +3,7 @@
 .gitignore
 
 # Go
+**/*_test.go
 tmp/
 vendor/
 **/*.test
@@ -32,3 +33,9 @@ table_tennis.db*
 coverage.*
 *.test
 node_modules/
+
+# Not needed to build or run (a change here would otherwise bust the build cache)
+.github/
+scripts/
+docs/
+*.md
