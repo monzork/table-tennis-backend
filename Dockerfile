@@ -27,7 +27,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 # ── Final stage ───────────────────────────────────────────────────────────────
 # TODO: pin both base images by digest (FROM image:tag@sha256:...) once resolved
 # with network access; tags are mutable.
-FROM alpine:3.22
+FROM alpine:3.25
 
 # Runtime dependencies: timezone data + CA certificates (for HTTPS outbound calls)
 RUN apk add --no-cache tzdata ca-certificates
