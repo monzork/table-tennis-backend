@@ -1,5 +1,5 @@
 # ── Build stage ───────────────────────────────────────────────────────────────
-FROM golang:1.26.12-alpine AS builder
+FROM golang:1.27.4-alpine AS builder
 
 # The image's toolchain matches go.mod (1.26.11), so never download another one.
 # Bump the image tag together with go.mod's go directive.
