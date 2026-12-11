@@ -59,7 +59,7 @@ jobs:
       # No separate vet/build steps: golangci-lint runs govet and compiles
       # everything, and the test run below builds it all again.
       - name: Lint
-        uses: golangci/golangci-lint-action@v8
+        uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15.0
 
