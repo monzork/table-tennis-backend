@@ -56,12 +56,8 @@ jobs:
             exit 1
           fi
 
-      - name: Vet
-        run: go vet ./...
-
-      - name: Build
-        run: go build ./...
-
+      # No separate vet/build steps: golangci-lint runs govet and compiles
+      # everything, and the test run below builds it all again.
       - name: Lint
         uses: golangci/golangci-lint-action@v8
         with:
@@ -110,8 +106,12 @@ jobs:
   # bracket seeding grid and the page/DB-failure simulations): they run in the
   # coverage job and have no concurrency for the detector to look at.
   race:
-    name: Race detector
+    name: Race detector (${{ matrix.job }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
 
@@ -140,6 +140,10 @@ jobs:
       # service container was deliberately not added: it would need the suite's
       # DB setup to be Postgres-aware, which is not a low-risk CI-only change.
       - name: Test with -race
+        env:
+          SHARDS: 6
+          JOBS: 3
+          JOB: ${{ matrix.job }}
         run: scripts/test.sh -race -skip 'TestKnockoutSeeds_|TestChampionshipSimulation|TestPagesSurviveDatabaseFailures'
 
   # Each cmd/migrate_0NN.go is a one-off `//go:build ignore` script, so the only
