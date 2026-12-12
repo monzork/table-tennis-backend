@@ -1,0 +1,9 @@
+{{- /* Set score inputs shared by the admin and public forms. Params: T, Sets, Large (public form's bigger inputs). */ -}}
+{{range .Sets}}
+<div class="set-row flex items-center gap-3 transition-opacity duration-200">
+    <span class="text-xs font-bold text-gray-500 w-10 text-right uppercase tracking-widest">{{t $.T "score_form.set"}} {{.Number}}</span>
+    <input name="scores[]_a" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" placeholder="A" aria-label="{{t $.T "score_form.set"}} {{.Number}} A" value="{{.ScoreA}}" class="score-input{{if $.Large}} score-input-lg{{end}}">
+    <span class="text-gray-600 font-bold text-lg" aria-hidden="true">–</span>
+    <input name="scores[]_b" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="99" placeholder="B" aria-label="{{t $.T "score_form.set"}} {{.Number}} B" value="{{.ScoreB}}" class="score-input{{if $.Large}} score-input-lg{{end}}">
+</div>
+{{end}}

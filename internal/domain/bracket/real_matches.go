@@ -57,7 +57,7 @@ type bracketPair struct {
 // to the final, prefixed per tier the same way buildBracketRounds computes
 // stageNameCurrent below.
 func eliminationStageOrder(tier int) []string {
-	stages := []string{"r32", "r16", "quarterfinal", "semifinal", "final"}
+	stages := []string{"r128", "r64", "r32", "r16", "quarterfinal", "semifinal", "final"}
 	if tier <= 0 {
 		return stages
 	}
@@ -111,9 +111,10 @@ func matchesAtStageForRoster(t *event.Event, stage string, roster map[string]boo
 
 // stageNameForCount maps a round's pair count to its stage name, the same
 // convention buildBracketRounds's stageNameCurrent uses (8 pairs = r16, 4 =
-// quarterfinal, 2 = semifinal, 1 = final, everything else = r32).
+// quarterfinal, 2 = semifinal, 1 = final, 16 = r32, 32 = r64, 64 = r128; any
+// larger round is named rN after its player count so it never collides).
 func stageNameForCount(pairCount, tier int) string {
-	name := "r32"
+	name := fmt.Sprintf("r%d", max(pairCount, 16)*2)
 	switch pairCount {
 	case 8:
 		name = "r16"

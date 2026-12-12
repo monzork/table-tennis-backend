@@ -35,6 +35,7 @@ type mockMatchRepo struct {
 	getSubMatchesErr error
 	findOrCreateID   string
 	findOrCreateErr  error
+	onGetByID        func(*eventdomain.Match)
 }
 
 func newMockMatchRepo() *mockMatchRepo {
@@ -76,7 +77,11 @@ func (m *mockMatchRepo) GetByID(ctx context.Context, id string) (*eventdomain.Ma
 	if !ok {
 		return nil, errors.New("match not found")
 	}
-	return match, nil
+	if m.onGetByID != nil {
+		m.onGetByID(match)
+	}
+	cp := *match // a real repository returns a fresh copy on every read
+	return &cp, nil
 }
 func (m *mockMatchRepo) GetSubMatches(ctx context.Context, parentMatchID string) ([]*eventdomain.Match, error) {
 	if m.getSubMatchesErr != nil {
@@ -85,6 +90,12 @@ func (m *mockMatchRepo) GetSubMatches(ctx context.Context, parentMatchID string)
 	return m.subMatches[parentMatchID], nil
 }
 func (m *mockMatchRepo) GetMatchByParticipants(ctx context.Context, tournamentID, p1ID, p2ID, stage string) (*eventdomain.Match, error) {
+	for _, x := range m.matches {
+		if x.EventID == tournamentID && x.Stage == stage && len(x.TeamA) > 0 && len(x.TeamB) > 0 &&
+			((x.TeamA[0].ID == p1ID && x.TeamB[0].ID == p2ID) || (x.TeamA[0].ID == p2ID && x.TeamB[0].ID == p1ID)) {
+			return x, nil
+		}
+	}
 	return nil, nil
 }
 func (m *mockMatchRepo) UpdateScore(ctx context.Context, id string, sets []eventdomain.MatchSet, stageRule eventdomain.StageRule, isForfeit bool) error {
@@ -106,6 +117,8 @@ func (m *mockMatchRepo) ProposeScore(ctx context.Context, matchID string, sets [
 	if match, ok := m.matches[matchID]; ok {
 		match.ProposedSets = sets
 		match.ProposedByPlayerID = &proposedByPlayerID
+		now := time.Now()
+		match.ProposedAt = &now
 	}
 	return nil
 }

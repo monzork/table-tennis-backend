@@ -479,14 +479,7 @@ func (h *AccountHandler) ProposeScore(c *web.Ctx) error {
 	// public/match-score-form.html), not a single "A-B" text field — combine
 	// them the same way match_handler.go's UpdatePublicScore does.
 	if len(body.Sets) == 0 {
-		as := c.Request().PostArgs().PeekMulti("scores[]_a")
-		bs := c.Request().PostArgs().PeekMulti("scores[]_b")
-		for i := 0; i < len(as) && i < len(bs); i++ {
-			aStr, bStr := string(as[i]), string(bs[i])
-			if aStr != "" && bStr != "" {
-				body.Sets = append(body.Sets, aStr+"-"+bStr)
-			}
-		}
+		body.Sets = scoresFromPairs(c)
 	}
 
 	sets, err := matchApp.ParseSetScores(body.Sets)

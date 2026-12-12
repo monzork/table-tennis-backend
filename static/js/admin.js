@@ -106,7 +106,7 @@ function showToast(message, type = 'success') {
 
     const toast = document.createElement('div');
     const colorClass = type === 'error' ? 'bg-club-panel border-red-500/30' : 'bg-emerald-700 border-emerald-400';
-    toast.className = `cursor-pointer flex items-center gap-3 px-5 py-4 rounded-2xl border ${colorClass} shadow-2xl transition-all duration-500 transform translate-x-full opacity-0 pointer-tournaments-auto max-w-sm`;
+    toast.className = `cursor-pointer flex items-center gap-3 px-5 py-4 rounded-2xl border ${colorClass} shadow-2xl transition-all duration-500 transform translate-x-full opacity-0 pointer-events-auto max-w-sm`;
 
     const icon = type === 'error'
         ? `<svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"></path></svg>`
@@ -532,4 +532,14 @@ document.addEventListener('htmx:config:request', e => {
     if (!keep || !(request.body instanceof FormData)) return;
     const allowed = keep.split(',');
     for (const name of new Set(request.body.keys())) if (!allowed.includes(name)) request.body.delete(name);
+});
+
+// Network failures and 5xx responses; a 4xx carries its own toast from the server.
+// The text is translated: data-request-failed on <body> (layouts/admin.html).
+function showRequestFailure() {
+    showToast(document.body.dataset.requestFailed, 'error');
+}
+document.body.addEventListener('htmx:error', showRequestFailure);
+document.body.addEventListener('htmx:response:error', e => {
+    if (e.detail.ctx.response.status >= 500) showRequestFailure();
 });

@@ -76,7 +76,7 @@
   color: #fff;
 }
 .vs-badge {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 900;
   color: rgba(255,255,255,0.3);
   background: rgba(255,255,255,0.06);
@@ -86,7 +86,7 @@
   letter-spacing: 0.15em;
 }
 .player-tag {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 900;
   color: rgba(255,255,255,0.35);
   letter-spacing: 0.1em;
@@ -97,7 +97,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 0.75rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -118,7 +118,7 @@
   z-index: 10;
 }
 .lang-btn {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 800;
   padding: 0.25rem 0.5rem;
   border-radius: 1rem;

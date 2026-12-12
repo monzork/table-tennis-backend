@@ -1,0 +1,8 @@
+{{define "layouts/live-script"}}<script defer src="{{asset "js/live.js"}}" id="live-script"
+    data-stage-group="{{t .T "live.stage.group"}}" data-stage-r32="{{t .T "live.stage.r32"}}" data-stage-r16="{{t .T "live.stage.r16"}}"
+    data-stage-quarterfinal="{{t .T "live.stage.quarterfinal"}}" data-stage-semifinal="{{t .T "live.stage.semifinal"}}"
+    data-stage-final="{{t .T "live.stage.final"}}" data-stage-3rd-place="{{t .T "live.stage.third_place"}}"
+    data-versus="{{t .T "live.versus"}}" data-table="{{t .T "live.table"}}" data-group-finished="{{t .T "live.group_finished"}}"
+    data-voice-enabled="{{t .T "live.voice_enabled"}}" data-voice="{{t .T "live.voice"}}"
+    data-voice-off-title="{{t .T "live.voice_off_title"}}" data-voice-on-title="{{t .T "live.voice_on_title"}}"
+    data-rest="{{t .T "live.rest"}}"></script>{{end}}

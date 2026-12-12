@@ -2,7 +2,6 @@ package tournament
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"golang.org/x/sync/errgroup"
 	"slices"
@@ -17,10 +16,9 @@ import (
 )
 
 var (
-	ErrEventNotEmpty   = errs.Invalid("cannot remove an event that has players, teams or matches")
-	ErrEventHasPlay    = errs.Invalid("cannot change an event once play has started or its seeding is locked")
-	ErrRankingHasPlay  = errs.Invalid("cannot change Elo ranking once an event is finished")
-	ErrInvalidDivision = errors.New("pick at least one division for a ranked tournament")
+	ErrEventNotEmpty  = errs.Invalid("cannot remove an event that has players, teams or matches")
+	ErrEventHasPlay   = errs.Invalid("cannot change an event once play has started or its seeding is locked")
+	ErrRankingHasPlay = errs.Invalid("cannot change Elo ranking once an event is finished")
 )
 
 // EventCategories are the open-age categories a tournament can be given.
@@ -112,11 +110,11 @@ func (uc *EditTournamentEventsUseCase) Execute(ctx context.Context, cmd EditEven
 	if err != nil {
 		return err
 	}
+	// No division is a valid choice (CreateTournament accepts it): Elo still
+	// counts, players just aren't split into divisions.
 	divisions := cmd.DivisionIDs
-	if cmd.SkipElo {
+	if cmd.SkipElo || len(divisions) == 0 {
 		divisions = []string{"none"}
-	} else if len(divisions) == 0 {
-		return ErrInvalidDivision
 	}
 	name, start, end, tables := parent.Name, parent.StartDate, parent.EndDate, parent.NumTables
 	if cmd.Name != "" {

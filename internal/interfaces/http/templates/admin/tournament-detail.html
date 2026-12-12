@@ -6,7 +6,7 @@
                 {{t .T "admin.tournament_detail.back"}}
             </a>
         </div>
-        <div class="flex justify-between items-start">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
             <div>
                 <div class="flex items-center gap-3 flex-wrap">
                     <h1 class="text-4xl font-extrabold tracking-tight uppercase">{{tn $.T .Tournament.Name}} <span class="text-white">.</span></h1>
@@ -235,26 +235,26 @@
       <input type="hidden" name="endDate" value="{{.Tournament.EndDate.Format "2006-01-02"}}">
       {{if .Tournament.SkipElo}}<input type="hidden" name="skipElo" value="on">{{end}}
       <div class="space-y-2">
-        <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
-        <input type="text" name="name" placeholder="{{t .T "admin.tournaments.custom_singles_name_ph"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+        <label for="tournament-detail-name" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
+        <input id="tournament-detail-name" type="text" name="name" placeholder="{{t .T "admin.tournaments.custom_singles_name_ph"}}" required class="field p-4">
       </div>
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
-          <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.format_label"}}</label>
-          <select name="format" onchange="document.getElementById('add-event-pass-count-container').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
+          <label for="tournament-detail-format" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.format_label"}}</label>
+          <select id="tournament-detail-format" name="format" onchange="document.getElementById('add-event-pass-count-container').style.display = this.value === 'groups_elimination' ? 'block' : 'none'" class="field p-4 appearance-none">
             <option value="groups_elimination" selected>{{t .T "admin.tournaments.fmt_group_ko"}}</option>
             <option value="elimination">{{t .T "admin.tournaments.fmt_elimination"}}</option>
             <option value="round_robin">{{t .T "admin.tournaments.fmt_round_robin"}}</option>
           </select>
         </div>
         <div class="space-y-2" id="add-event-pass-count-container">
-          <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.pass_count_label"}}</label>
-          <input type="number" name="groupPassCount" value="2" min="1" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+          <label for="tournament-detail-groupPassCount" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.pass_count_label"}}</label>
+          <input id="tournament-detail-groupPassCount" type="number" name="groupPassCount" value="2" min="1" class="field p-4">
         </div>
       </div>
       <div class="space-y-2">
-        <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.player_pool_label"}}</label>
-        <input type="text" placeholder="{{t .T "admin.event_form.search_players_ph"}}"
+        <label for="tournament-detail-f255" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.tournaments.player_pool_label"}}</label>
+        <input id="tournament-detail-f255" type="text" placeholder="{{t .T "admin.event_form.search_players_ph"}}"
                oninput="filterAddEventPlayers(this)"
                class="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-hidden focus:ring-1 focus:ring-white transition-all mb-2">
         <select name="participant_ids[]" multiple id="add-event-participant-select" hx-get="/admin/players/options" hx-trigger="intersect once" hx-target="this" hx-swap="beforeend" class="w-full bg-black/40 border border-white/10 rounded-xl p-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-40 custom-scrollbar">

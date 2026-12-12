@@ -37,7 +37,7 @@ func (h *MatchHandler) ShowMatchScorePage(c *web.Ctx) error {
 	var savedSets []eventdomain.MatchSet
 	var wg sync.WaitGroup
 	wg.Go(func() { players, _ = h.playerRepo.GetByIDs(c.Context(), []string{idA, idB}) })
-	wg.Go(func() { t, _ = h.tournamentRepo.GetMeta(c.Context(), m.EventID) })
+	wg.Go(func() { t, _ = h.eventRepo.GetMeta(c.Context(), m.EventID) })
 	wg.Go(func() { savedSets, _ = h.matchRepo.GetSets(c.Context(), matchIDStr) })
 	wg.Wait()
 
@@ -152,7 +152,7 @@ func (h *MatchHandler) ShowTableScorePage(c *web.Ctx) error {
 	matchIDStr := m.ID
 
 	// Load full match data for score form
-	t, _ := h.tournamentRepo.GetMeta(c.Context(), m.EventID)
+	t, _ := h.eventRepo.GetMeta(c.Context(), m.EventID)
 	bestOf := 5
 	pointsToWin, pointsMargin := 11, 2
 	if t != nil {

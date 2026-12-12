@@ -143,3 +143,21 @@ func (uc *CreateMatchUseCase) determinePlayerDivision(ctx context.Context, t *ev
 
 	return ""
 }
+
+// FindOrCreate returns the ID of the match the two sides already have at this
+// stage, creating it (singles, doubles or teams as the event dictates) when
+// there is none.
+func (uc *CreateMatchUseCase) FindOrCreate(ctx context.Context, eventID, p1ID, p2ID, stage string) (string, error) {
+	if existing, err := uc.matchRepo.GetMatchByParticipants(ctx, eventID, p1ID, p2ID, stage); err == nil && existing != nil {
+		return existing.ID, nil
+	}
+	matchType := "singles"
+	if t, err := uc.tournamentRepo.GetMeta(ctx, eventID); err == nil {
+		matchType = t.MatchType()
+	}
+	m, err := uc.Execute(ctx, eventID, matchType, []string{p1ID}, []string{p2ID}, stage)
+	if err != nil {
+		return "", err
+	}
+	return m.ID, nil
+}

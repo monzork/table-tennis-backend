@@ -21,29 +21,17 @@ func TestBuildBoardCards(t *testing.T) {
 
 func TestSquadFromForm(t *testing.T) {
 	app := web.New()
-	var got []string
-	var ok bool
+	var got [4]string
 	app.Post("/", func(c *web.Ctx) error {
-		got, ok = squadFromForm(c, "a", c.Query("f"))
+		got = squadFromForm(c, "a")
 		return nil
 	})
-	post := func(q, body string) {
-		req := httptest.NewRequest("POST", "/?f="+q, strings.NewReader(body))
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		if _, err := app.Test(req); err != nil {
-			t.Fatal(err)
-		}
+	req := httptest.NewRequest("POST", "/", strings.NewReader("squad_a_p1=x&squad_a_p2=y&squad_b_p1=z"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if _, err := app.Test(req); err != nil {
+		t.Fatal(err)
 	}
-	post("corbillon", "squad_a_p1=x&squad_a_p2=y")
-	if !ok || len(got) != 4 {
-		t.Fatalf("corbillon needs only players 1 and 2: ok=%v got=%v", ok, got)
-	}
-	post("olympic", "squad_a_p1=x&squad_a_p2=y")
-	if ok {
-		t.Fatal("olympic must require player 3")
-	}
-	post("corbillon", "squad_a_p1=x")
-	if ok {
-		t.Fatal("corbillon must require player 2")
+	if got != [4]string{"x", "y", "", ""} {
+		t.Fatalf("got %v", got)
 	}
 }

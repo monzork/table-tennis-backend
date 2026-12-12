@@ -63,5 +63,10 @@ func inlineError(c *web.Ctx, prefix string, err error) error {
 			msg = e.Message
 		}
 	}
-	return c.SendString("<div class='text-red-400 font-mono text-sm'>" + html.EscapeString(prefix+msg) + "</div>")
+	return errorLine(c, html.EscapeString(prefix+msg))
+}
+
+// errorLine sends the score form's error line; text must already be safe HTML.
+func errorLine(c *web.Ctx, text string) error {
+	return c.SendString("<div class='text-red-400 font-mono text-sm'>" + text + "</div>")
 }

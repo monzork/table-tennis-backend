@@ -7,6 +7,8 @@ import (
 	"opentdmni/internal/domain/player"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect"
 )
 
 func (r *EventRepository) GetAll(ctx context.Context) ([]*event.Event, error) {
@@ -108,7 +110,15 @@ func (r *EventRepository) getWithoutMatches(ctx context.Context, idStr string, w
 	var stageRules []StageRuleModel
 	db := ExtractDB(ctx, r.db)
 	reads := []readFunc{
-		func(ctx context.Context) error { return db.NewSelect().Model(model).Where("id = ?", id).Scan(ctx) },
+		func(ctx context.Context) error {
+			q := db.NewSelect().Model(model).Where("id = ?", id)
+			// In a transaction the caller is about to change the event (finish
+			// it): lock the row so a concurrent attempt waits and re-reads.
+			if _, inTx := ctx.Value(txKey{}).(bun.Tx); inTx && r.db.Dialect().Name() == dialect.PG {
+				q = q.For("UPDATE")
+			}
+			return q.Scan(ctx)
+		},
 		func(ctx context.Context) error {
 			return db.NewSelect().Model(&stageRules).Where("event_id = ?", id).Scan(ctx)
 		},

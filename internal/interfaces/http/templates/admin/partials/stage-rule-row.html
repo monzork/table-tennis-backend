@@ -3,8 +3,8 @@
 <div class="grid grid-cols-3 gap-3 items-center bg-black/20 border border-white/5 rounded-xl px-4 py-3">
     <span class="text-xs font-bold uppercase text-gray-300 tracking-widest">{{t $.T $.Label}}</span>
     <div class="space-y-1">
-        <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
-        <select name="stage_rule[{{$.Stage}}][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
+        <label for="stage-rule-row-stage_rule-{{$.Stage}}-best_of" class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.best_of"}}</label>
+        <select id="stage-rule-row-stage_rule-{{$.Stage}}-best_of" name="stage_rule[{{$.Stage}}][best_of]" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
             <option value="3" {{if eq $bo 3}}selected{{end}}>3</option>
             <option value="5" {{if eq $bo 5}}selected{{end}}>5</option>
             <option value="7" {{if eq $bo 7}}selected{{end}}>7</option>
@@ -12,8 +12,8 @@
         </select>
     </div>
     <div class="space-y-1">
-        <label class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
-        <input type="number" name="stage_rule[{{$.Stage}}][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
+        <label for="stage-rule-row-stage_rule-{{$.Stage}}-points_to_win" class="text-[10px] text-gray-500 uppercase tracking-widest">{{t $.T "admin.event_form.pts_to_win"}}</label>
+        <input id="stage-rule-row-stage_rule-{{$.Stage}}-points_to_win" type="number" name="stage_rule[{{$.Stage}}][points_to_win]" value="{{$pts}}" min="5" max="21" class="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-white text-sm focus:outline-hidden focus:ring-1 focus:ring-white">
     </div>
     <input type="hidden" name="stage_rule[{{$.Stage}}][points_margin]" value="2">
 </div>

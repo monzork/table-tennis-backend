@@ -169,7 +169,7 @@ func NewContainer(store *web.SessionStore, cfg Config) *Container {
 	broadcastNotificationUC := notification.NewBroadcastPushNotificationUseCase(notificationRepo, webpushInfra.NewSender(cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey))
 
 	tournamentHandler = tournamentHandler.WithForfeitParticipant(event.NewForfeitParticipantUseCase(eventRepo, matchRepo, updateScoreUC))
-	matchHandler := handler.NewMatchHandler(createMatchUC, updateScoreUC, playerRepo, matchRepo, eventRepo, tournamentRepo, finishTournamentUC, broadcastNotificationUC, teamMatchUC, startMatchUC, divisionRepo)
+	matchHandler := handler.NewMatchHandler(createMatchUC, updateScoreUC, playerRepo, matchRepo, eventRepo, finishTournamentUC, broadcastNotificationUC, teamMatchUC, startMatchUC, divisionRepo)
 
 	distUC := leaderboard.NewGetDivisionDistributionUseCase(chartGenerator)
 	leaderboardHandler := handler.NewLeaderboardHandler(leaderboardUC, divisionUC, distUC, rankMovementUC)

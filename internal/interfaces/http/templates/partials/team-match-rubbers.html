@@ -1,12 +1,12 @@
 <!-- Sub-matches List -->
 <div class="space-y-3 mb-6">
-    <h3 class="text-[10px] font-bold uppercase text-gray-400 tracking-wider mb-2">{{t .V.T "team_form.sub_matches"}}</h3>
+    <h3 class="text-xs font-bold uppercase text-gray-400 tracking-wider mb-2">{{t .V.T "team_form.sub_matches"}}</h3>
     {{range .V.SubMatches}}
     <div class="flex items-center justify-between bg-black/20 border border-white/5 rounded-xl p-3">
         <div class="flex-1">
             <div class="flex items-center gap-1.5">
-                <span class="text-[9px] font-bold uppercase text-gray-500 bg-white/5 px-1.5 py-0.5 rounded-sm font-mono">{{t $.V.T "team_form.match"}} {{.RoundNumber}}</span>
-                <span class="text-[9px] font-extrabold uppercase tracking-wide text-blue-400">{{.MatchType}}</span>
+                <span class="text-xs font-bold uppercase text-gray-500 bg-white/5 px-1.5 py-0.5 rounded-sm font-mono">{{t $.V.T "team_form.match"}} {{.RoundNumber}}</span>
+                <span class="text-xs font-extrabold uppercase tracking-wide text-blue-400">{{.MatchType}}</span>
                 {{if eq .Status "finished"}}
                 <span class="text-[8px] font-bold uppercase tracking-wider text-green-500 bg-green-500/10 px-1 rounded-sm">{{t $.V.T "status.finished"}}</span>
                 {{end}}
@@ -15,7 +15,7 @@
             <div class="mt-2 space-y-1">
                 <div class="flex justify-between items-center text-xs">
                     <span class="font-bold {{if eq .WinnerTeam "A"}}text-green-400{{else}}text-white/80{{end}}">
-                        {{.PlayerAName}} {{if .AlignmentA}}<span class="text-gray-500 text-[10px]">({{.AlignmentA}})</span>{{end}}
+                        {{.PlayerAName}} {{if .AlignmentA}}<span class="text-gray-500 text-xs">({{.AlignmentA}})</span>{{end}}
                     </span>
                     <span class="font-mono text-gray-400 font-bold">
                         {{.ScoreA}}
@@ -23,7 +23,7 @@
                 </div>
                 <div class="flex justify-between items-center text-xs">
                     <span class="font-bold {{if eq .WinnerTeam "B"}}text-green-400{{else}}text-white/80{{end}}">
-                        {{.PlayerBName}} {{if .AlignmentB}}<span class="text-gray-500 text-[10px]">({{.AlignmentB}})</span>{{end}}
+                        {{.PlayerBName}} {{if .AlignmentB}}<span class="text-gray-500 text-xs">({{.AlignmentB}})</span>{{end}}
                     </span>
                     <span class="font-mono text-gray-400 font-bold">
                         {{.ScoreB}}
@@ -36,11 +36,11 @@
             {{if or (not $.V.Finished) (eq .Status "finished")}}
             <button hx-get="{{$.FormURL}}?tournamentId={{$.V.EventID}}&matchId={{.ID}}&stage={{$.V.Stage}}&bestOf={{$.V.BestOf}}&p1Id={{.TeamAPlayer1ID}}&p2Id={{.TeamBPlayer1ID}}"
                 hx-target="{{$.Target}}"
-                class="bg-white hover:bg-gray-200 text-black font-extrabold text-[10px] uppercase tracking-widest px-3 py-2 rounded-xl transition-colors">
+                class="bg-white hover:bg-gray-200 text-black font-extrabold text-xs uppercase tracking-widest px-3 py-2 rounded-xl transition-colors">
                 {{t $.V.T $.ScoreKey}}
             </button>
             {{else}}
-            <span class="text-[9px] font-bold uppercase tracking-wider text-gray-500 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">{{t $.V.T "team_form.unplayed"}}</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-500 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5">{{t $.V.T "team_form.unplayed"}}</span>
             {{end}}
         </div>
     </div>

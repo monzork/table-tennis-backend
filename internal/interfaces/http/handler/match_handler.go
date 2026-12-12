@@ -6,7 +6,6 @@ import (
 	"fmt"
 	divisionDomain "opentdmni/internal/domain/division"
 	playerDomain "opentdmni/internal/domain/player"
-	tournamentdomain "opentdmni/internal/domain/tournament"
 	"opentdmni/internal/interfaces/http/web"
 	"strconv"
 	"strings"
@@ -29,8 +28,7 @@ type eventReader interface {
 type MatchHandler struct {
 	playerRepo          playerDomain.Repository
 	matchRepo           event.MatchRepository
-	tournamentRepo      eventReader
-	containerRepo       tournamentdomain.Repository
+	eventRepo           eventReader
 	createUC            *match.CreateMatchUseCase
 	updateScoreUC       *match.UpdateMatchScoreUseCase
 	finishTournamentUC  *appevent.FinishEventUseCase
@@ -44,6 +42,8 @@ type MatchHandler struct {
 	// nil in older callers/tests just leaves the admin proposal-confirm
 	// banner/action unavailable, the rest of the handler is unaffected.
 	confirmScoreUC *match.ConfirmMatchScoreUseCase
+	submitScoreUC  *match.SubmitScoreUseCase
+	updateSquadsUC *match.UpdateSquadsUseCase
 }
 
 func NewMatchHandler(
@@ -51,8 +51,7 @@ func NewMatchHandler(
 	updateScoreUC *match.UpdateMatchScoreUseCase,
 	playerRepo playerDomain.Repository,
 	matchRepo event.MatchRepository,
-	tournamentRepo eventReader,
-	containerRepo tournamentdomain.Repository,
+	eventRepo eventReader,
 	finishTournamentUC *appevent.FinishEventUseCase,
 	broadcastPushUC *notification.BroadcastPushNotificationUseCase,
 	teamMatchUC *match.TeamMatchOrchestratorUseCase,
@@ -64,15 +63,16 @@ func NewMatchHandler(
 		updateScoreUC:       updateScoreUC,
 		playerRepo:          playerRepo,
 		matchRepo:           matchRepo,
-		tournamentRepo:      tournamentRepo,
-		containerRepo:       containerRepo,
+		eventRepo:           eventRepo,
 		finishTournamentUC:  finishTournamentUC,
 		broadcastPushUC:     broadcastPushUC,
 		teamMatchUC:         teamMatchUC,
 		startMatchUC:        startMatchUC,
-		scoreFormViewUC:     match.NewGetScoreFormViewUseCase(matchRepo, tournamentRepo, playerRepo, createUC, teamMatchUC),
-		teamMatchFormViewUC: match.NewGetTeamMatchFormViewUseCase(matchRepo, tournamentRepo, playerRepo),
+		scoreFormViewUC:     match.NewGetScoreFormViewUseCase(matchRepo, eventRepo, playerRepo, createUC, teamMatchUC),
+		teamMatchFormViewUC: match.NewGetTeamMatchFormViewUseCase(matchRepo, eventRepo, playerRepo),
 		divisionRepo:        divisionRepo,
+		submitScoreUC:       match.NewSubmitScoreUseCase(matchRepo, createUC, updateScoreUC),
+		updateSquadsUC:      match.NewUpdateSquadsUseCase(matchRepo, eventRepo, teamMatchUC),
 	}
 }
 
@@ -118,7 +118,7 @@ func (h *MatchHandler) broadcastToTournamentOrEvent(c *web.Ctx, eventID string, 
 			}
 		}
 	}
-	meta, err := h.tournamentRepo.GetMeta(ctx, eventID)
+	meta, err := h.eventRepo.GetMeta(ctx, eventID)
 
 	broadcastFunc := func(tID string) {
 		GlobalBracketHub.Broadcast(tID, eventData)
@@ -132,7 +132,7 @@ func (h *MatchHandler) broadcastToTournamentOrEvent(c *web.Ctx, eventID string, 
 		tournamentUUID, _ := uuid.Parse(*meta.TournamentID)
 		// Broadcast to the tournament dashboard
 		broadcastFunc(fmt.Sprintf("tournament_%s", *meta.TournamentID))
-		if tourneys, err := h.tournamentRepo.GetByTournamentID(ctx, tournamentUUID, false); err == nil {
+		if tourneys, err := h.eventRepo.GetByTournamentID(ctx, tournamentUUID, false); err == nil {
 			for _, tourney := range tourneys {
 				broadcastFunc(tourney.ID)
 			}
@@ -197,7 +197,7 @@ func (h *MatchHandler) renderScoreFormInternal(c *web.Ctx, templateName string) 
 
 	var tourney *event.Event
 	if tID != "" {
-		tourney, _ = h.tournamentRepo.GetByIDLite(c.Context(), tID)
+		tourney, _ = h.eventRepo.GetByIDLite(c.Context(), tID)
 	}
 
 	// Player-submitted score awaiting confirmation, if any — see
@@ -249,7 +249,7 @@ func (h *MatchHandler) resolveOrCreateMatch(c *web.Ctx, matchID, eventID, stage 
 		return "", web.NewError(web.StatusBadRequest, "matchId or p1Id/p2Id required")
 	}
 	matchType := "singles"
-	if t, err := h.tournamentRepo.GetMeta(c.Context(), eventID); err == nil {
+	if t, err := h.eventRepo.GetMeta(c.Context(), eventID); err == nil {
 		matchType = t.MatchType()
 	}
 	return h.matchRepo.FindOrCreateMatch(c.Context(), eventID, p1, p2, stage, matchType)
@@ -362,22 +362,33 @@ func (h *MatchHandler) renderTeamMatchFormInternal(c *web.Ctx, matchID, eventID,
 	})
 }
 
-// squadFromForm reads one team's squad selects (side "a" or "b"). Every format
-// needs players 1 and 2; olympic/swaythling also need 3. Corbillon instead takes
-// an optional doubles pair in slots 3 and 4. ok is false when a required one is missing.
-func squadFromForm(c *web.Ctx, side, teamFormat string) (squad []string, ok bool) {
-	get := func(n int) string { return c.FormValue(fmt.Sprintf("squad_%s_p%d", side, n)) }
-	squad = []string{get(1), get(2)}
-	if teamFormat == "corbillon" {
-		squad = append(squad, get(3), get(4))
-	} else {
-		squad = append(squad, get(3))
+// squadFromForm reads one team's squad selects (side "a" or "b"); the use case
+// decides which of them its format requires.
+func squadFromForm(c *web.Ctx, side string) (squad [4]string) {
+	for i := range squad {
+		squad[i] = c.FormValue(fmt.Sprintf("squad_%s_p%d", side, i+1))
 	}
-	for i, p := range squad {
-		required := i < 2 || teamFormat != "corbillon"
-		if required && (p == "" || p == uuid.Nil.String()) {
-			return squad, false
+	return squad
+}
+
+// scoresFromPairs joins the split scores[]_a / scores[]_b number inputs into
+// "A-B" per set, skipping sets with a side left empty.
+func scoresFromPairs(c *web.Ctx) []string {
+	var scores []string
+	as := c.Request().PostArgs().PeekMulti("scores[]_a")
+	bs := c.Request().PostArgs().PeekMulti("scores[]_b")
+	for i := 0; i < len(as) && i < len(bs); i++ {
+		if a, b := string(as[i]), string(bs[i]); a != "" && b != "" {
+			scores = append(scores, a+"-"+b)
 		}
 	}
-	return squad, true
+	return scores
+}
+
+// formTable reads the submitted tableNumber; nil when absent or not a number.
+func formTable(c *web.Ctx) *int {
+	if n, err := strconv.Atoi(c.FormValue("tableNumber")); err == nil {
+		return &n
+	}
+	return nil
 }

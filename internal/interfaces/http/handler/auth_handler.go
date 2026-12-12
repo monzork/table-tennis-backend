@@ -3,6 +3,7 @@ package handler
 import (
 	"log/slog"
 	adminDomain "opentdmni/internal/domain/admin"
+	"opentdmni/internal/interfaces/http/middleware"
 	"opentdmni/internal/interfaces/http/web"
 
 	"opentdmni/internal/domain/security"
@@ -82,6 +83,7 @@ func (h *AuthHandler) Login(c *web.Ctx) error {
 	}
 	sess.Set("authenticated", true)
 	sess.Set("admin_username", admin.Username)
+	sess.Set("admin_pwv", middleware.PasswordVersion(admin.PasswordHash))
 	if err := sess.Save(); err != nil {
 		lang := getLang(c)
 		return c.Render("admin/login", merge(tMap(lang), web.Map{"Error": i18n.T(lang, "admin.login.err_save_session")}), "layouts/public")

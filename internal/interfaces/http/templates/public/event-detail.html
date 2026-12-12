@@ -71,11 +71,11 @@
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-white/10 bg-white/3">
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 w-10">#</th>
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "admin.event_detail.col_player"}}</th>
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "admin.event_detail.col_division"}}</th>
-            <th class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden md:table-cell">{{t .T "admin.event_detail.col_group"}}</th>
-            <th class="text-right px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "bracket.elo"}}</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 w-10">#</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500">{{t .T "admin.event_detail.col_player"}}</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "admin.event_detail.col_division"}}</th>
+            <th scope="col" class="text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden md:table-cell">{{t .T "admin.event_detail.col_group"}}</th>
+            <th scope="col" class="text-right px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-500 hidden sm:table-cell">{{t .T "bracket.elo"}}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-white/5">
@@ -186,11 +186,11 @@
       <table class="w-full text-left border-collapse text-xs font-medium">
         <thead class="hidden sm:table-header-group">
           <tr class="bg-black/40 border-b border-white/10 text-gray-400 uppercase text-[9px] tracking-wider">
-            <th class="p-4 text-left">{{t .T "pub_detail.col_type"}}</th>
-            <th class="p-4 text-left">{{t .T "pub_detail.col_player_a"}}</th>
-            <th class="p-4 text-left">{{t .T "pub_detail.col_player_b"}}</th>
-            <th class="p-4 text-left">{{t .T "pub_detail.col_status"}}</th>
-            <th class="p-4 text-right">{{t .T "pub_detail.col_actions"}}</th>
+            <th scope="col" class="p-4 text-left">{{t .T "pub_detail.col_type"}}</th>
+            <th scope="col" class="p-4 text-left">{{t .T "pub_detail.col_player_a"}}</th>
+            <th scope="col" class="p-4 text-left">{{t .T "pub_detail.col_player_b"}}</th>
+            <th scope="col" class="p-4 text-left">{{t .T "pub_detail.col_status"}}</th>
+            <th scope="col" class="p-4 text-right">{{t .T "pub_detail.col_actions"}}</th>
           </tr>
         </thead>
         <tbody id="public-matches-tbody" class="divide-y divide-white/10">

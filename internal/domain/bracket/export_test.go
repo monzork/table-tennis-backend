@@ -34,3 +34,5 @@ func GroupSlotsByRealMatchesForTest(slots []*MatchSlot, nextMatches []*event.Mat
 func SplitKnockoutRoundsForTest(rounds []Round) (left, right, center []Round) {
 	return splitKnockoutRounds(rounds)
 }
+
+func StageNameForCountForTest(pairCount, tier int) string { return stageNameForCount(pairCount, tier) }

@@ -6,7 +6,7 @@
     </header>
 
     <div class="glass p-8 rounded-3xl border border-white/10 shadow-2xl relative">
-        <div class="absolute inset-0 bg-linear-to-br from-white/3 to-transparent pointer-tournaments-none rounded-3xl"></div>
+        <div class="absolute inset-0 bg-linear-to-br from-white/3 to-transparent pointer-events-none rounded-3xl"></div>
         {{if .Error}}
             <div class="bg-white/5 border border-white/20 text-gray-200 p-4 rounded-xl mb-6 text-sm text-center font-bold tracking-wide">
                 {{.Error}}
@@ -14,12 +14,12 @@
         {{end}}
         <form method="POST" action="/admin/login" class="space-y-6 relative z-10" hx-boost="true">
             <div>
-                <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{{t .T "admin.login.username"}}</label>
-                <input type="text" name="username" required class="w-full bg-black/50 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-colors shadow-inner" autocomplete="username">
+                <label for="login-username" class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{{t .T "admin.login.username"}}</label>
+                <input id="login-username" type="text" name="username" required class="w-full bg-black/50 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-colors shadow-inner" autocomplete="username">
             </div>
             <div>
-                <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{{t .T "admin.login.password"}}</label>
-                <input type="password" name="password" required class="w-full bg-black/50 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-colors shadow-inner" autocomplete="current-password">
+                <label for="login-password" class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">{{t .T "admin.login.password"}}</label>
+                <input id="login-password" type="password" name="password" required class="w-full bg-black/50 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-colors shadow-inner" autocomplete="current-password">
             </div>
             <button type="submit" class="w-full bg-white hover:bg-gray-200 text-black font-black py-4 rounded-xl transition-all uppercase tracking-widest text-sm mt-2">
                 {{t .T "admin.login.submit"}}

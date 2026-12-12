@@ -1,6 +1,8 @@
 package event
 
 import (
+	"fmt"
+	"math/rand/v2"
 	"opentdmni/internal/domain/idgen"
 	"opentdmni/internal/domain/player"
 	"testing"
@@ -193,7 +195,7 @@ func TestDrawGroups_UnavoidableClashIsSpread(t *testing.T) {
 		units = append(units, &player.Player{ID: id})
 		departments[id] = []string{" managua "}
 	}
-	for _, g := range drawGroups(units, departments, 2) {
+	for _, g := range drawGroups(rand.New(rand.NewPCG(1, 2)), units, departments, 2) {
 		if len(g) != 3 {
 			t.Fatalf("expected groups of 3, got %d", len(g))
 		}
@@ -210,5 +212,62 @@ func TestSwapAwayClashes_MovesAcrossPotsButNotHeads(t *testing.T) {
 	}
 	if groups[0][0].ID != "h1" || groups[1][0].ID != "h2" || groups[0][1].ID != "p2" || groups[1][1].ID != "p1" {
 		t.Fatalf("expected p1/p2 swapped with heads untouched, got %s%s %s%s", groups[0][0].ID, groups[0][1].ID, groups[1][0].ID, groups[1][1].ID)
+	}
+}
+
+func seededEvent(ids ...string) *Event {
+	e := &Event{ID: "e", Format: "groups_elimination", Type: "singles", GroupCount: 2}
+	for _, id := range ids {
+		e.Participants = append(e.Participants, &player.Player{ID: id, SinglesElo: 1500, Department: id[:1]})
+	}
+	return e
+}
+
+func groupIDs(e *Event) [][]string {
+	var out [][]string
+	for _, g := range e.Groups {
+		var ids []string
+		for _, p := range g.Players {
+			ids = append(ids, p.ID)
+		}
+		out = append(out, ids)
+	}
+	return out
+}
+
+func TestSeeder_ReproducibleAndOrderIndependent(t *testing.T) {
+	idgen.Register(dummyGen{})
+	run := func(ids ...string) [][]string {
+		e := seededEvent(ids...)
+		if err := (&OpenBracketSnakeSeeder{Rand: rand.New(rand.NewPCG(7, 9))}).AssignGroups(e); err != nil {
+			t.Fatal(err)
+		}
+		return groupIDs(e)
+	}
+	a := run("a1", "b1", "c1", "d1", "e1", "f1")
+	b := run("a1", "b1", "c1", "d1", "e1", "f1")
+	c := run("f1", "e1", "d1", "c1", "b1", "a1") // all tied on Elo: ID breaks ties
+	if fmt.Sprint(a) != fmt.Sprint(b) {
+		t.Errorf("same seed differs: %v vs %v", a, b)
+	}
+	if fmt.Sprint(a) != fmt.Sprint(c) {
+		t.Errorf("tied Elo made the draw depend on input order: %v vs %v", a, c)
+	}
+	if a[0][0] != "a1" || a[1][0] != "b1" {
+		t.Errorf("ties should seed by ID, heads = %v", a)
+	}
+}
+
+func TestDrawGroups_InfeasibleLayoutTerminates(t *testing.T) {
+	// 4 players from one department, 2 groups: clashes are unavoidable.
+	var units []*player.Player
+	deps := map[string][]string{}
+	for _, id := range []string{"a", "b", "c", "d"} {
+		units = append(units, &player.Player{ID: id})
+		deps[id] = []string{"X"}
+	}
+	groups := drawGroups(rand.New(rand.NewPCG(3, 4)), units, deps, 2)
+	if len(groups) != 2 || len(groups[0])+len(groups[1]) != 4 {
+		t.Fatalf("want a full draw, got %v", groups)
 	}
 }

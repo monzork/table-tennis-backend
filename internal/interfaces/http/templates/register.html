@@ -15,34 +15,34 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.first_name"}}</label>
-                    <input type="text" name="firstName" required placeholder="{{t .T "register.first_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
+                    <label for="register-firstName" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.first_name"}}</label>
+                    <input id="register-firstName" type="text" name="firstName" required placeholder="{{t .T "register.first_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.second_name"}}</label>
-                    <input type="text" name="secondName" placeholder="{{t .T "register.second_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.last_name"}}</label>
-                    <input type="text" name="lastName" required placeholder="{{t .T "register.last_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
-                </div>
-                <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.second_last_name"}}</label>
-                    <input type="text" name="secondLastName" placeholder="{{t .T "register.second_last_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
+                    <label for="register-secondName" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.second_name"}}</label>
+                    <input id="register-secondName" type="text" name="secondName" placeholder="{{t .T "register.second_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                 </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.birthdate"}}</label>
-                    <input type="date" name="birthdate" required class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all scheme-dark text-base sm:text-sm">
+                    <label for="register-lastName" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.last_name"}}</label>
+                    <input id="register-lastName" type="text" name="lastName" required placeholder="{{t .T "register.last_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.gender"}}</label>
-                    <select name="gender" required class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all appearance-none text-base sm:text-sm">
+                    <label for="register-secondLastName" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.second_last_name"}}</label>
+                    <input id="register-secondLastName" type="text" name="secondLastName" placeholder="{{t .T "register.second_last_name_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <div class="space-y-2">
+                    <label for="register-birthdate" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.birthdate"}}</label>
+                    <input id="register-birthdate" type="date" name="birthdate" required class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all scheme-dark text-base sm:text-sm">
+                </div>
+                <div class="space-y-2">
+                    <label for="register-gender" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.gender"}}</label>
+                    <select id="register-gender" name="gender" required class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all appearance-none text-base sm:text-sm">
                         <option value="M">{{t .T "register.gender_male"}}</option>
                         <option value="F">{{t .T "register.gender_female"}}</option>
                     </select>
@@ -51,7 +51,7 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.country"}}</label>
+                    <label for="reg-country" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.country"}}</label>
                     <select id="reg-country" name="country" required
                            hx-get="/players/department-input?theme=register"
                            hx-trigger="change"
@@ -71,13 +71,13 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.whatsapp"}}</label>
-                    <input type="text" name="whatsAppNumber" placeholder="{{t .T "register.whatsapp_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
+                    <label for="register-whatsAppNumber" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.whatsapp"}}</label>
+                    <input id="register-whatsAppNumber" type="text" name="whatsAppNumber" placeholder="{{t .T "register.whatsapp_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                     <p class="text-[9px] text-gray-500 uppercase tracking-tight italic">{{t .T "register.whatsapp_hint"}}</p>
                 </div>
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.national_id"}}</label>
-                    <input type="text" name="nationalId" placeholder="{{t .T "register.national_id_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
+                    <label for="register-nationalId" class="text-[10px] font-bold uppercase text-gray-500 tracking-widest ml-1">{{t .T "register.national_id"}}</label>
+                    <input id="register-nationalId" type="text" name="nationalId" placeholder="{{t .T "register.national_id_ph"}}" class="w-full bg-black/40 border border-white/10 rounded-xl p-4 text-white focus:outline-hidden focus:border-white transition-all text-base sm:text-sm">
                 </div>
             </div>
 

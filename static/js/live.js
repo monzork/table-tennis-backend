@@ -54,17 +54,15 @@
     document.addEventListener('htmx:ws:error', () => showStatus('reconnecting'));
 
     // ── Voice announcements ───────────────────────────────────────────────
-    const STAGE_LABELS_ES = {
-        group: 'Fase de grupos',
-        r32: 'Dieciseisavos de final',
-        r16: 'Octavos de final',
-        quarterfinal: 'Cuartos de final',
-        semifinal: 'Semifinal',
-        final: 'Final',
-        '3rd_place': 'Tercer lugar',
+    // Translated strings are data-* attributes on the live.js <script> tag.
+    const T = document.getElementById('live-script').dataset;
+    const STAGE_LABELS = {
+        group: T.stageGroup, r32: T.stageR32, r16: T.stageR16, quarterfinal: T.stageQuarterfinal,
+        semifinal: T.stageSemifinal, final: T.stageFinal, '3rd_place': T.stage3rdPlace,
     };
+    const LANG = document.documentElement.lang === 'es' ? 'es' : 'en';
 
-    // The announcements are Spanish; only the button's label follows the page language.
+    // Announcements are spoken in the page language.
     const synth = window.speechSynthesis;
     const VOICE_KEY = 'voice-enabled';
     let voiceOn = true;
@@ -80,7 +78,7 @@
             (/-(mx|419|us|la)$/i.test(v.lang) ? 2 : 0) +
             (v.localService ? 1 : 0);
         voice = synth.getVoices()
-            .filter(v => v.lang.toLowerCase().startsWith('es'))
+            .filter(v => v.lang.toLowerCase().startsWith(LANG))
             .sort((a, b) => score(b) - score(a))[0] || null;
     }
     if (synth) {
@@ -121,7 +119,7 @@
         const say = i => {
             if (id !== announcement || i >= times) return;
             const u = new SpeechSynthesisUtterance(text);
-            u.lang = voice ? voice.lang : 'es-MX';
+            u.lang = voice ? voice.lang : (LANG === 'es' ? 'es-MX' : 'en-US');
             if (voice) u.voice = voice;
             u.rate = 0.92;
             u.onend = () => setTimeout(() => say(i + 1), 900);
@@ -132,15 +130,15 @@
 
     // Players first, then the table; commas give the voice its pauses.
     function announceMatch(playerA, playerB, table, stage, division) {
-        const parts = [`${playerA}, contra ${playerB}.`];
-        if (table && table.trim() !== '') parts.push(`Mesa ${table}.`);
-        if (STAGE_LABELS_ES[stage]) parts.push(`${STAGE_LABELS_ES[stage]}.`);
+        const parts = [`${playerA}, ${T.versus} ${playerB}.`];
+        if (table && table.trim() !== '') parts.push(`${T.table} ${table}.`);
+        if (STAGE_LABELS[stage]) parts.push(`${STAGE_LABELS[stage]}.`);
         if (division && division.trim() !== '') parts.push(`${division}.`);
         speak(parts.join(' '), 2);
     }
 
     function announceGroupFinished() {
-        speak('Atención. La fase de grupos ha finalizado. Por favor, prepárense para la fase eliminatoria.', 3);
+        speak(T.groupFinished, 3);
     }
 
     // A button on every page that loads this script: turns the spoken
@@ -148,24 +146,22 @@
     // require before they allow any sound.
     function mountVoiceToggle() {
         if (!synth || document.getElementById('voice-toggle')) return;
-        const es = document.documentElement.lang === 'es';
         const btn = document.createElement('button');
         btn.id = 'voice-toggle';
         btn.type = 'button';
         btn.style.cssText = 'position:fixed;bottom:1rem;left:1rem;z-index:60;padding:.5rem .9rem;border-radius:9999px;' +
-            'border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.65);color:#fff;font:700 11px sans-serif;' +
+            'border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.65);color:#fff;font:700 12px sans-serif;' +
             'letter-spacing:.1em;text-transform:uppercase;cursor:pointer;opacity:.85';
         const render = () => {
-            btn.textContent = (voiceOn ? '🔊 ' : '🔇 ') + (es ? 'Voz' : 'Voice');
+            btn.textContent = (voiceOn ? '🔊 ' : '🔇 ') + T.voice;
             btn.setAttribute('aria-pressed', voiceOn);
-            btn.title = es ? (voiceOn ? 'Desactivar anuncios por voz' : 'Activar anuncios por voz')
-                           : (voiceOn ? 'Turn spoken announcements off' : 'Turn spoken announcements on');
+            btn.title = voiceOn ? T.voiceOffTitle : T.voiceOnTitle;
         };
         btn.addEventListener('click', () => {
             voiceOn = !voiceOn;
             try { localStorage.setItem(VOICE_KEY, voiceOn ? '1' : '0'); } catch (e) {}
             render();
-            if (voiceOn) speak('Voz activada.', 1); else synth.cancel();
+            if (voiceOn) speak(T.voiceEnabled, 1); else synth.cancel();
         });
         render();
         document.body.appendChild(btn);
@@ -190,7 +186,7 @@
             if (diffMs > 0) {
                 const mins = Math.floor(diffMs / 60000);
                 const secs = Math.floor((diffMs % 60000) / 1000);
-                el.innerText = `${document.documentElement.lang === 'es' ? 'DESCANSO' : 'REST'}: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                el.innerText = `${T.rest}: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 el.classList.remove('hidden');
             } else {
                 el.classList.add('hidden');

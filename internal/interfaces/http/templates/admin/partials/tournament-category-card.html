@@ -11,25 +11,25 @@
 
     <div class="grid grid-cols-2 gap-2">
         <div class="space-y-1">
-            <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.format_label"}}</label>
-            <select name="format{{$k}}" {{if not .Checked}}disabled{{end}} onchange="document.getElementById('passCount{{$k}}Container').hidden = this.value !== 'groups_elimination'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all cursor-pointer">
+            <label for="tournament-category-card-format{{$k}}" class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.format_label"}}</label>
+            <select id="tournament-category-card-format{{$k}}" name="format{{$k}}" {{if not .Checked}}disabled{{end}} onchange="document.getElementById('passCount{{$k}}Container').hidden = this.value !== 'groups_elimination'" class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all cursor-pointer">
                 <option value="groups_elimination" {{if eq .Format "groups_elimination"}}selected{{end}}>{{t .T "admin.tournaments.fmt_group_ko"}}</option>
                 <option value="elimination" {{if eq .Format "elimination"}}selected{{end}}>{{t .T "admin.tournaments.fmt_elimination"}}</option>
                 <option value="round_robin" {{if eq .Format "round_robin"}}selected{{end}}>{{t .T "admin.tournaments.fmt_round_robin"}}</option>
             </select>
         </div>
         <div class="space-y-1" id="passCount{{$k}}Container" {{if ne .Format "groups_elimination"}}hidden{{end}}>
-            <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.pass_count_label"}}</label>
-            <input type="number" name="groupPassCount{{$k}}" value="2" min="1" {{if not .Checked}}disabled{{end}} class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
+            <label for="tournament-category-card-groupPassCount{{$k}}" class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.pass_count_label"}}</label>
+            <input id="tournament-category-card-groupPassCount{{$k}}" type="number" name="groupPassCount{{$k}}" value="2" min="1" {{if not .Checked}}disabled{{end}} class="w-full bg-black/40 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all">
         </div>
     </div>
 
     <div class="space-y-1">
         <div class="flex items-center justify-between">
-            <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.player_pool_label"}}</label>
+            <label for="pool{{$k}}" class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.player_pool_label"}}</label>
             <span class="text-[10px] text-gray-500 pool-count"></span>
         </div>
-        <select name="participantIds{{$k}}[]" multiple {{if not .Checked}}disabled{{end}} onchange="countPool(this)" class="pool w-full bg-black/40 border border-white/10 rounded-lg p-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
+        <select id="pool{{$k}}" name="participantIds{{$k}}[]" multiple {{if not .Checked}}disabled{{end}} onchange="countPool(this)" class="pool w-full bg-black/40 border border-white/10 rounded-lg p-2 text-xs text-gray-300 font-semibold focus:outline-hidden focus:ring-1 focus:ring-white transition-all h-28 custom-scrollbar">
             {{$g := .Gender}}{{$e := .Elo}}{{$on := .Checked}}
             {{range .Players}}{{if or (not $g) (eq .Gender $g)}}
             <option value="{{.ID}}" {{if $on}}selected{{end}}>{{.FirstNameWithSecond}} {{.LastNameWithSecond}} (Elo: {{if eq $e "Doubles"}}{{.DoublesElo}}{{else}}{{.SinglesElo}}{{end}})</option>
@@ -39,7 +39,7 @@
 
     {{if .Ages}}
     <div class="space-y-1">
-        <label class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.age_categories_label"}}</label>
+        <p class="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{{t .T "admin.tournaments.age_categories_label"}}</p>
         <div class="flex flex-wrap gap-3">
             <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategories{{$k}}[]" value="u11" {{if not $on}}disabled{{end}} class="age-tier-checkbox accent-white h-3.5 w-3.5"><span class="uppercase">u11</span></label>
             <label class="flex items-center gap-1 text-xs text-gray-400 cursor-pointer"><input type="checkbox" name="ageCategories{{$k}}[]" value="u13" {{if not $on}}disabled{{end}} class="age-tier-checkbox accent-white h-3.5 w-3.5"><span class="uppercase">u13</span></label>

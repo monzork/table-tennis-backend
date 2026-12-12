@@ -8,21 +8,21 @@
     {{if .Event.SkipElo}}<input type="hidden" name="skipElo" value="on">{{end}}
     {{if .Event.TournamentID}}<input type="hidden" name="eventId" value="{{.Event.TournamentID}}">{{end}}
     <div class="space-y-2">
-        <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
-        <input type="text" name="name" value="{{.Event.Name}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+        <label for="event-edit-form-name" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.events.name_label"}}</label>
+        <input id="event-edit-form-name" type="text" name="name" value="{{.Event.Name}}" required class="field p-4">
     </div>
     <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.type_label"}}</label>
-            <select name="type" onchange="this.value === 'teams' ? document.getElementById('edit-team-format-container').classList.remove('hidden') : document.getElementById('edit-team-format-container').classList.add('hidden')" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
+            <label for="event-edit-form-type" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.type_label"}}</label>
+            <select id="event-edit-form-type" name="type" onchange="this.value === 'teams' ? document.getElementById('edit-team-format-container').classList.remove('hidden') : document.getElementById('edit-team-format-container').classList.add('hidden')" class="field p-4 appearance-none">
                 <option value="singles" {{if eq .Event.Type "singles"}}selected{{end}}>{{t .T "admin.event_form.singles"}}</option>
                 <option value="doubles" {{if eq .Event.Type "doubles"}}selected{{end}}>{{t .T "admin.event_form.doubles"}}</option>
                 <option value="teams" {{if eq .Event.Type "teams"}}selected{{end}}>{{t .T "admin.event_form.teams"}}</option>
             </select>
         </div>
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.format_label"}}</label>
-            <select name="format" id="edit-format-select" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none" hx-on:change="this.value === 'groups_elimination' ? (document.getElementById('edit-group-pass-count-container').classList.remove('hidden'), document.getElementById('edit-group-count-input').disabled = false, document.getElementById('edit-group-pass-count-input').disabled = false, document.getElementById('edit-losers-group-pass-count-input').disabled = false, document.getElementById('edit-best-extra-input').disabled = false, document.getElementById('edit-fill-size-select').disabled = false) : (document.getElementById('edit-group-pass-count-container').classList.add('hidden'), document.getElementById('edit-group-count-input').disabled = true, document.getElementById('edit-group-pass-count-input').disabled = true, document.getElementById('edit-losers-group-pass-count-input').disabled = true, document.getElementById('edit-best-extra-input').disabled = true, document.getElementById('edit-fill-size-select').disabled = true)">
+            <label for="edit-format-select" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.format_label"}}</label>
+            <select name="format" id="edit-format-select" class="field p-4 appearance-none" hx-on:change="this.value === 'groups_elimination' ? (document.getElementById('edit-group-pass-count-container').classList.remove('hidden'), document.getElementById('edit-group-count-input').disabled = false, document.getElementById('edit-group-pass-count-input').disabled = false, document.getElementById('edit-losers-group-pass-count-input').disabled = false, document.getElementById('edit-best-extra-input').disabled = false, document.getElementById('edit-fill-size-select').disabled = false) : (document.getElementById('edit-group-pass-count-container').classList.add('hidden'), document.getElementById('edit-group-count-input').disabled = true, document.getElementById('edit-group-pass-count-input').disabled = true, document.getElementById('edit-losers-group-pass-count-input').disabled = true, document.getElementById('edit-best-extra-input').disabled = true, document.getElementById('edit-fill-size-select').disabled = true)">
                 <option value="elimination" {{if eq .Event.Format "elimination"}}selected{{end}}>{{t .T "admin.event_form.fmt_elimination"}}</option>
                 <option value="double_elimination" {{if eq .Event.Format "double_elimination"}}selected{{end}}>{{t .T "admin.event_edit_form.fmt_double_elimination"}}</option>
                 <option value="groups_elimination" {{if eq .Event.Format "groups_elimination"}}selected{{end}}>{{t .T "admin.event_form.fmt_groups"}}</option>
@@ -31,8 +31,8 @@
         </div>
     </div>
     <div id="edit-team-format-container" class="space-y-2 {{if ne .Event.Type "teams"}}hidden{{end}}">
-        <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.team_format_label"}}</label>
-        <select name="teamFormat" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
+        <label for="event-edit-form-teamFormat" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.team_format_label"}}</label>
+        <select id="event-edit-form-teamFormat" name="teamFormat" class="field p-4 appearance-none">
             <option value="olympic" {{if eq .Event.TeamFormat "olympic"}}selected{{end}}>{{t .T "admin.event_form.format_olympic"}}</option>
             <option value="swaythling" {{if eq .Event.TeamFormat "swaythling"}}selected{{end}}>{{t .T "admin.event_form.format_swaythling"}}</option>
             <option value="corbillon" {{if eq .Event.TeamFormat "corbillon"}}selected{{end}}>{{t .T "admin.event_form.format_corbillon"}}</option>
@@ -40,14 +40,14 @@
     </div>
     <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.category_label"}}</label>
+            <label for="edit-category-select" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.category_label"}}</label>
             <select name="eventCategory" id="edit-category-select"
                     hx-post="/players/search/cards"
                     data-params="q,eventCategory,participant_ids[]"
                     hx-target="#edit-player-selection-grid"
                     hx-include="#edit-player-search, #edit-category-select, #edit-selected-participants-hidden input"
                     hx-trigger="change"
-                    class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
+                    class="field p-4 appearance-none">
                 <option value="open" {{if eq .Event.EventCategory "open"}}selected{{end}}>{{t .T "admin.event_edit_form.cat_open_full"}}</option>
                 <option value="men" {{if eq .Event.EventCategory "men"}}selected{{end}}>{{t .T "admin.event_edit_form.cat_men_full"}}</option>
                 <option value="women" {{if eq .Event.EventCategory "women"}}selected{{end}}>{{t .T "admin.event_edit_form.cat_women_full"}}</option>
@@ -58,34 +58,34 @@
             <input type="hidden" name="ageCategory" value="{{.Event.AgeCategory}}">
         </div>
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.available_tables_label"}}</label>
-            <input type="number" name="numTables" min="0" max="50" value="{{.Event.NumTables}}" placeholder="{{t .T "admin.event_edit_form.available_tables_ph"}}" class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+            <label for="event-edit-form-numTables" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.available_tables_label"}}</label>
+            <input id="event-edit-form-numTables" type="number" name="numTables" min="0" max="50" value="{{.Event.NumTables}}" placeholder="{{t .T "admin.event_edit_form.available_tables_ph"}}" class="field p-4">
             <p class="text-[10px] text-gray-600">{{t .T "admin.event_edit_form.available_tables_desc"}}</p>
         </div>
     </div>
     <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.start_date"}}</label>
-            <input type="date" name="startDate" value="{{.Event.StartDate.Format "2006-01-02"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white scheme-dark">
+            <label for="event-edit-form-startDate" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.start_date"}}</label>
+            <input id="event-edit-form-startDate" type="date" name="startDate" value="{{.Event.StartDate.Format "2006-01-02"}}" required class="field p-4 scheme-dark">
         </div>
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.end_date"}}</label>
-            <input type="date" name="endDate" value="{{.Event.EndDate.Format "2006-01-02"}}" required class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white scheme-dark">
+            <label for="event-edit-form-endDate" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.end_date"}}</label>
+            <input id="event-edit-form-endDate" type="date" name="endDate" value="{{.Event.EndDate.Format "2006-01-02"}}" required class="field p-4 scheme-dark">
         </div>
     </div>
 
     <div id="edit-group-pass-count-container" class="grid grid-cols-2 sm:grid-cols-3 gap-4 {{if ne .Event.Format "groups_elimination"}}hidden{{end}}">
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.group_count_label"}}</label>
-            <input type="number" id="edit-group-count-input" name="groupCount" value="{{.Event.GroupCount}}" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+            <label for="edit-group-count-input" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.group_count_label"}}</label>
+            <input type="number" id="edit-group-count-input" name="groupCount" value="{{.Event.GroupCount}}" min="0" placeholder="{{t .T "admin.event_form.group_count_ph"}}" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="field p-4">
         </div>
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.knockout_pass_label"}}</label>
-            <input type="number" id="edit-group-pass-count-input" name="groupPassCount" value="{{.Event.GroupPassCount}}" min="1" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+            <label for="edit-group-pass-count-input" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.knockout_pass_label"}}</label>
+            <input type="number" id="edit-group-pass-count-input" name="groupPassCount" value="{{.Event.GroupPassCount}}" min="1" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="field p-4">
         </div>
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.loser_pass_label"}}</label>
-            <input type="number" id="edit-losers-group-pass-count-input" name="losersGroupPassCount" value="{{.Event.LosersGroupPassCount}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+            <label for="edit-losers-group-pass-count-input" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.loser_pass_label"}}</label>
+            <input type="number" id="edit-losers-group-pass-count-input" name="losersGroupPassCount" value="{{.Event.LosersGroupPassCount}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="field p-4">
         </div>
                 <label class="flex items-start gap-3 cursor-pointer">
                     <input type="checkbox" name="knockoutBracketsCount" value="2"{{if gt .Event.KnockoutBracketsCount 1}} checked{{end}} class="w-5 h-5 rounded-sm border-white/10 bg-black/40 checked:bg-white text-black focus:ring-0 cursor-pointer">
@@ -95,13 +95,13 @@
                     </span>
                 </label>
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.best_extra_label"}}</label>
-            <input type="number" id="edit-best-extra-input" name="bestExtraQualifiers" value="{{.Event.BestExtraQualifiers}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white">
+            <label for="edit-best-extra-input" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.best_extra_label"}}</label>
+            <input type="number" id="edit-best-extra-input" name="bestExtraQualifiers" value="{{.Event.BestExtraQualifiers}}" min="0" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="field p-4">
             <p class="text-[10px] text-gray-500">{{t .T "admin.event_form.best_extra_desc"}}</p>
         </div>
         <div class="space-y-2">
-            <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.fill_label"}}</label>
-            <select id="edit-fill-size-select" name="knockoutFillSize" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="w-full bg-black/40 border border-white/5 rounded-xl p-4 text-white focus:outline-hidden focus:ring-1 focus:ring-white appearance-none">
+            <label for="edit-fill-size-select" class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_form.fill_label"}}</label>
+            <select id="edit-fill-size-select" name="knockoutFillSize" {{if ne .Event.Format "groups_elimination"}}disabled{{end}} class="field p-4 appearance-none">
                 <option value="0" {{if eq .Event.KnockoutFillSize 0}}selected{{end}}>{{t .T "admin.event_form.fill_byes"}}</option>
                 <option value="64" {{if eq .Event.KnockoutFillSize 64}}selected{{end}}>{{t .T "admin.event_form.fill_r64"}}</option>
                 <option value="32" {{if eq .Event.KnockoutFillSize 32}}selected{{end}}>{{t .T "admin.event_form.fill_r32"}}</option>
@@ -114,7 +114,7 @@
     </div>
 
     <div class="space-y-2">
-        <label class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.manage_participants_label"}}</label>
+        <p class="text-xs font-bold uppercase text-gray-400 tracking-widest">{{t .T "admin.event_edit_form.manage_participants_label"}}</p>
         <div class="relative">
             <input type="text" id="edit-player-search"
                 name="q"

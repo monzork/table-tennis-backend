@@ -111,7 +111,7 @@ func (h *MatchHandler) renderLiveScorePage(c *web.Ctx, m *event.Match, postURL s
 	if m.IsTeamTie() {
 		return c.Redirect("/score/" + m.ID)
 	}
-	t, err := h.tournamentRepo.GetMeta(c.Context(), m.EventID)
+	t, err := h.eventRepo.GetMeta(c.Context(), m.EventID)
 	if err != nil {
 		return web.NewError(web.StatusNotFound, "Event not found")
 	}

@@ -96,10 +96,7 @@ func RecordResult(ctx context.Context, store ResultStore, match MatchLinks, outc
 	if err != nil || tie == nil {
 		return err
 	}
-	tieOutcome := Outcome{Status: StatusInProgress}
-	if winner := TeamMatchWinner(RubberWins(rubbers)); winner != "" {
-		tieOutcome = Outcome{Status: StatusFinished, Winner: winner}
-	}
+	tieOutcome := TieOutcome(rubbers)
 	if err := store.SaveOutcome(ctx, tie.ID, tieOutcome); err != nil {
 		return err
 	}
@@ -111,6 +108,30 @@ func RecordResult(ctx context.Context, store ResultStore, match MatchLinks, outc
 		return err
 	}
 	return advance(ctx, store, *tie, tieOutcome)
+}
+
+// TieOutcome is where a team tie stands given its rubbers. A side that wins
+// enough rubbers takes the tie. A rubber that was double-forfeited is dead: it
+// counts for neither side, so once every rubber is settled the side with more
+// wins takes the tie rather than leaving it undecidable. An even split stays
+// in progress for an admin to declare a winner.
+func TieOutcome(rubbers []Rubber) Outcome {
+	winsA, winsB := RubberWins(rubbers)
+	if winner := TeamMatchWinner(winsA, winsB); winner != "" {
+		return Outcome{Status: StatusFinished, Winner: winner}
+	}
+	for _, r := range rubbers {
+		if r.Status != StatusFinished && r.Status != StatusDoubleForfeit {
+			return Outcome{Status: StatusInProgress}
+		}
+	}
+	switch {
+	case winsA > winsB:
+		return Outcome{Status: StatusFinished, Winner: "A"}
+	case winsB > winsA:
+		return Outcome{Status: StatusFinished, Winner: "B"}
+	}
+	return Outcome{Status: StatusInProgress}
 }
 
 // advance moves a decided match's winner into their next match, and takes

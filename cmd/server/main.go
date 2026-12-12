@@ -6,7 +6,6 @@ import (
 	"opentdmni/internal/interfaces/http/web"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -31,11 +30,15 @@ func main() {
 		slog.Warn("No .env file found or failed to load")
 	}
 
-	cfg := LoadConfig()
+	cfg, err := LoadConfig()
+	if err != nil {
+		slog.Error("Invalid configuration", "err", err)
+		os.Exit(1)
+	}
 
 	// In production (DATABASE_URL set or ENV=production) the app sits behind
 	// Render's proxy, which appends the real client address to X-Forwarded-For.
-	production := os.Getenv("DATABASE_URL") != "" || os.Getenv("ENV") == "production"
+	production := isProduction()
 	web.SetTrustProxy(envBool("TRUST_PROXY", production))
 
 	bun.Connect()
@@ -56,7 +59,16 @@ func main() {
 		CookieSameSite: "Lax",
 	})
 
-	authMiddleware := middleware.Protected(store)
+	// Each admin request re-checks the account still exists and its password is
+	// unchanged, so a password change or deletion ends old sessions.
+	adminRepo := bun.NewAdminRepository(bun.DB)
+	authMiddleware := middleware.ProtectedVerified(store, func(ctx context.Context, username string) (string, error) {
+		a, err := adminRepo.GetByUsername(ctx, username)
+		if err != nil {
+			return "", err
+		}
+		return a.PasswordHash, nil
+	})
 	accountMiddleware := middleware.AccountProtected(store)
 	c := NewContainer(store, cfg)
 
@@ -71,18 +83,14 @@ func main() {
 		ErrorHandler: func(ctx *web.Ctx, err error) error {
 			code := web.StatusInternalServerError
 			msg := "Internal Server Error"
-			actualErr := err.Error()
 			if e, ok := err.(*web.Error); ok {
 				code = e.Code
 				msg = e.Message
-			} else if isAdmin, _ := ctx.Locals("IsAdminSession").(bool); isAdmin {
-				// Unexpected errors can carry SQL and internal details, so only
-				// admins see them; everyone else gets the generic message.
-				msg = actualErr
 			}
-			slog.Error("HTTP error", "status", code, "path", ctx.Path(), "msg", msg, "actual_error", actualErr, "ip", ctx.IP())
-			// Handlers also wrap raw errors in web.NewError(500, ...).
-			if isAdmin, _ := ctx.Locals("IsAdminSession").(bool); code >= web.StatusInternalServerError && !isAdmin {
+			// Unexpected errors can carry SQL and internal details: log them, but
+			// show nobody (admin included) anything beyond the generic message.
+			slog.Error("HTTP error", "status", code, "path", ctx.Path(), "actual_error", err.Error(), "ip", ctx.IP())
+			if code >= web.StatusInternalServerError {
 				msg = "Internal Server Error"
 			}
 
@@ -123,9 +131,10 @@ func main() {
 	app.Use(web.Helmet("unsafe-none"))
 
 	// Enable CORS
-	allowedOrigins := os.Getenv("CORS_ORIGIN")
-	if allowedOrigins == "" {
-		allowedOrigins = "http://localhost:3000, http://127.0.0.1:3000, https://table-tennis-backend-8isa.onrender.com"
+	allowedOrigins, err := corsOrigins(production)
+	if err != nil {
+		slog.Error(err.Error())
+		os.Exit(1)
 	}
 	if strings.Contains(allowedOrigins, "*") {
 		slog.Error("CORS_ORIGIN must list explicit origins: a wildcard is not allowed because credentials are enabled")
@@ -142,6 +151,14 @@ func main() {
 
 	// Enable gzip compression for all text-based responses (HTML, CSS, JS, JSON)
 	app.Use(web.Compress())
+
+	// Let the service worker control the whole site, not just /static/.
+	app.Use(func(ctx *web.Ctx) error {
+		if ctx.Path() == "/static/sw.js" {
+			ctx.Set("Service-Worker-Allowed", "/")
+		}
+		return ctx.Next()
+	})
 
 	// Static files with caching headers
 	app.Static("/static", "./static", web.Static{
@@ -211,13 +228,4 @@ func main() {
 		slog.Error("Closing the database", "err", err)
 	}
 	slog.Info("Server exited")
-}
-
-// envBool reads a boolean environment variable, falling back to def when it is
-// unset or not a boolean.
-func envBool(name string, def bool) bool {
-	if v, err := strconv.ParseBool(os.Getenv(name)); err == nil {
-		return v
-	}
-	return def
 }

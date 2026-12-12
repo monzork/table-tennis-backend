@@ -130,17 +130,53 @@ func (h *BracketHub) broadcastRaw(tournamentID string, payload []byte, keepBoard
 	wg.Wait()
 }
 
+// A viewer that stays silent is pinged every wsPingInterval so proxies in
+// front of the server (Cloudflare, Render) don't drop the idle socket, and is
+// dropped itself when nothing, not even a pong, arrives within wsPongWait.
+// Variables so tests can shorten them.
+var (
+	wsPingInterval = 25 * time.Second
+	wsPongWait     = 60 * time.Second
+)
+
 // WsBracketHandler serves /ws/brackets/:tournamentId.
 func WsBracketHandler(r *web.Ctx, c *web.Conn) {
 	tournamentID := r.Params("tournamentId")
 	GlobalBracketHub.Register(tournamentID, c)
 	defer GlobalBracketHub.Unregister(tournamentID, c)
 
-	// Keep connection alive, reading any pings
+	// Any frame from the viewer, browsers answer pings with a pong on their
+	// own, proves it is alive and pushes the deadline out.
+	// Read once: a connection keeps the timings it started with.
+	pingEvery, pongWait := wsPingInterval, wsPongWait
+	extend := func() error { return c.SetReadDeadline(time.Now().Add(pongWait)) }
+	_ = extend()
+	c.SetPongHandler(func(string) error { return extend() })
+
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		t := time.NewTicker(pingEvery)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-t.C:
+				// WriteControl may run alongside the hub's writes. A failed
+				// ping closes the socket, which ends the read loop below.
+				if err := c.WriteControl(web.PingMessage, nil, time.Now().Add(wsWriteTimeout)); err != nil {
+					_ = c.Close()
+					return
+				}
+			}
+		}
+	}()
+
 	for {
-		_, _, err := c.ReadMessage()
-		if err != nil {
+		if _, _, err := c.ReadMessage(); err != nil {
 			break
 		}
+		_ = extend()
 	}
 }

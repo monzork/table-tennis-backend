@@ -19,17 +19,17 @@
     <meta property="og:title" content="{{with .Title}}{{tn $.T .}}{{end}} — Open TDM Nicaragua">
     <meta property="og:description" content="{{if .Description}}{{.Description}}{{else}}{{t .T "meta.default_description"}}{{end}}">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
+    <meta property="og:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://opentdmni.onrender.com/open_tdm.jpeg{{end}}">
     <meta property="og:site_name" content="Open TDM Nicaragua">
     {{if .CanonicalURL}}<meta property="og:url" content="{{.CanonicalURL}}">{{end}}
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{with .Title}}{{tn $.T .}}{{end}} — Open TDM Nicaragua">
     <meta name="twitter:description" content="{{if .Description}}{{.Description}}{{else}}{{t .T "meta.default_description"}}{{end}}">
-    <meta name="twitter:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://table-tennis-backend-8isa.onrender.com/open_tdm.jpeg{{end}}">
+    <meta name="twitter:image" content="{{if .OGImage}}{{.OGImage}}{{else}}https://opentdmni.onrender.com/open_tdm.jpeg{{end}}">
     {{template "layouts/htmx-head"}}
     <script defer src="{{asset "js/push.js"}}"></script>
-    <script defer src="{{asset "js/live.js"}}"></script>
+    {{template "layouts/live-script" .}}
     <link href="{{asset "dist/tailwind.css"}}" rel="stylesheet">
     <link href="{{asset "dist/light-theme.css"}}" rel="stylesheet">
     <link href="{{asset "css/a11y.css"}}" rel="stylesheet">
@@ -106,7 +106,7 @@
             <div class="flex items-center justify-between py-3 lg:py-0">
                 <a href="{{if .IsAdminSession}}/admin{{else}}/dashboard{{end}}" class="flex items-center gap-3">
                     <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-sm flex items-center justify-center overflow-hidden">
-                        <img src="/static/logo-96.jpg" width="48" height="48" alt="Logo" class="w-full h-full object-cover">
+                        <img src="/static/logo-96.jpg" width="48" height="48" alt="{{t .T "a11y.logo"}}" class="w-full h-full object-cover">
                     </div>
                     <div class="flex flex-col">
                         <span class="text-base lg:text-xl font-extrabold uppercase tracking-widest text-white leading-tight">Open TDM</span>
@@ -220,7 +220,7 @@
             <span class="text-[9px] font-bold uppercase tracking-widest">{{t .T "nav.mob_account"}}</span>
         </a>
     </div>
-    <script src="{{asset "js/bracket-fit.js"}}"></script>
+    <script defer src="{{asset "js/bracket-fit.js"}}"></script>
     {{template "partials/alert-dialog" .}}
 </body>
 </html>

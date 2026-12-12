@@ -1,4 +1,4 @@
-const CACHE_NAME = 'open-tdm-v3';
+const CACHE_NAME = 'open-tdm-v4';
 // Only files that exist at fixed URLs. Stylesheets and scripts carry a ?v= hash
 // that changes with the file, so they are cached the first time they are fetched.
 const ASSETS_TO_CACHE = [
@@ -27,79 +27,84 @@ self.addEventListener('activate', event => {
   );
 });
 
-self.addEventListener('fetch', tournament => {
+const STATIC_RE = /^\/(static\/|favicon\.ico$|open_tdm\.jpeg$)/;
+
+function cachePut(request, response) {
+  if (!response || !response.ok) return;
+  const copy = response.clone();
+  caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+}
+
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
   // Only cache GET requests to our origin
-  if (tournament.request.method !== 'GET' || !tournament.request.url.startsWith(self.location.origin)) {
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
-  
-  // For static assets, do a cache-first approach
-  if (tournament.request.url.includes('/static/') || tournament.request.url.includes('.jpeg') || tournament.request.url.includes('.ico')) {
-    tournament.respondWith(
-      caches.match(tournament.request).then(cachedResponse => {
-        return cachedResponse || fetch(tournament.request).then(response => {
-          if (!response || !response.ok) return response;
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(tournament.request, copy)).catch(() => {});
+
+  if (STATIC_RE.test(url.pathname)) {
+    // Versioned (?v=hash) files never change: cache-first.
+    // Unversioned files: stale-while-revalidate so edits still reach users.
+    const versioned = url.searchParams.has('v');
+    event.respondWith(
+      caches.match(event.request).then(cached => {
+        if (cached && versioned) return cached;
+        const network = fetch(event.request).then(response => {
+          cachePut(event.request, response);
           return response;
         });
-      })
+        return cached || network;
+      }).catch(() => Response.error())
     );
     return;
   }
 
-  // For HTML pages (HTML/HTMX requests), do a network-first approach
-  tournament.respondWith(
-    fetch(tournament.request)
-      .then(response => {
-        // Optionally cache the HTML pages if you want offline support
-        return response;
-      })
-      .catch(() => {
-        return caches.match(tournament.request);
-      })
+  // HTML pages (HTML/HTMX requests): network-first, cached copy when offline.
+  event.respondWith(
+    fetch(event.request).catch(() =>
+      caches.match(event.request).then(cached => cached || Response.error())
+    )
   );
 });
 
-self.addEventListener('push', function(tournament) {
+// Title and body come from the server payload (already localized).
+self.addEventListener('push', function(event) {
   let data = {};
-  if (tournament.data) {
+  if (event.data) {
     try {
-      data = tournament.data.json();
+      data = event.data.json();
     } catch (e) {
-      data = { title: 'New Notification', body: tournament.data.text() };
+      data = { body: event.data.text() };
     }
   }
 
   const options = {
-    body: data.body || 'A new tournament occurred',
+    body: data.body || '',
     icon: '/open_tdm.jpeg',
     badge: '/open_tdm.jpeg',
     vibrate: [100, 50, 100],
     data: { url: data.url || '/' }
   };
 
-  tournament.waitUntil(
+  event.waitUntil(
     self.registration.showNotification(data.title || 'Open TDM', options)
   );
 });
 
-self.addEventListener('notificationclick', function(tournament) {
-  tournament.notification.close();
-  const url = tournament.notification.data.url;
-  
-  tournament.waitUntil(
+self.addEventListener('notificationclick', function(event) {
+  event.notification.close();
+  const target = new URL(event.notification.data.url, self.location.origin).href;
+
+  event.waitUntil(
     clients.matchAll({ type: 'window' }).then(windowClients => {
-      // Check if there is already a window/tab open with the target URL
-      for (var i = 0; i < windowClients.length; i++) {
-        var client = windowClients[i];
-        if (client.url === url && 'focus' in client) {
+      // Reuse a window/tab that is already on the target URL
+      for (const client of windowClients) {
+        if (client.url === target && 'focus' in client) {
           return client.focus();
         }
       }
-      // If not, open a new window
       if (clients.openWindow) {
-        return clients.openWindow(url);
+        return clients.openWindow(target);
       }
     })
   );

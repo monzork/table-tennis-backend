@@ -15,6 +15,7 @@ function urlBase64ToUint8Array(base64String) {
 async function subscribeToPush(registration) {
     try {
         const res = await fetch('/api/vapid-public-key');
+        if (!res.ok) throw new Error('vapid key: HTTP ' + res.status);
         const vapidPublicKey = await res.text();
 
         const subscription = await registration.pushManager.subscribe({
@@ -22,14 +23,15 @@ async function subscribeToPush(registration) {
             applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
         });
 
-        await fetch('/api/notifications/subscribe', {
+        const saved = await fetch('/api/notifications/subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(subscription)
         });
-        console.log('Push subscription successful');
+        if (!saved.ok) throw new Error('subscribe: HTTP ' + saved.status);
     } catch (e) {
         console.error('Push subscription failed:', e);
+        appAlert(pushText().failed + e.message);
     }
 }
 
@@ -80,9 +82,13 @@ async function acceptPushPrompt() {
 
 window.addEventListener('load', () => {
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/static/sw.js').then(reg => {
+        // Scope '/' needs the server to send "Service-Worker-Allowed: /" for
+        // /static/sw.js; without it, fall back to the default /static/ scope.
+        navigator.serviceWorker.register('/static/sw.js', { scope: '/' })
+            .catch(() => navigator.serviceWorker.register('/static/sw.js'))
+            .then(reg => {
             // Subscribe if permission is already granted
-            if (Notification.permission === 'granted') {
+            if ('Notification' in window && Notification.permission === 'granted') {
                 reg.pushManager.getSubscription().then(sub => {
                     if (!sub) subscribeToPush(reg);
                 });

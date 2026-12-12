@@ -20,7 +20,7 @@ func setupProposalFixtures() (*mockMatchRepo, *mockEventRepo, *mockPlayerRepo, *
 	playerRepo.players["p1"] = p1
 	playerRepo.players["p2"] = p2
 
-	eventRepo.events["e1"] = &eventdomain.Event{ID: "e1", Status: "in_progress"}
+	eventRepo.events["e1"] = &eventdomain.Event{ID: "e1", Status: "in_progress", Participants: []*playerDomain.Player{p1, p2}}
 
 	m := &eventdomain.Match{
 		ID:      "m1",
@@ -327,4 +327,139 @@ func TestRejectMatchScoreProposalUseCase_ErrorPaths(t *testing.T) {
 			t.Fatal("expected error for unknown match")
 		}
 	})
+}
+
+func TestProposeMatchScore_Guards(t *testing.T) {
+	ctx := context.Background()
+	propose := func(matchRepo *mockMatchRepo, eventRepo *mockEventRepo, playerRepo *mockPlayerRepo, cmd match.ProposeMatchScoreCommand) error {
+		cmd.AccountID, cmd.ProposedByPlayerID = "acc-1", "p1"
+		return match.NewProposeMatchScoreUseCase(matchRepo, eventRepo, playerRepo).Execute(ctx, cmd)
+	}
+
+	t.Run("finished match", func(t *testing.T) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		mr.matches["m1"].Status = eventdomain.StatusFinished
+		if err := propose(mr, er, pr, match.ProposeMatchScoreCommand{MatchID: "m1", Sets: sampleWinningSets()}); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("finished event", func(t *testing.T) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		er.events["e1"].Status = eventdomain.StatusFinished
+		if err := propose(mr, er, pr, match.ProposeMatchScoreCommand{MatchID: "m1", Sets: sampleWinningSets()}); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("impossible sets", func(t *testing.T) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		bad := []eventdomain.MatchSet{{ScoreA: 30, ScoreB: 5}, {ScoreA: 11, ScoreB: 5}, {ScoreA: 11, ScoreB: 5}}
+		if err := propose(mr, er, pr, match.ProposeMatchScoreCommand{MatchID: "m1", Sets: bad}); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("invented final between two players is rejected", func(t *testing.T) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		delete(mr.matches, "m1")
+		err := propose(mr, er, pr, match.ProposeMatchScoreCommand{EventID: "e1", OpponentID: "p2", Stage: "final", Sets: sampleWinningSets()})
+		if err == nil {
+			t.Fatal("expected error")
+		}
+	})
+	t.Run("existing knockout match is allowed", func(t *testing.T) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		mr.findOrCreateID = "m1"
+		if err := propose(mr, er, pr, match.ProposeMatchScoreCommand{EventID: "e1", OpponentID: "p2", Stage: "final", Sets: sampleWinningSets()}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	t.Run("group match needs both players entered, and an open event", func(t *testing.T) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		er.events["e1"].Participants = er.events["e1"].Participants[:1]
+		if err := propose(mr, er, pr, match.ProposeMatchScoreCommand{EventID: "e1", OpponentID: "p2", Stage: "group", Sets: sampleWinningSets()}); err == nil {
+			t.Fatal("expected error for a non-entrant")
+		}
+		er.events["e1"].Status = eventdomain.StatusFinished
+		if err := propose(mr, er, pr, match.ProposeMatchScoreCommand{EventID: "e1", OpponentID: "p2", Stage: "group", Sets: sampleWinningSets()}); err == nil {
+			t.Fatal("expected error for a finished event")
+		}
+	})
+	t.Run("playing yourself", func(t *testing.T) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		if err := propose(mr, er, pr, match.ProposeMatchScoreCommand{EventID: "e1", OpponentID: "p1", Stage: "group", Sets: sampleWinningSets()}); err == nil {
+			t.Fatal("expected error")
+		}
+	})
+}
+
+func TestConfirmMatchScore_Guards(t *testing.T) {
+	ctx := context.Background()
+	staged := func() (*mockMatchRepo, *mockEventRepo) {
+		mr, er, pr, _, _ := setupProposalFixtures()
+		if err := match.NewProposeMatchScoreUseCase(mr, er, pr).Execute(ctx, match.ProposeMatchScoreCommand{AccountID: "acc-1", MatchID: "m1", ProposedByPlayerID: "p1", Sets: sampleWinningSets()}); err != nil {
+			t.Fatal(err)
+		}
+		return mr, er
+	}
+	p2 := "p2"
+
+	t.Run("does not overwrite a result an admin recorded", func(t *testing.T) {
+		mr, er := staged()
+		mr.matches["m1"].Status = eventdomain.StatusFinished
+		if err := newConfirmUC(mr, er).Execute(ctx, "m1", &p2, false); err == nil {
+			t.Fatal("expected error")
+		}
+		if mr.scoresUpdated {
+			t.Error("a finished match must not be rescored")
+		}
+	})
+	t.Run("stale proposal is not applied", func(t *testing.T) {
+		mr, er := staged()
+		uc := newConfirmUC(mr, er)
+		// The proposer swaps in a correction between the first and second read.
+		reads := 0
+		mr.onGetByID = func(m *eventdomain.Match) {
+			if reads++; reads == 2 {
+				m.ProposedSets = []eventdomain.MatchSet{{ScoreA: 11, ScoreB: 0}, {ScoreA: 11, ScoreB: 0}, {ScoreA: 11, ScoreB: 0}}
+			}
+		}
+		if err := uc.Execute(ctx, "m1", &p2, false); err != match.ErrProposalChanged {
+			t.Fatalf("got %v, want ErrProposalChanged", err)
+		}
+		if mr.scoresUpdated || mr.matches["m1"].ProposedByPlayerID == nil {
+			t.Error("stale confirm must neither score nor clear the newer proposal")
+		}
+	})
+	t.Run("proposal withdrawn meanwhile", func(t *testing.T) {
+		mr, er := staged()
+		reads := 0
+		mr.onGetByID = func(m *eventdomain.Match) {
+			if reads++; reads == 2 {
+				m.ProposedByPlayerID = nil
+			}
+		}
+		if err := newConfirmUC(mr, er).Execute(ctx, "m1", &p2, false); err != match.ErrProposalChanged {
+			t.Fatalf("got %v", err)
+		}
+	})
+}
+
+func TestUpdateScore_RejectsImpossibleSets(t *testing.T) {
+	mr, er, _, _, _ := setupProposalFixtures()
+	uc := match.NewUpdateMatchScoreUseCase(mr, er)
+	for name, raw := range map[string][]string{
+		"overshoot":        {"30-5", "11-5", "11-5"},
+		"after the clinch": {"11-1", "11-1", "11-1", "11-1"},
+		"negative":         {"-1-11"},
+		"not numbers":      {"a-b"},
+	} {
+		if err := uc.Execute(context.Background(), "m1", raw, "e1", "final", false); err == nil {
+			t.Errorf("%s: expected error", name)
+		}
+	}
+	if mr.scoresUpdated {
+		t.Error("nothing invalid may be stored")
+	}
+	if err := uc.Execute(context.Background(), "m1", []string{"11-5", "11-7", "11-9"}, "e1", "final", false); err != nil {
+		t.Errorf("valid score rejected: %v", err)
+	}
 }

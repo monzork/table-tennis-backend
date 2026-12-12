@@ -4,16 +4,16 @@
         <input type="hidden" name="id" value="{{.Division.ID}}">
         <div class="space-y-6">
             <div>
-                <label class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.divisions.col_name"}}</label>
-                <input type="text" name="name" value="{{.Division.Name}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white focus:ring-1 focus:ring-white transition-all">
+                <label for="division-edit-form-name" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.divisions.col_name"}}</label>
+                <input id="division-edit-form-name" type="text" name="name" value="{{.Division.Name}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white focus:ring-1 focus:ring-white transition-all">
             </div>
             <div class="grid grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.order_label"}}</label>
-                    <input type="number" name="display_order" value="{{.Division.DisplayOrder}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
+                    <label for="division-edit-form-display_order" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.order_label"}}</label>
+                    <input id="division-edit-form-display_order" type="number" name="display_order" value="{{.Division.DisplayOrder}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
                 </div>
                 <div>
-                    <label class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.color_label"}}</label>
+                    <p class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.color_label"}}</p>
                     <div class="flex gap-2">
                         <input type="color" id="colorPicker" value="{{if .Division.Color}}{{.Division.Color}}{{else}}#ffffff{{end}}" class="h-12 w-12 rounded-sm bg-transparent border-0 cursor-pointer" hx-on:change="htmx.find('#colorInput').value = this.value">
                         <input type="text" name="color" id="colorInput" value="{{if .Division.Color}}{{.Division.Color}}{{else}}#ffffff{{end}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all uppercase font-mono">
@@ -21,8 +21,8 @@
                 </div>
             </div>
             <div>
-                <label class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.gender_label"}}</label>
-                <select name="gender" class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
+                <label for="division-edit-form-gender" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.gender_label"}}</label>
+                <select id="division-edit-form-gender" name="gender" class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
                     <option value="both" {{if or (not .Division.Gender) (eq .Division.Gender "both")}}selected{{end}}>{{t .T "admin.division_form.gender_both"}}</option>
                     <option value="M" {{if eq .Division.Gender "M"}}selected{{end}}>{{t .T "admin.division_form.gender_men"}}</option>
                     <option value="F" {{if eq .Division.Gender "F"}}selected{{end}}>{{t .T "admin.division_form.gender_women"}}</option>
@@ -30,17 +30,17 @@
             </div>
             <div class="grid grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.min_elo"}}</label>
-                    <input type="number" name="min_elo" value="{{.Division.MinElo}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
+                    <label for="division-edit-form-min_elo" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.min_elo"}}</label>
+                    <input id="division-edit-form-min_elo" type="number" name="min_elo" value="{{.Division.MinElo}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
                 </div>
                 <div>
-                    <label class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.max_elo"}}</label>
-                    <input type="number" name="max_elo" value="{{if .Division.MaxElo}}{{.Division.MaxElo}}{{end}}" placeholder="{{t .T "admin.division_form.max_elo_ph"}}" class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
+                    <label for="division-edit-form-max_elo" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.max_elo"}}</label>
+                    <input id="division-edit-form-max_elo" type="number" name="max_elo" value="{{if .Division.MaxElo}}{{.Division.MaxElo}}{{end}}" placeholder="{{t .T "admin.division_form.max_elo_ph"}}" class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
                 </div>
             </div>
             <div>
-                <label class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.placement_bonus_label"}}</label>
-                <input type="number" step="0.1" min="0" name="placement_elo_multiplier" value="{{if .Division.PlacementEloMultiplier}}{{.Division.PlacementEloMultiplier}}{{else}}2{{end}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
+                <label for="division-edit-form-placement_elo_multiplier" class="block text-gray-400 text-xs font-bold uppercase tracking-widest mb-2">{{t .T "admin.division_form.placement_bonus_label"}}</label>
+                <input id="division-edit-form-placement_elo_multiplier" type="number" step="0.1" min="0" name="placement_elo_multiplier" value="{{if .Division.PlacementEloMultiplier}}{{.Division.PlacementEloMultiplier}}{{else}}2{{end}}" required class="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-hidden focus:border-white transition-all">
                 <p class="text-gray-500 text-xs mt-2">{{t .T "admin.division_form.placement_bonus_hint"}}</p>
             </div>
             <div class="flex justify-end gap-4 mt-8 pt-6 border-t border-white/10">

@@ -58,9 +58,8 @@ func (h *PublicHandler) SetLang(c *web.Ctx) error {
 	if referer == "" {
 		referer = c.Get("Referer")
 	}
-	if referer == "" {
-		referer = "/"
-	}
+	// Only same-site paths: returnTo and the headers are all client-controlled.
+	referer = web.SafeRedirectPath(referer, c.Hostname())
 
 	if c.Get("HX-Request") != "" {
 		c.Set("HX-Redirect", referer)

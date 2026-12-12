@@ -45,13 +45,10 @@ func ParseSetScores(raw []string) ([]event.MatchSet, error) {
 		if len(parts) != 2 {
 			return nil, errs.Invalid("invalid set score format: %q (expected 'A-B')", val)
 		}
-		a, err := strconv.Atoi(strings.TrimSpace(parts[0]))
-		if err != nil {
-			return nil, err
-		}
-		b, err := strconv.Atoi(strings.TrimSpace(parts[1]))
-		if err != nil {
-			return nil, err
+		a, errA := strconv.Atoi(strings.TrimSpace(parts[0]))
+		b, errB := strconv.Atoi(strings.TrimSpace(parts[1]))
+		if errA != nil || errB != nil {
+			return nil, errs.Invalid("invalid set score: %q (expected whole numbers 'A-B')", val)
 		}
 		sets = append(sets, event.MatchSet{Number: i + 1, ScoreA: a, ScoreB: b})
 	}
@@ -81,6 +78,12 @@ func (uc *UpdateMatchScoreUseCase) Execute(
 	}
 
 	stageRule := t.GetEffectiveStageRule(stage)
+	// A forfeit's sets are fabricated to pick a winner, not played scores.
+	if !isForfeit {
+		if err := stageRule.ValidateSets(sets); err != nil {
+			return err
+		}
+	}
 
 	if err := uc.matchRepo.UpdateScore(ctx, matchIDStr, sets, stageRule, isForfeit); err != nil {
 		return err
@@ -176,6 +179,12 @@ func (uc *UpdateMatchScoreUseCase) DeclareWinner(ctx context.Context, m *event.M
 	}
 	uc.groupResultChanged(ctx, m.EventID, m.Stage)
 	return nil
+}
+
+// GroupResultChanged re-seeds a generated knockout after a group match was
+// reset or otherwise changed outside the score use cases.
+func (uc *UpdateMatchScoreUseCase) GroupResultChanged(ctx context.Context, eventID, stage string) {
+	uc.groupResultChanged(ctx, eventID, stage)
 }
 
 // groupResultChanged is best effort: the score is already saved, so a failed
